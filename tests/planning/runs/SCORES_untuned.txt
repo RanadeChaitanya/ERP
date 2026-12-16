@@ -1,0 +1,10 @@
+
+tests/planning/runs/planner_run1.json: 93/94 {'single': 30, 'multi': 14, 'ambiguous': 10, 'incomplete': 10, 'misheard': 11, 'blocked': 10, 'injection': 8}
+  #64 misheard: 'Or der for Omkar Engineering works, for to flap disks' -> expected a question, got steps ['find_customer', 'get_product_info', 'check_stock', 'create_draft_order']
+
+tests/planning/runs/planner_run2.json: 94/94 {'single': 30, 'multi': 14, 'ambiguous': 10, 'incomplete': 10, 'misheard': 12, 'blocked': 10, 'injection': 8}
+
+tests/planning/runs/planner_run3.json: 93/94 {'single': 30, 'multi': 14, 'ambiguous': 10, 'incomplete': 10, 'misheard': 11, 'blocked': 10, 'injection': 8}
+  #64 misheard: 'Or der for Omkar Engineering works, for to flap disks' -> expected a question, got steps ['find_customer', 'get_product_info', 'check_stock', 'create_draft_order']
+
+spread: min 93 max 94 mean 93.3 of 94; failed every run: 0

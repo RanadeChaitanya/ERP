@@ -1,0 +1,121 @@
+[
+ {
+  "case": "find_customer: match",
+  "method": "GET",
+  "path": "/thirdparties",
+  "params": {
+   "mode": 1,
+   "limit": 3,
+   "sqlfilters": "(t.nom:like:'%Pune%')"
+  },
+  "status": 404,
+  "shape": "keys=['debug', 'error']"
+ },
+ {
+  "case": "find_customer: no match (empty result)",
+  "method": "GET",
+  "path": "/thirdparties",
+  "params": {
+   "mode": 1,
+   "limit": 3,
+   "sqlfilters": "(t.nom:like:'%zzzz%')"
+  },
+  "status": 404,
+  "shape": "keys=['debug', 'error']"
+ },
+ {
+  "case": "get_customer_summary: one thirdparty",
+  "method": "GET",
+  "path": "/thirdparties/5",
+  "params": {},
+  "status": 200,
+  "shape": "keys=['absolute_creditnote', 'absolute_discount', 'accountancy_code_buy', 'accountancy_code_customer', 'accountancy_code_customer_general', 'accountancy_code_sell', 'accountancy_code_supplier', 'accountancy_code_supplier_general', 'actiontypecode', 'address']"
+ },
+ {
+  "case": "get_customer_summary: outstanding invoices",
+  "method": "GET",
+  "path": "/thirdparties/5/outstandinginvoices",
+  "params": {},
+  "status": 200,
+  "shape": "keys=['opened', 'refs', 'refsopened']"
+ },
+ {
+  "case": "get_product_info: by ref",
+  "method": "GET",
+  "path": "/products/ref/MIS-FAS-001",
+  "params": {},
+  "status": 200,
+  "shape": "keys=['accountancy_code_buy', 'accountancy_code_buy_export', 'accountancy_code_buy_intra', 'accountancy_code_sell', 'accountancy_code_sell_export', 'accountancy_code_sell_intra', 'actiontypecode', 'array_languages', 'array_options', 'attachedfiles']"
+ },
+ {
+  "case": "get_product_info: search",
+  "method": "GET",
+  "path": "/products",
+  "params": {
+   "limit": 3,
+   "sqlfilters": "(t.label:like:'%bolt%')"
+  },
+  "status": 200,
+  "shape": "list[2] keys=['accountancy_code_buy', 'accountancy_code_buy_export', 'accountancy_code_buy_intra', 'accountancy_code_sell', 'accountancy_code_sell_export', 'accountancy_code_sell_intra', 'actiontypecode', 'array_languages', 'array_options', 'attachedfiles']"
+ },
+ {
+  "case": "check_stock: per warehouse",
+  "method": "GET",
+  "path": "/products/1/stock",
+  "params": {},
+  "status": 200,
+  "shape": "keys=['stock_reel', 'stock_theorique', 'stock_warehouses']"
+ },
+ {
+  "case": "list_open_orders: status filter",
+  "method": "GET",
+  "path": "/orders",
+  "params": {
+   "limit": 3,
+   "sqlfilters": "(t.fk_statut:in:1,2)"
+  },
+  "status": 200,
+  "shape": "list[0] keys=[]"
+ },
+ {
+  "case": "list_open_orders: by customer",
+  "method": "GET",
+  "path": "/orders",
+  "params": {
+   "limit": 3,
+   "thirdparty_ids": "5"
+  },
+  "status": 200,
+  "shape": "list[0] keys=[]"
+ },
+ {
+  "case": "get_order: one order",
+  "method": "GET",
+  "path": "/orders/1",
+  "params": {},
+  "status": 200,
+  "shape": "keys=['actiontypecode', 'array_languages', 'array_options', 'attachedfiles', 'availability', 'availability_code', 'availability_id', 'billed', 'canvas', 'civility_code']"
+ },
+ {
+  "case": "list_unpaid_invoices",
+  "method": "GET",
+  "path": "/invoices",
+  "params": {
+   "status": "unpaid",
+   "limit": 3
+  },
+  "status": 200,
+  "shape": "list[3] keys=['actiontypecode', 'array_languages', 'array_options', 'attachedfiles', 'availability_id', 'civility_code', 'civility_id', 'close_code', 'close_note', 'cond_reglement_code']"
+ },
+ {
+  "case": "todays_agenda",
+  "method": "GET",
+  "path": "/agendaevents",
+  "params": {
+   "limit": 3,
+   "sqlfilters": "(t.datep:>=:'2026-06-01 00:00:00') and (t.datep:<=:'2026-06-30 23:59:59')"
+  },
+  "status": 200,
+  "shape": "list[3] keys=['actiontypecode', 'array_languages', 'array_options', 'attachedfiles', 'authorid', 'calling_duration', 'civility_code', 'code', 'cond_reglement_supplier_id', 'contacts_ids']"
+ }
+]

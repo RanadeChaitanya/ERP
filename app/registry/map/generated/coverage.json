@@ -1,0 +1,63 @@
+{
+ "operations": 552,
+ "by_status": {
+  "blocked": 155,
+  "planned": 360,
+  "callable": 37
+ },
+ "by_area": {
+  "agenda": {
+   "planned": 2,
+   "blocked": 1,
+   "callable": 2
+  },
+  "invoices_payments": {
+   "callable": 6,
+   "planned": 45,
+   "blocked": 6
+  },
+  "manufacturing": {
+   "planned": 26,
+   "blocked": 4
+  },
+  "orders": {
+   "callable": 6,
+   "blocked": 7,
+   "planned": 26
+  },
+  "people_hr": {
+   "planned": 66,
+   "blocked": 10
+  },
+  "products_stock": {
+   "planned": 52,
+   "blocked": 13,
+   "callable": 6
+  },
+  "projects_service": {
+   "planned": 50,
+   "blocked": 12,
+   "callable": 5
+  },
+  "proposals": {
+   "callable": 4,
+   "blocked": 4,
+   "planned": 16
+  },
+  "purchasing": {
+   "planned": 21,
+   "blocked": 4,
+   "callable": 3
+  },
+  "system_and_other": {
+   "blocked": 84,
+   "planned": 18
+  },
+  "third_parties": {
+   "planned": 38,
+   "blocked": 10,
+   "callable": 5
+  }
+ },
+ "spec_paths": 364
+}

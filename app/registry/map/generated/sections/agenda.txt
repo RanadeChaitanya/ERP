@@ -1,0 +1,6 @@
+## agenda
+agendaevents.list | callable:todays_agenda | needs nothing | returns list of agendaevents | then agendaevents.get
+agendaevents.create | callable:create_agenda_event | needs details to save | returns new agenda event id | first invoices.list
+planned, no voice tool yet (point the person to the normal Dolibarr screen):
+  agendaevents: get, update
+blocked (never by voice): agendaevents.delete

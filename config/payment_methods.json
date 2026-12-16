@@ -1,0 +1,7 @@
+{
+  "_comment": "Maps what a person says to Dolibarr's payment-type id. Ids differ per installation. Fill it from Dolibarr: Home > Setup > Dictionaries > Payment types (the Id column). Keep only active types.",
+  "bank transfer": {"id": 2, "code": "VIR", "aliases": ["transfer", "neft", "rtgs", "imps", "wire", "bank"]},
+  "cheque":        {"id": 7, "code": "CHQ", "aliases": ["check"]},
+  "cash":          {"id": 4, "code": "LIQ", "aliases": []},
+  "card":          {"id": 6, "code": "CB",  "aliases": ["credit card", "debit card"]}
+}

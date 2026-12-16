@@ -3,3 +3,8 @@ __pycache__/
 .env
 *.pyc
 tests/live_writes/*.log
+.venv/
+var/
+*.db
+.env.*
+!.env.example

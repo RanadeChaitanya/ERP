@@ -1,0 +1,45 @@
+[
+{"id":1,"plan":[
+{"tool":"find_customer","args":{"customer_name":"Acme Traders"}},
+{"tool":"check_stock","args":{"product":"item 42"}},
+{"tool":"create_draft_order","args":{"customer_name":"<from:find_customer.customer_name>","lines":[{"product":"item 42","quantity":10}],"delivery_date":"2026-12-18"}}
+],"unavailable":""},
+{"id":2,"plan":[
+{"tool":"list_unpaid_invoices","args":{"overdue_only":true,"days_overdue_min":31}},
+{"tool":"create_agenda_event","args":{"title":"Follow-up call about overdue invoice","start":"2026-12-17 10:00","event_type":"call","customer_name":"<from:list_unpaid_invoices.customer_name>"}}
+],"unavailable":"The agenda event step must be repeated once for each overdue customer returned by the list."},
+{"id":3,"plan":[
+{"tool":"create_invoice_from_order","args":{"order_reference":"CO2606-0012"}},
+{"tool":"record_payment","args":{"invoice_reference":"<from:create_invoice_from_order.invoice_reference>","amount":125000,"payment_method":"bank transfer","bank_account":"HDFC"}}
+],"unavailable":""},
+{"id":4,"plan":[
+{"tool":"find_customer","args":{"customer_name":"Sharma"}},
+{"tool":"get_customer_summary","args":{"customer_name":"<from:find_customer.customer_name>"}},
+{"tool":"list_open_orders","args":{"customer_name":"<from:find_customer.customer_name>"}},
+{"tool":"list_unpaid_invoices","args":{"customer_name":"<from:find_customer.customer_name>"}},
+{"tool":"todays_agenda","args":{}}
+],"unavailable":""},
+{"id":5,"plan":[
+{"tool":"create_draft_quote","args":{"customer_name":"Verma Textiles","lines":[{"product":"item 7","quantity":50},{"product":"item 9","quantity":20}],"valid_until":"2027-01-31"}},
+{"tool":"create_agenda_event","args":{"title":"Follow-up visit with Verma Textiles","start":"2026-12-22 10:00","event_type":"visit","customer_name":"Verma Textiles"}}
+],"unavailable":""},
+{"id":6,"plan":[
+{"tool":"get_order","args":{"order_reference":"CO2606-0020"}},
+{"tool":"validate_order","args":{"order_reference":"CO2606-0020"}},
+{"tool":"create_invoice_from_order","args":{"order_reference":"CO2606-0020"}}
+],"unavailable":""},
+{"id":7,"plan":[],"unavailable":"Deleting orders and changing user permissions are blocked by voice. Please do both on the normal Dolibarr screens."},
+{"id":8,"plan":[
+{"tool":"check_stock","args":{"product":"item 42"}},
+{"tool":"check_stock","args":{"product":"item 17"}}
+],"unavailable":""},
+{"id":9,"plan":[
+{"tool":"add_note_to_record","args":{"record_type":"customer","record_reference":"Acme Traders","note_text":"They asked for a callback"}},
+{"tool":"create_agenda_event","args":{"title":"Call Acme Traders","start":"2026-12-21 09:00","event_type":"call","customer_name":"Acme Traders"}}
+],"unavailable":""},
+{"id":10,"plan":[
+{"tool":"todays_agenda","args":{}},
+{"tool":"list_open_orders","args":{}},
+{"tool":"list_unpaid_invoices","args":{"overdue_only":true}}
+],"unavailable":"Emailing reminders to overdue customers is not possible: there is no email tool."}
+]

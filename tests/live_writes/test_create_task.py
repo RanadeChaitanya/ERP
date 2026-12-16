@@ -1,0 +1,14 @@
+from datetime import datetime
+
+from .common import create, delete_order, draft_order, extras, undo
+
+
+def test_create_task(test_client, data):
+    c = test_client
+    p, tid = create(c, "create_task", {"project_reference": data["project"], "title": "Live test task", "due_date": "2027-03-05"})
+    r = c.get(f"/tasks/{tid}")
+    print("DOLIBARR SET:", extras(r, p.body))
+    assert r["label"] == "Live test task" and str(r["fk_project"]) == str(p.body["fk_project"])
+    assert datetime.fromtimestamp(int(r["date_end"])).date().isoformat() == "2027-03-05"
+    undo(c, "task", tid, "create_task")
+    assert c.get(f"/tasks/{tid}") is None

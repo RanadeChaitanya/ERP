@@ -1,0 +1,145 @@
+{
+ "cases": 69,
+ "with_asr_table": {
+  "recall_ok": 66,
+  "exact_set": 40
+ },
+ "without_asr_table": {
+  "recall_ok": 63,
+  "exact_set": 38
+ },
+ "failures_with_asr": [
+  {
+   "text": "Quote Verma for item 7 and book a visit next Tuesday",
+   "expected": [
+    "agenda",
+    "proposals",
+    "third_parties"
+   ],
+   "got": [
+    "agenda",
+    "proposals",
+    "products_stock"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Customer asked for a price on 20 pumps and when we can deliver",
+   "expected": [
+    "products_stock",
+    "proposals"
+   ],
+   "got": [
+    "products_stock",
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Help me with the Sharma thing",
+   "expected": [],
+   "got": [
+    "third_parties"
+   ],
+   "low_confidence": false,
+   "vague": true,
+   "ok": false,
+   "exact": false
+  }
+ ],
+ "failures_without_asr": [
+  {
+   "text": "Quote Verma for item 7 and book a visit next Tuesday",
+   "expected": [
+    "agenda",
+    "proposals",
+    "third_parties"
+   ],
+   "got": [
+    "agenda",
+    "proposals",
+    "products_stock"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Customer asked for a price on 20 pumps and when we can deliver",
+   "expected": [
+    "products_stock",
+    "proposals"
+   ],
+   "got": [
+    "products_stock",
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "creates a draft border for acme",
+   "expected": [
+    "orders"
+   ],
+   "got": [
+    "orders",
+    "third_parties"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "book a colleague with Verma at ten",
+   "expected": [
+    "agenda"
+   ],
+   "got": [
+    "agenda",
+    "third_parties"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "put the quota together for sundaram",
+   "expected": [
+    "proposals"
+   ],
+   "got": [
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Help me with the Sharma thing",
+   "expected": [],
+   "got": [
+    "third_parties"
+   ],
+   "low_confidence": false,
+   "vague": true,
+   "ok": false,
+   "exact": false
+  }
+ ]
+}

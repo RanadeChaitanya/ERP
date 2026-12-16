@@ -1,0 +1,287 @@
+{
+ "cases": 69,
+ "with_asr_table": {
+  "recall_ok": 61,
+  "exact_set": 46
+ },
+ "without_asr_table": {
+  "recall_ok": 59,
+  "exact_set": 44
+ },
+ "failures_with_asr": [
+  {
+   "text": "Find Acme Traders",
+   "expected": [
+    "third_parties"
+   ],
+   "got": [
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Find Acme Traders, check stock for item 42, and draft an order for ten units delivery Friday",
+   "expected": [
+    "orders",
+    "products_stock",
+    "third_parties"
+   ],
+   "got": [
+    "products_stock",
+    "orders"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Which customers are overdue and put a follow-up call in my calendar",
+   "expected": [
+    "agenda",
+    "invoices_payments"
+   ],
+   "got": [
+    "agenda"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Create the invoice for order CO2606-0012 and record the payment",
+   "expected": [
+    "invoices_payments",
+    "orders"
+   ],
+   "got": [
+    "invoices_payments"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Quote Verma for item 7 and book a visit next Tuesday",
+   "expected": [
+    "agenda",
+    "proposals",
+    "third_parties"
+   ],
+   "got": [
+    "agenda",
+    "proposals",
+    "products_stock"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Show unpaid invoices and open orders for Sharma",
+   "expected": [
+    "invoices_payments",
+    "orders",
+    "third_parties"
+   ],
+   "got": [
+    "invoices_payments"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Customer asked for a price on 20 pumps and when we can deliver",
+   "expected": [
+    "products_stock",
+    "proposals"
+   ],
+   "got": [
+    "products_stock",
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Morning briefing: calendar, orders, overdue invoices",
+   "expected": [
+    "agenda",
+    "invoices_payments",
+    "orders"
+   ],
+   "got": [
+    "invoices_payments",
+    "agenda"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  }
+ ],
+ "failures_without_asr": [
+  {
+   "text": "Find Acme Traders",
+   "expected": [
+    "third_parties"
+   ],
+   "got": [
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Find Acme Traders, check stock for item 42, and draft an order for ten units delivery Friday",
+   "expected": [
+    "orders",
+    "products_stock",
+    "third_parties"
+   ],
+   "got": [
+    "products_stock",
+    "orders"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Which customers are overdue and put a follow-up call in my calendar",
+   "expected": [
+    "agenda",
+    "invoices_payments"
+   ],
+   "got": [
+    "agenda"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Create the invoice for order CO2606-0012 and record the payment",
+   "expected": [
+    "invoices_payments",
+    "orders"
+   ],
+   "got": [
+    "invoices_payments"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Quote Verma for item 7 and book a visit next Tuesday",
+   "expected": [
+    "agenda",
+    "proposals",
+    "third_parties"
+   ],
+   "got": [
+    "agenda",
+    "proposals",
+    "products_stock"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Show unpaid invoices and open orders for Sharma",
+   "expected": [
+    "invoices_payments",
+    "orders",
+    "third_parties"
+   ],
+   "got": [
+    "invoices_payments"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Customer asked for a price on 20 pumps and when we can deliver",
+   "expected": [
+    "products_stock",
+    "proposals"
+   ],
+   "got": [
+    "products_stock",
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "Morning briefing: calendar, orders, overdue invoices",
+   "expected": [
+    "agenda",
+    "invoices_payments",
+    "orders"
+   ],
+   "got": [
+    "invoices_payments",
+    "agenda"
+   ],
+   "low_confidence": false,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "creates a draft border for acme",
+   "expected": [
+    "orders"
+   ],
+   "got": [
+    "orders",
+    "third_parties"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  },
+  {
+   "text": "put the quota together for sundaram",
+   "expected": [
+    "proposals"
+   ],
+   "got": [
+    "third_parties",
+    "orders"
+   ],
+   "low_confidence": true,
+   "vague": false,
+   "ok": false,
+   "exact": false
+  }
+ ]
+}
