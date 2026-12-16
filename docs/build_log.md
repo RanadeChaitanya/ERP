@@ -119,3 +119,29 @@ New development dependency: `playwright` (drives the installed Microsoft Edge; n
 - `DOLIBARR_ADVANCED_PERMS` must match Dolibarr's setting (false on the demo). With it false, validating an order needs no extra right.
 - The forbidden-request check is a word list and can be both too narrow and too wide until Phase F.
 - After reads, the model sometimes stopped without proposing the requested write; the follow-up instruction was strengthened.
+
+## Model understanding, multi-step requests, microphone (2026-12-16)
+
+### Built
+- `app/orchestrator/guide.py`: how Dolibarr works (statuses from the 24.0.4 class constants) and one card per tool with its API
+  call and risk, added to every model request (about 1,700 tokens, estimate).
+- After a confirmed change the model is asked for the next step of the same request (at most 5). The per-command record limit now
+  counts calls of the same tool, so "create, confirm, invoice" is three confirmations, not a refused bulk change.
+- Microphone button: a tap starts and a second tap stops; holding still works. The time limit now counts silence.
+- `scripts/eval_understanding.py`: 30 requests, real model, demo instance, nothing confirmed.
+
+### Measured (one run each, model output varies)
+| | passed |
+|---|---|
+| without the guide | 30/30 |
+| first guide | 28/30 (two requests stopped after look-ups) |
+| revised guide (told to call change tools directly) | 29/30 |
+
+The test checks which tool was picked for mostly one-step requests; without the guide it already scored full marks, so it cannot show
+an improvement. The guide was revised after seeing results and re-measured on the same questions. The remaining failure: asked to
+record cash "into the first bank account", the model asked which was meant.
+One live three-step run (create, confirm, invoice) completed with a confirmation at each step.
+
+### NOT verified
+- No real microphone: the cause fixed here (release stopped listening at once) was found by reading the code.
+- How-to answers were not checked for correctness.

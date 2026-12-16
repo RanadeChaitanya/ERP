@@ -181,3 +181,12 @@ def test_without_speech_the_panel_still_works_typed(browser, served):
     type_request(page, "find a customer")
     page.wait_for_selector("#result:not([hidden])")
     context.close()
+
+
+def test_a_tap_keeps_listening_until_the_second_tap(page):
+    sign_in(page)
+    page.evaluate("window.voiceEngine.stops = 0; window.voiceEngine.stop = function () { this.stops++; };")
+    page.click("#mic")
+    assert page.evaluate("window.voiceEngine.stops") == 0 and "Listening" in page.inner_text("#mic")
+    page.click("#mic")
+    assert page.evaluate("window.voiceEngine.stops") == 1

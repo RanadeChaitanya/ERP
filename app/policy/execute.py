@@ -72,8 +72,13 @@ def _done(client: DolibarrClient, p: Prepared, record_id: str) -> Outcome:
         restore = json.dumps({"before": p.before["note_private"], "after": p.body["note_private"]})
         return Outcome(True, "Done. The note was added.", "note", p.path, restore)
     # no undo, but still recorded, so "undo that" refuses instead of reaching back to an older action
-    kind, text = ("payment", "The payment was recorded.") if p.tool == "record_payment" else ("validation", "The order is confirmed.")
-    return Outcome(True, f"Done. {text}", kind, p.path)
+    if p.tool == "record_payment":
+        return Outcome(True, "Done. The payment was recorded.", "payment", p.path)
+    try:
+        ref = client.get(p.path.removesuffix("/validate"))["ref"]
+    except (DolibarrError, KeyError, TypeError):
+        ref = ""  # the order is confirmed either way
+    return Outcome(True, f"Done. The order is confirmed{f' as {ref}' if ref else ''}.", "validation", p.path)
 
 
 def execute(client: DolibarrClient, p: Prepared) -> Outcome:

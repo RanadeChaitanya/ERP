@@ -13,6 +13,7 @@ const NOT_HEARD = {
 
 const NO_SPEECH = "Speech recognition is not available in this browser. Typing works.";
 
+const HOLD_MS = 500;
 let csrf = null;
 let pending = null; // {token, sensitive} while a preview waits for yes or no
 let busy = false;
@@ -84,7 +85,7 @@ function show(result) {
     $("preview").hidden = false;
     status("Waiting for your answer");
   } else {
-    $("result-title").textContent = { clarify: "Question", blocked: "Not done", error: "Problem" }[result.kind] || "Result";
+    $("result-title").textContent = { clarify: "Reply", blocked: "Not done", error: "Problem" }[result.kind] || "Result";
     $("result-text").textContent = result.screen;
     for (const [i, name] of (result.choices || []).entries()) {
       const b = document.createElement("button");
@@ -206,6 +207,7 @@ function notHeard(code) {
   if (code === "timeout" || code === "silence" || code === "no-speech" || code === "aborted") {
     $("handsfree").checked = false; // silence ends hands-free; it never answers a preview with yes
     status(pending ? "I heard nothing. Nothing has been confirmed." : "I did not hear anything.");
+    notice("I did not hear anything. Check that Chrome is using the right microphone, then tap the button and speak.");
     return;
   }
   $("handsfree").checked = false;
@@ -227,12 +229,19 @@ function setUpSpeech() {
     onError: notHeard,
     onState: (on) => {
       $("mic").setAttribute("aria-pressed", String(on));
-      $("mic").textContent = on ? "Listening..." : "Hold to talk";
+      $("mic").textContent = on ? "Listening... tap to stop" : "Tap to talk";
       if (on) status("Listening");
     },
   });
-  const press = (e) => { if (!busy && !e.repeat) { e.preventDefault(); listener.start(); } };
-  const lift = () => listener.release();
+  let pressedAt = 0;
+  const press = (e) => {
+    if (busy || e.repeat) return;
+    e.preventDefault();
+    if (listener.active) { pressedAt = 0; return listener.release(); } // second tap
+    pressedAt = Date.now();
+    listener.start();
+  };
+  const lift = () => { if (pressedAt && Date.now() - pressedAt >= HOLD_MS) listener.release(); };
   $("mic").addEventListener("pointerdown", press);
   $("mic").addEventListener("pointerup", lift);
   $("mic").addEventListener("pointercancel", lift);

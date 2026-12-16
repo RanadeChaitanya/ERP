@@ -32,10 +32,14 @@ export class Listener {
     const current = () => this.active && turn === this.turn;
     this.active = true;
     this.onState(true);
-    this.timer = setTimeout(() => { if (current()) { this.abort(); this.onError("timeout"); } }, this.timeoutMs);
+    const wait = () => {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => { if (current()) { this.abort(); this.onError("timeout"); } }, this.timeoutMs);
+    };
+    wait();
     this.engine.start({
       lang: this.lang,
-      onInterim: (text) => { if (current()) this.onInterim(text); },
+      onInterim: (text) => { if (current()) { wait(); this.onInterim(text); } },
       onFinal: (text, confidence) => { if (current()) { this.done(); this.onFinal(text, confidence); } },
       onError: (code) => { if (current()) { this.done(); this.onError(code); } },
       onEnd: () => { if (current()) { this.done(); this.onError("silence"); } },

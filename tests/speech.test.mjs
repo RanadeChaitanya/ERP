@@ -65,3 +65,14 @@ test("the streaming hook says it is not configured", () => {
   new StreamingEngine().start({ onError: (c) => { code = c; } });
   assert.equal(code, "not-configured");
 });
+
+test("the time limit counts silence, not a long sentence", async () => {
+  const { engine, listener, got } = listen(60);
+  listener.start();
+  for (let i = 0; i < 4; i++) {
+    await new Promise((r) => setTimeout(r, 30));
+    engine.h.onInterim("still talking");
+  }
+  assert.deepEqual(got.errors, []);
+  listener.abort();
+});

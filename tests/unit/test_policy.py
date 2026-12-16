@@ -246,3 +246,21 @@ def test_the_preview_never_contains_model_text_and_undo_skips_the_model(made, se
     assert o.handle("undo that", who(), fake).kind == "done" and fake.writes[-1][0] == "DELETE"
     assert o.handle("delete all orders", who(), fake).kind == "blocked"
     assert not model.script and dataclasses.is_dataclass(out)
+
+
+def test_the_next_step_is_proposed_after_each_yes(made):
+    actions, fake, _, _ = made
+    two = [ModelReply(calls=[ToolCall("create_contact", dict(ARGS))]), ModelReply(calls=[ToolCall("create_contact", {**ARGS, "last_name": "Iyer"})])]
+    model = FakeAdapter(*two, ModelReply(text="done"))
+    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), model)
+    first = o.handle("save contacts Rao and Iyer at Acme", who(), fake)
+    second = o.confirm(who(), fake, first.token)
+    assert second.kind == "confirm" and second.token != first.token and "Next step" in second.screen and len(fake.writes) == 1
+    last = o.confirm(who(), fake, second.token)
+    assert last.kind == "done" and last.token is None and len(fake.writes) == 2 and not model.script
+
+
+def test_every_enabled_tool_has_a_card():
+    from app.orchestrator import guide
+
+    assert {t.name for t in REG.list() if t.code.enabled and t.code.status == "callable"} <= set(guide.CARDS)

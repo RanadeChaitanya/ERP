@@ -152,8 +152,8 @@ def _actions(session: Session, sv: Services):
 
 @router.post("/confirm", response_model=CommandResponse)
 def confirm(body: ConfirmRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
-    actions, client = _actions(session, sv)
-    return CommandResponse(**asdict(actions.confirm(session, client, body.token, body.challenge)), trace_id=trace_id.get())
+    _, client = _actions(session, sv)
+    return CommandResponse(**asdict(sv.orchestrator.confirm(session, client, body.token, body.challenge)), trace_id=trace_id.get())
 
 
 @router.post("/cancel", response_model=CommandResponse)
