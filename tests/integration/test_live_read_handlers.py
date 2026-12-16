@@ -71,3 +71,10 @@ def test_contact_details_are_not_in_what_the_model_sees(erp):
     except NeedsAnswer:
         pytest.skip("that company name is ambiguous or not a customer")
     assert "@" not in out.data and "+91" not in out.data
+
+
+def test_credit_notes_are_not_listed_as_unpaid(erp):
+    credit = erp.get("/invoices", status="unpaid", sqlfilters="(t.type:=:2)")
+    assert credit, "seed data has no open credit note"
+    out = run_read(erp, "list_unpaid_invoices", {})
+    assert not [c["ref"] for c in credit if c["ref"] in out.screen]

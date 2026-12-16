@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     llm_model: str = "claude-sonnet-5-5"
     llm_temperature: float = Field(0, ge=0, le=1)  # local provider only: current Claude models reject it
     anthropic_api_key: SecretStr | None = None
+    llm_api_key: SecretStr | None = None  # key for LLM_PROVIDER=deepseek
     llm_effort: str = "low"
     llm_max_output_tokens: int = Field(4000, ge=256)
     llm_timeout_seconds: float = Field(30, gt=0)

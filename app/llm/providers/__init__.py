@@ -5,10 +5,10 @@ from ..adapter import ModelAdapter
 
 
 def build_adapter(s: Settings) -> ModelAdapter:
-    if s.llm_provider == "local":
-        from .local import LocalAdapter
+    if s.llm_provider in ("local", "deepseek"):
+        from .local import OpenAICompatibleAdapter
 
-        return LocalAdapter(s)
+        return OpenAICompatibleAdapter(s)
     if s.llm_provider == "anthropic":
         from .anthropic_provider import AnthropicAdapter
 

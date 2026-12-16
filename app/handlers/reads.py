@@ -142,7 +142,8 @@ def list_unpaid_invoices(c, a):
         due = i.get("date_lim_reglement")
         return (today - date.fromtimestamp(int(due))).days if due else 0
 
-    rows = [i for i in rows if not minimum or overdue(i) >= minimum]
+    # type 2 is a credit note: money we owe back, not an invoice the customer owes
+    rows = [i for i in rows if str(i.get("type")) != "2" and (not minimum or overdue(i) >= minimum)]
     name = _names(c)
     total = sum(float(i.get("remaintopay") or i["total_ttc"]) for i in rows)
     lines = [f"{i['ref']}, {name(i['socid'])}, {_money(i.get('remaintopay') or i['total_ttc'])}, due {_day(i.get('date_lim_reglement'))}" for i in rows[:SHOWN]]

@@ -58,3 +58,11 @@ New dependency: `anthropic` (official SDK).
 - After reads, the model is called again to see whether another step is needed, so a read costs two model calls. Its closing words are never shown.
 - Writes are refused with a message until Phase D. Conversation memory is in memory (one process), 10 minutes, without results.
 - `FEATURE_ORCHESTRATOR` must be true for `/command` (run_dev.py --init writes it).
+
+### Phase B live run with DeepSeek (2026-12-16)
+The model key is a DeepSeek one, so `LLM_PROVIDER=deepseek`, `LLM_MODEL=deepseek-flash`, key in `LLM_API_KEY`. Thinking is off and temperature 0.
+Request and reply shapes read from api-docs.deepseek.com; prices configured at DeepSeek's peak rate (0.3 in / 1.2 out per million).
+Five read requests through the real model against `dolibarr_test`: all answered, 1.4 to 4.8 s each, about 70k input tokens and 0.02 USD in total
+(cost is our estimate, not a bill; index token counts are estimates because there is no DeepSeek tokenizer here).
+The run showed a credit note listed as an overdue invoice; fixed. Customer names and record text now go to DeepSeek's servers: demo data only so far.
+Claude remains available with `LLM_PROVIDER=anthropic`; it has not been run.
