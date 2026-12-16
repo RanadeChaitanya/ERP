@@ -5,6 +5,7 @@ it is inside the time window, and (for documents) Dolibarr still reports it as a
 """
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
@@ -39,6 +40,17 @@ class UndoHandler:
         self.window = timedelta(minutes=window_minutes if window_minutes is not None else config.UNDO_WINDOW_MINUTES)
 
     def undo(self, user: str, entry_id: int) -> str:
+        e, url = self.check(user, entry_id)
+        client = self.client_for(user)
+        if e.record_type == "note":
+            client.request("PUT", url, {"note_private": json.loads(e.restore)["before"]})
+        else:
+            client.request("DELETE", url)
+        self.ledger.mark_undone(e.entry_id, self.clock())
+        return f"Undid {e.tool.replace('_', ' ')}."
+
+    def check(self, user: str, entry_id: int):
+        """Every condition for undoing, without changing anything. Returns (entry, record path)."""
         e = self.ledger.get(entry_id) if isinstance(entry_id, int) and not isinstance(entry_id, bool) else None
         if e is None:
             raise UndoRefused("not_in_ledger", "That action was not created by this assistant, so it cannot be undone from here.")
@@ -48,23 +60,31 @@ class UndoHandler:
             raise UndoRefused("already_undone", "That action was already undone.")
         if self.clock() - e.created_at > self.window:
             raise UndoRefused("expired", f"The undo window of {int(self.window.total_seconds() // 60)} minutes has passed.")
+        if e.record_type == "note":
+            url = e.record_id  # the record's path
+            rec = self._read(user, url)
+            if rec is None or _status(rec) != 0:
+                raise UndoRefused("not_draft", "That record is gone or no longer a draft, so the note stays.")
+            if (rec.get("note_private") or "").replace("\r\n", "\n") != json.loads(e.restore)["after"]:
+                raise UndoRefused("changed", "The note was changed after that, so I will not overwrite it.")
+            return e, url
         if e.record_type not in UNDOABLE:
             raise UndoRefused("unsupported_type", f"Undo is not available for {e.record_type}.")
         path, draft_rule = UNDOABLE[e.record_type]
         url = path.format(id=e.record_id)
-        client = self.client_for(user)                       # the speaking user's own key: Dolibarr re-checks rights
-        try:
-            rec = client.get(url)
-        except DolibarrError as err:
-            raise UndoRefused("lookup_failed", f"Could not read the record: {err}") from err
+        rec = self._read(user, url)
         if rec is None:
             self.ledger.mark_undone(e.entry_id, self.clock())
             raise UndoRefused("already_gone", "That record no longer exists.")
         if draft_rule and _status(rec) != 0:
             raise UndoRefused("not_draft", "That record is no longer a draft, so it cannot be undone here. Use the normal Dolibarr screen.")
-        client.request("DELETE", url)
-        self.ledger.mark_undone(e.entry_id, self.clock())
-        return f"Undid {e.tool} ({e.record_type} {e.record_id})."
+        return e, url
+
+    def _read(self, user: str, url: str):
+        try:
+            return self.client_for(user).get(url)  # the speaking user's own key: Dolibarr re-checks rights
+        except DolibarrError as err:
+            raise UndoRefused("lookup_failed", f"Could not read the record: {err}") from err
 
     def undo_last(self, user: str) -> str:
         e = self.ledger.last_for(user)

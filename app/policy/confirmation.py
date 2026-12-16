@@ -1,0 +1,280 @@
+"""Propose, confirm, cancel, undo. A write leaves this module only after the person who asked for it said yes to
+exactly that proposal, in the same session, before it expired, and the gate still agrees on fresh data."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import secrets
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from ..config import Settings
+from ..dolibarr.client import DolibarrClient
+from ..dolibarr.errors import DolibarrError, Forbidden
+from ..handlers import writes
+from ..registry.registry import load_registry
+from ..security.sessions import Session
+from ..undo.handler import UndoHandler, UndoRefused
+from ..undo.ledger import Ledger
+from . import challenge, gate, idempotency, preview
+from .execute import execute
+from .limits import Limits
+from .rights import RightsCache
+
+log = logging.getLogger("actions")
+
+GONE = "That confirmation is no longer valid. Nothing was done. Please ask again."
+LOCK_SECONDS = 900
+
+
+@dataclass(frozen=True)
+class Reply:
+    kind: str  # clarify | confirm | done | blocked | error
+    screen: str
+    spoken: str
+    choices: list[str] = field(default_factory=list)
+    token: str | None = None
+    sensitive: bool = False
+    challenge: str | None = None
+
+
+def _reply(kind: str, text: str, choices: list[str] | None = None) -> Reply:
+    return Reply(kind, text, text, choices or [])
+
+
+@dataclass
+class Pending:
+    token: str
+    user_id: str
+    session_id: str
+    tool: str
+    args: dict
+    text: str  # the preview as shown
+    fingerprint: str
+    risk: str
+    release_id: str
+    created: float
+    expires: float
+    code: str | None = None
+    attempts: int = 0
+    needs_approval: bool = False
+    approval_code: str | None = None
+    approved_by: str | None = None
+    value: float = 0.0
+    approves: str | None = None  # set on the approver's card: the token being approved
+
+
+class _Recording:
+    """Keeps what prepare() read, so a change to any of those records between preview and yes is noticed."""
+
+    def __init__(self, client: DolibarrClient):
+        self._client, self.seen = client, []
+
+    def get(self, path: str, **params):
+        out = self._client.get(path, **params)
+        if not path.startswith("/users"):  # the user's own record changes on every sign-in
+            self.seen.append([path, params, out])
+        return out
+
+    def __getattr__(self, name):
+        return getattr(self._client, name)
+
+
+def _fingerprint(p: writes.Prepared, seen: list) -> str:
+    return hashlib.sha256(json.dumps([p.tool, p.preview, p.warnings, seen], sort_keys=True, default=str).encode()).hexdigest()
+
+
+class Actions:
+    def __init__(self, settings: Settings, clock: Callable[[], float] = time.monotonic):
+        self.s, self._clock = settings, clock
+        self.registry = load_registry()
+        settings.action_store_path.parent.mkdir(parents=True, exist_ok=True)
+        self.ledger = Ledger(settings.action_store_path)
+        self.executed = idempotency.Executed(settings.action_store_path)
+        self.limits = Limits(LOCK_SECONDS, clock)
+        self.rights = RightsCache()
+        self.pending: dict[str, Pending] = {}  # one per session; lost on restart, which confirms nothing
+        self._lock = threading.RLock()  # shortcut: one write at a time for the whole service; per-user locks if that is ever slow
+
+    # ---- proposing
+
+    def _evaluate(self, session: Session, client: DolibarrClient, tool: str, args: dict, write_calls: int) -> tuple[gate.Decision, str]:
+        recording = _Recording(client)
+        prepared: list[writes.Prepared] = []
+
+        def prepare() -> writes.Prepared:
+            prepared.append(writes.prepare(recording, tool, args))
+            return prepared[0]
+
+        usage = self.limits.usage(session.user_id, session.session_id)
+        rights = self.rights.get(session.user_id, client)
+        decision = gate.evaluate(self.registry, tool, args, roles=session.roles, rights=rights, settings=self.s, usage=usage, prepare=prepare, write_calls=write_calls)
+        log.info("gate", extra={"fields": {"tool": tool, "verdict": decision.verdict, "reason": decision.reason}})
+        return decision, _fingerprint(prepared[0], recording.seen) if prepared else ""
+
+    def propose(self, session: Session, client: DolibarrClient, tool: str, args: dict, write_calls: int = 1) -> Reply:
+        with self._lock:
+            self.pending.pop(session.session_id, None)  # a new proposal ends the old one: a late yes cannot hit this one
+            try:
+                decision, fingerprint = self._evaluate(session, client, tool, args, write_calls)
+            except DolibarrError as e:
+                return _reply("error", e.user_message)
+            if decision.verdict == "invalid":
+                return _reply("clarify", decision.message, decision.choices)
+            if decision.verdict == "blocked" or decision.prepared is None:
+                return _reply("blocked", decision.message)
+            prepared, strong = decision.prepared, decision.verdict == "needs_strong_confirmation"
+            ago = self.executed.minutes_since_same(session.user_id, idempotency.args_hash(tool, args), self.s.duplicate_window_minutes)
+            extra = [] if ago is None else [f"You did exactly this {ago} minute(s) ago. Confirm only if you want it again."]
+            if decision.needs_approval:
+                extra.append("This is above your limit, so a second person must approve it.")
+            now = self._clock()
+            pending = Pending(
+                token=secrets.token_urlsafe(24),
+                user_id=session.user_id,
+                session_id=session.session_id,
+                tool=tool,
+                args=args,
+                text=preview.screen(prepared, extra, strong),
+                fingerprint=fingerprint,
+                risk=self.registry.get(tool).code.risk_class.value,
+                release_id=self.s.active_release_id,
+                created=now,
+                expires=now + self.s.confirm_ttl_seconds,
+                code=challenge.new_code() if strong else None,
+                needs_approval=decision.needs_approval,
+                value=prepared.value,
+            )
+            self.pending[session.session_id] = pending
+            return self._card(pending, pending.text, preview.spoken(prepared, extra, strong))
+
+    def _card(self, p: Pending, text: str, spoken: str | None = None) -> Reply:
+        return Reply("confirm", text, spoken or text, token=p.token, sensitive=p.code is not None, challenge=p.code)
+
+    # ---- answering
+
+    def _take(self, session: Session, token: str) -> Pending | None:
+        p = self.pending.get(session.session_id)
+        if p is None or not secrets.compare_digest(p.token.encode(), token.encode()) or p.user_id != session.user_id:
+            return None
+        if self._clock() >= p.expires:
+            del self.pending[session.session_id]
+            return None
+        return p
+
+    def cancel(self, session: Session, token: str) -> Reply:
+        with self._lock:
+            if self._take(session, token):
+                del self.pending[session.session_id]
+            return _reply("done", "Cancelled. Nothing was changed.")
+
+    def confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None = None) -> Reply:
+        with self._lock:
+            key = idempotency.key_for(token)
+            if (stored := self.executed.replay(key, session.user_id, session.session_id)) is not None:
+                return _reply("done", stored)
+            p = self._take(session, token)
+            if p is None:
+                return _reply("blocked", GONE)
+            if p.code is not None and not challenge.matches(p.code, code):
+                p.attempts += 1
+                if p.attempts >= self.s.challenge_max_attempts:
+                    del self.pending[session.session_id]
+                    self.limits.lock_sensitive(session.user_id)
+                    log.warning("guardrail", extra={"fields": {"kind": "wrong_codes", "tool": p.tool}})
+                    return _reply("blocked", "Too many wrong codes. Nothing was done, and sensitive actions are locked for a while.")
+                return self._card(p, f"{p.text}\nThat code was not right. Nothing was done.")
+            if p.approves:
+                return self._approve(session, p)
+            if p.needs_approval and p.approved_by is None:
+                p.approval_code = p.approval_code or f"{secrets.randbelow(900000) + 100000}"
+                ask = f"Waiting: ask an accountant or admin to type: approve {p.approval_code}\nThen press Confirm again."
+                return self._card(p, f"{p.text}\n{ask}")
+            del self.pending[session.session_id]  # used once, whatever happens next
+            try:
+                decision, fingerprint = self._evaluate(session, client, p.tool, p.args, 1)
+            except DolibarrError as e:
+                return _reply("error", f"{e.user_message} Nothing was done.")
+            if decision.prepared is None or not decision.verdict.startswith("needs_"):
+                return _reply("blocked", f"{decision.message} Nothing was done.")
+            if fingerprint != p.fingerprint or (decision.needs_approval and not p.needs_approval):
+                return _reply("blocked", "Something changed since the preview. Nothing was done. Please ask again.")
+            return self._run(session, client, p, decision.prepared, key)
+
+    def _run(self, session: Session, client: DolibarrClient, p: Pending, prepared: writes.Prepared, key: str) -> Reply:
+        outcome = execute(client, prepared)
+        fields = {"tool": p.tool, "ok": outcome.ok, "unknown": outcome.unknown, "record_type": outcome.record_type, "record_id": outcome.record_id}
+        log.info("write", extra={"fields": fields | {"release_id": p.release_id, "approved_by": p.approved_by}})
+        if not (outcome.ok or outcome.unknown):
+            return _reply("error", outcome.message)
+        self.limits.wrote(session.user_id, session.session_id, p.value if p.code else 0.0)
+        entry = None
+        if outcome.ok:
+            entry = self.ledger.add(outcome.record_type, outcome.record_id, session.user_id, p.tool, key, restore=outcome.restore)
+        self.executed.add(key, session.user_id, session.session_id, idempotency.args_hash(p.tool, p.args), outcome.message, entry)
+        return _reply("done" if outcome.ok else "error", outcome.message)
+
+    # ---- second approver
+
+    def review(self, session: Session, client: DolibarrClient, approval_code: str) -> Reply:
+        """Show the second person what they are approving; their own confirm, with a code, approves it."""
+        with self._lock:
+            waiting = (p for p in self.pending.values() if p.approval_code == approval_code and self._clock() < p.expires)
+            target = next(waiting, None)
+            if target is None:
+                return _reply("blocked", "There is nothing waiting with that number.")
+            if target.user_id == session.user_id:
+                return _reply("blocked", "A different person has to approve this.")
+            cap = gate.value_cap(self.s, tuple(r for r in session.roles if r in gate.APPROVER_ROLES))
+            rights = self.rights.get(session.user_id, client)
+            need = gate.required_rights(self.registry, target.tool, target.args, self.s.dolibarr_advanced_perms)
+            if cap < target.value or rights is None or not need <= rights:
+                return _reply("blocked", "You cannot approve an action of that size.")
+            card = Pending(
+                secrets.token_urlsafe(24),
+                session.user_id,
+                session.session_id,
+                target.tool,
+                target.args,
+                f"Approve for another user:\n{target.text}",
+                "",
+                target.risk,
+                target.release_id,
+                self._clock(),
+                target.expires,
+                code=challenge.new_code(),
+                approves=target.token,
+            )
+            self.pending[session.session_id] = card
+            return self._card(card, card.text)
+
+    def _approve(self, session: Session, card: Pending) -> Reply:
+        del self.pending[session.session_id]
+        target = next((p for p in self.pending.values() if p.token == card.approves and self._clock() < p.expires), None)
+        if target is None:
+            return _reply("blocked", GONE)
+        target.approved_by = session.user_id
+        log.info("approved", extra={"fields": {"tool": target.tool, "approved_by": session.user_id, "asked_by": target.user_id}})
+        return _reply("done", "Approved. The person who asked can now press Confirm.")
+
+    # ---- undo and session end
+
+    def undo(self, session: Session, client: DolibarrClient) -> Reply:
+        with self._lock:
+            self.pending.pop(session.session_id, None)
+            handler = UndoHandler(self.ledger, lambda _: client, window_minutes=self.s.undo_window_minutes)
+            try:
+                return _reply("done", handler.undo_last(session.user_id))
+            except UndoRefused as e:
+                return _reply("blocked", str(e))
+            except DolibarrError as e:
+                hint = " Undoing needs the permission to delete that kind of record." if isinstance(e, Forbidden) else ""
+                return _reply("error", f"{e.user_message} Nothing was undone, so the record is still there.{hint}")
+
+    def forget(self, session_id: str) -> None:
+        with self._lock:
+            self.pending.pop(session_id, None)

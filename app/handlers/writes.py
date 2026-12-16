@@ -1,5 +1,5 @@
 """Executors for the write tools. prepare() only reads and returns the preview plus the exact call; commit() sends it.
-Not the policy gate: rights, role and value caps are checked by the gate before commit (not built yet)."""
+Not the policy gate: app/policy/gate.py decides whether commit() may be called."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -34,6 +34,8 @@ class Prepared:
     path: str
     body: dict | None = None
     before: dict = field(default_factory=dict)
+    value: float = 0.0  # money at stake, tax included: what R2 caps are measured on
+    warnings: list[str] = field(default_factory=list)
 
 
 def _ts(day: str | None, hhmm: str = "12:00") -> int:
@@ -67,17 +69,33 @@ def _money(x) -> str:
     return f"{float(x):,.2f}"
 
 
+def _party(rec: dict) -> str:
+    return f"{rec['name']} ({rec.get('town') or 'no town'})"
+
+
+def _active_customer(c, text: str, role: str = "customer") -> dict:
+    cust = _one(c, "thirdparty", text, role=role)
+    if str(cust.get("status", "1")) == "0":
+        raise Refused(f"{cust['name']} is closed. Use the normal Dolibarr screen.")
+    return cust
+
+
 def _lines(c, items, buying=False):
-    out, words = [], []
+    """(order lines, words for the preview, total with tax, stock warnings)."""
+    out, words, total, warnings = [], [], 0.0, []
     for it in items:
         p = c.get(f"/products/{_one(c, 'product', it['product'])['id']}")
         if it["quantity"] <= 0:
             raise NeedsAnswer("How many units?")
-        price = (p.get("cost_price") if buying else None) or p.get("price") or 0
-        out.append({"fk_product": int(p["id"]), "qty": it["quantity"], "subprice": float(price), "tva_tx": float(p.get("tva_tx") or 0),
-                    "product_type": int(p.get("type") or 0)})
-        words.append(f"{it['quantity']} x {p['label']}")
-    return out, ", ".join(words)
+        price = float((p.get("cost_price") if buying else None) or p.get("price") or 0)
+        tax = float(p.get("tva_tx") or 0)
+        out.append({"fk_product": int(p["id"]), "qty": it["quantity"], "subprice": price, "tva_tx": tax, "product_type": int(p.get("type") or 0)})
+        words.append(f"{it['quantity']} x {p['label']} ({p.get('ref')}) at {_money(price)}")
+        total += it["quantity"] * price * (1 + tax / 100)
+        stock = p.get("stock_reel")
+        if not buying and str(p.get("type")) == "0" and stock is not None and float(stock) < it["quantity"]:
+            warnings.append(f"Only {float(stock):g} of {p['label']} in stock.")
+    return out, "; ".join(words), total, warnings
 
 
 def _not_past(day: str | None):
@@ -86,22 +104,25 @@ def _not_past(day: str | None):
 
 
 def create_draft_order(c, a):
-    cust = _one(c, "thirdparty", a["customer_name"]); _not_past(a.get("delivery_date"))
-    lines, words = _lines(c, a["lines"])
+    cust = _active_customer(c, a["customer_name"]); _not_past(a.get("delivery_date"))
+    lines, words, total, warnings = _lines(c, a["lines"])
+    limit = float(cust.get("outstanding_limit") or 0)
+    if limit and total > limit:
+        warnings.append(f"This order alone is above the customer's credit limit of {_money(limit)}.")
     body = {"socid": int(cust["id"]), "date": _ts(None), "lines": lines}
     if a.get("delivery_date"):
         body["delivery_date"] = _ts(a["delivery_date"])
     if a.get("customer_reference"):
         body["ref_client"] = a["customer_reference"]
-    return Prepared("create_draft_order", f"Create a DRAFT order for {cust['name']} ({cust.get('town') or '-'}): {words}. Delivery {a.get('delivery_date') or 'not set'}.", "POST", "/orders", body)
+    return Prepared("create_draft_order", f"Create a DRAFT order for {_party(cust)}: {words}. Total with tax {_money(total)}. Delivery {a.get('delivery_date') or 'not set'}.", "POST", "/orders", body, value=total, warnings=warnings)
 
 
 def create_draft_quote(c, a):
-    cust = _one(c, "thirdparty", a["customer_name"]); _not_past(a.get("valid_until"))
-    lines, words = _lines(c, a["lines"])
+    cust = _active_customer(c, a["customer_name"]); _not_past(a.get("valid_until"))
+    lines, words, total, warnings = _lines(c, a["lines"])
     valid = a.get("valid_until") or (date.today() + timedelta(days=30)).isoformat()
     body = {"socid": int(cust["id"]), "date": _ts(None), "duree_validite": (date.fromisoformat(valid) - date.today()).days, "lines": lines}
-    return Prepared("create_draft_quote", f"Create a DRAFT quote for {cust['name']} ({cust.get('town') or '-'}): {words}. Valid until {valid}.", "POST", "/proposals", body)
+    return Prepared("create_draft_quote", f"Create a DRAFT quote for {_party(cust)}: {words}. Total with tax {_money(total)}. Valid until {valid}.", "POST", "/proposals", body, value=total, warnings=warnings)
 
 
 def create_agenda_event(c, a):
@@ -111,7 +132,7 @@ def create_agenda_event(c, a):
             "datep": start, "datef": start + minutes * 60, "userownerid": current_user_id(c), "percentage": -1}
     who = ""
     if a.get("customer_name"):
-        cust = _one(c, "thirdparty", a["customer_name"]); body["socid"] = int(cust["id"]); who = f" with {cust['name']}"
+        cust = _one(c, "thirdparty", a["customer_name"]); body["socid"] = int(cust["id"]); who = f" with {_party(cust)}"
     return Prepared("create_agenda_event", f"Add a {kind} '{a['title']}' on {a['start']} for {minutes} minutes{who}.", "POST", "/agendaevents", body)
 
 
@@ -131,10 +152,10 @@ def add_note_to_record(c, a):
 
 
 def create_contact(c, a):
-    cust = _one(c, "thirdparty", a["customer_name"], role="any")
+    cust = _active_customer(c, a["customer_name"], role="any")
     body = {"socid": int(cust["id"]), "lastname": a["last_name"], "firstname": a.get("first_name", ""), "phone_pro": a.get("phone", ""), "email": a.get("email", "")}
     name = f"{body['firstname']} {body['lastname']}".strip()
-    return Prepared("create_contact", f"Save contact {name} at {cust['name']}: phone {body['phone_pro'] or '-'}, email {body['email'] or '-'}.", "POST", "/contacts", body)
+    return Prepared("create_contact", f"Save contact {name} at {_party(cust)}: phone {body['phone_pro'] or '-'}, email {body['email'] or '-'}.", "POST", "/contacts", body)
 
 
 def create_task(c, a):
@@ -142,14 +163,14 @@ def create_task(c, a):
     body = {"ref": f"TK-{int(datetime.now().timestamp() * 1000)}", "label": a["title"], "fk_project": int(proj["id"])}
     if a.get("due_date"):
         body["date_end"] = _ts(a["due_date"])
-    return Prepared("create_task", f"Add task '{a['title']}' to project {proj['ref']}, due {a.get('due_date') or 'not set'}.", "POST", "/tasks", body)
+    return Prepared("create_task", f"Add task '{a['title']}' to project {proj['ref']} ({proj.get('title') or 'no title'}), due {a.get('due_date') or 'not set'}.", "POST", "/tasks", body)
 
 
 def create_draft_supplier_order(c, a):
     sup = _one(c, "thirdparty", a["supplier_name"], role="supplier")
-    lines, words = _lines(c, a["lines"], buying=True)
-    return Prepared("create_draft_supplier_order", f"Create a DRAFT purchase order to {sup['name']}: {words}.", "POST", "/supplierorders",
-                    {"socid": int(sup["id"]), "date": _ts(None), "lines": lines})
+    lines, words, total, _ = _lines(c, a["lines"], buying=True)
+    return Prepared("create_draft_supplier_order", f"Create a DRAFT purchase order to {_party(sup)}: {words}. Total with tax {_money(total)}.", "POST", "/supplierorders",
+                    {"socid": int(sup["id"]), "date": _ts(None), "lines": lines}, value=total)
 
 
 def _customer_name(c, rec) -> str:
@@ -161,7 +182,7 @@ def validate_order(c, a):
     if _status(o) != 0:
         raise Refused(f"{o['ref']} is not a draft.")
     return Prepared("validate_order", f"CONFIRM order {o['ref']} for {_customer_name(c, o)}: total {_money(o['total_ttc'])}. This fixes the order and may reserve stock.",
-                    "POST", f"/orders/{o['id']}/validate", {"idwarehouse": 0, "notrigger": 0})
+                    "POST", f"/orders/{o['id']}/validate", {"idwarehouse": 0, "notrigger": 0}, value=float(o["total_ttc"]))
 
 
 def create_invoice_from_order(c, a):
@@ -169,7 +190,7 @@ def create_invoice_from_order(c, a):
     if _status(o) < 1:
         raise Refused(f"{o['ref']} is not confirmed yet. Confirm the order first.")
     return Prepared("create_invoice_from_order", f"Create an invoice from order {o['ref']} for {_customer_name(c, o)}: total {_money(o['total_ttc'])}.",
-                    "POST", f"/invoices/createfromorder/{o['id']}")
+                    "POST", f"/invoices/createfromorder/{o['id']}", value=float(o["total_ttc"]))
 
 
 def record_payment(c, a):
@@ -199,7 +220,7 @@ def record_payment(c, a):
         body["chqemetteur"] = payer
         drawer = f" Cheque drawer: {payer}."
     return Prepared("record_payment", f"Record a payment of {_money(amount)} by {method.method} on {day} against invoice {inv['ref']} ({payer}) into {hits[0]['label']}.{drawer}",
-                    "POST", "/invoices/paymentsdistributed", body, {"invoice_id": inv["id"], "balance": balance})
+                    "POST", "/invoices/paymentsdistributed", body, {"invoice_id": inv["id"], "balance": balance}, value=amount)
 
 
 def create_order_from_quote(c, a):
@@ -207,7 +228,7 @@ def create_order_from_quote(c, a):
     if _status(q) == 3:
         raise Refused(f"{q['ref']} was declined by the customer.")
     return Prepared("create_order_from_quote", f"Create a DRAFT order from quote {q['ref']} for {_customer_name(c, q)}: total {_money(q['total_ttc'])}.",
-                    "POST", f"/orders/createfromproposal/{q['id']}")
+                    "POST", f"/orders/createfromproposal/{q['id']}", value=float(q["total_ttc"]))
 
 
 HANDLERS = {f.__name__: f for f in (create_draft_order, create_draft_quote, create_agenda_event, add_note_to_record, create_contact, create_task,

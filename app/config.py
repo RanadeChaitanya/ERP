@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     r1_max_records_per_command: int = Field(5, gt=0)
     r2_max_records_per_command: int = Field(1, gt=0)
     r2_value_caps: dict[str, float] = {"sales": 500000, "accountant": 2000000, "admin": 5000000}
+    r2_session_value_cap: float = Field(10_000_000, gt=0)
+    challenge_max_attempts: int = Field(3, ge=1)
+    duplicate_window_minutes: int = Field(60, ge=1)
+    dolibarr_advanced_perms: bool = True  # must mirror Dolibarr's MAIN_USE_ADVANCED_PERMS; True is the stricter reading
+    action_store_path: Path = ROOT / "var" / "actions.db"
     max_utterance_chars: int = Field(1000, gt=0)
 
     key_encryption_secret: SecretStr | None = None

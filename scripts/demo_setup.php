@@ -18,9 +18,12 @@ dolibarr_set_const($db, 'API_ENABLE_LOGIN_API', '1', 'chaine', 0, 'voice demo', 
 $base = ['user.self.creer', 'societe.lire', 'societe.client.voir', 'societe.contact.lire', 'produit.lire', 'stock.lire', 'stock.mouvement.lire',
     'commande.lire', 'agenda.myactions.read', 'projet.lire'];
 $sales = ['societe.contact.creer', 'commande.creer', 'commande.order_advance.validate', 'propal.lire', 'propal.creer', 'facture.lire',
-    'agenda.myactions.create', 'projet.creer', 'fournisseur.commande.lire'];
+    'agenda.myactions.create', 'projet.creer', 'fournisseur.commande.lire',
+    // "undo" deletes the user's own fresh draft with their own key, so Dolibarr requires delete rights
+    'societe.contact.supprimer', 'commande.supprimer', 'propal.supprimer', 'agenda.myactions.delete', 'projet.supprimer'];
 $accounts = ['propal.lire', 'facture.lire', 'facture.creer', 'facture.paiement', 'banque.lire', 'agenda.myactions.create',
-    'fournisseur.commande.lire', 'fournisseur.commande.creer'];
+    'fournisseur.commande.lire', 'fournisseur.commande.creer',
+    'agenda.myactions.delete', 'facture.supprimer', 'fournisseur.commande.supprimer'];
 $roles = [
     'demo_sales' => ['voice-sales', array_merge($base, $sales)],
     'demo_warehouse' => ['voice-warehouse', array_merge($base, ['agenda.myactions.create'])],

@@ -14,4 +14,4 @@ Start with `scripts/run_dev.py`, open http://localhost:8000 and sign in as a dem
 | 8 | Ask a long list ("overdue invoices") | Only a short summary is read aloud |
 | 9 | With a TV or second voice nearby, try 5 | Note what gets sent |
 
-Preview, yes/no and code entry cannot be tried by hand until Phase D creates previews.
+Also try: ask for a draft order and answer "yes", "no", a mumble and silence; then say "undo that".

@@ -90,3 +90,32 @@ New development dependency: `playwright` (drives the installed Microsoft Edge; n
 - The speech interface is in `web/speech.js`, not inside app.js, so it can be tested alone.
 - Status uses server-sent events over the POST itself. A dropped connection is reported and the request is never re-sent.
 - "Speech recognition" in the browser is Chrome's or Edge's cloud service; the streaming engine is an empty hook.
+
+## Phase D: gate, confirmation, previews, idempotency, undo (2026-12-16)
+
+### Built
+`app/policy/`: gate, risk, limits, rights, preview, confirmation, challenge, idempotency, execute, sequence_guard (stub).
+`/confirm` and `/cancel` work behind `FEATURE_POLICY_GATE`; "undo that" and "approve NNNNNN" are handled without the model.
+
+### Verified (database `dolibarr_test` only)
+- All tests pass, including live ones: preview matches the written order; a proposal writes nothing; replay creates no second record;
+  a record changed after the preview is refused; validate needs the code; undo for every create tool and notes; Dolibarr refuses a
+  write when the gate is bypassed by a user without rights.
+- Real panel and real model: draft order, preview, confirm, order created, "undo that", order removed.
+
+### NOT verified
+- Second approver and write-timeout read-back: tested with a fake Dolibarr only.
+- Invoice-from-order and payment through the new gate have no live test (their handlers have live tests from the registry work).
+- Credit-limit warning: not tested. It compares this order alone with the limit, not the customer's outstanding balance.
+- No real microphone.
+
+### Decisions and departures
+- Previews are built by each handler from resolved records, not from the registry's template strings. Titles and note text the person
+  dictated reach the preview as model-extracted arguments, so they are shown for checking.
+- The changed-record check hashes everything the handler read for the preview.
+- Pending confirmations are in memory: a restart drops them. One write at a time across the service.
+- Only the first write of a multi-step request is proposed; the person asks again for the next one.
+- "undo" deletes with the user's own key, so it needs Dolibarr's delete right. Demo sales, accountant and admin users now have it.
+- `DOLIBARR_ADVANCED_PERMS` must match Dolibarr's setting (false on the demo). With it false, validating an order needs no extra right.
+- The forbidden-request check is a word list and can be both too narrow and too wide until Phase F.
+- After reads, the model sometimes stopped without proposing the requested write; the follow-up instruction was strengthened.

@@ -127,7 +127,7 @@ async function send(text) {
       const blocks = buffer.split("\n\n");
       buffer = blocks.pop();
       for (const [name, data] of blocks.map(parseEvent).filter(Boolean)) {
-        if (name === "status") status(data.state === "reading" ? "Looking it up" : "Thinking");
+        if (name === "status") status({ reading: "Looking it up", previewing: "Preparing the preview" }[data.state] || "Thinking");
         else if (name === "result") result = data;
         else result = { kind: "error", screen: data.message, spoken: data.message };
       }
@@ -174,7 +174,13 @@ async function decide(path) {
     const response = await api(path, body);
     if (response.status === 401) return sessionEnded();
     const data = await response.json();
-    message = data.screen || data.message;
+    if (data.kind) {
+      busy = false;
+      $("preview").hidden = true;
+      notice("");
+      return show(data);
+    }
+    message = data.message; // an error answer
   } catch {
     message = "The connection was lost. It may or may not have happened: check in Dolibarr before trying again.";
   } finally {

@@ -39,5 +39,5 @@ assert "dolibarr-documents" not in conf and "dolibarr_test" in conf and "8081" i
 (BASE / "inc" / "conf" / "conf.php").write_text(conf, encoding="utf-8")
 print("test instance ready: db=dolibarr_test, conf=", BASE / "inc" / "conf" / "conf.php")
 subprocess.run([sys.executable, str(__import__("pathlib").Path(__file__).with_name("seed_demo_data.py"))], check=True)
-(ERP / "voice-layer" / "var" / "undo.db").unlink(missing_ok=True)
+(ERP / "voice-layer" / "var" / "actions.db").unlink(missing_ok=True)
 print(f"demo reset done in {time.monotonic() - started:.1f}s")

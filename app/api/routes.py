@@ -53,6 +53,8 @@ def login(body: LoginRequest, request: Request, response: Response, sv: Services
 @router.post("/logout", status_code=204)
 def logout(response: Response, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> None:
     sv.orchestrator.conversations.forget(session.session_id)
+    if sv.orchestrator.actions:
+        sv.orchestrator.actions.forget(session.session_id)
     sv.sessions.revoke(session)
     response.delete_cookie(COOKIE, path="/")
 
@@ -139,11 +141,22 @@ def panel_config(sv: Services = Depends(services)) -> PanelConfig:
     return PanelConfig(speech_language=s.speech_language, speech_timeout_seconds=s.speech_timeout_seconds, stop_phrase=s.speech_stop_phrase)
 
 
-@router.post("/confirm")
-def confirm(body: ConfirmRequest, session: Session = Depends(csrf_session)):
-    raise _not_built("phase D")
+def _actions(session: Session, sv: Services):
+    if sv.orchestrator.actions is None:
+        raise _not_built("phase D is switched off")
+    key = sv.keys.get(session.user_id)
+    if key is None:
+        raise ApiError(409, "no_key", "Your Dolibarr key is not stored. Sign in again.")
+    return sv.orchestrator.actions, sv.client(key)
 
 
-@router.post("/cancel")
-def cancel(body: CancelRequest, session: Session = Depends(csrf_session)):
-    raise _not_built("phase D")
+@router.post("/confirm", response_model=CommandResponse)
+def confirm(body: ConfirmRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
+    actions, client = _actions(session, sv)
+    return CommandResponse(**asdict(actions.confirm(session, client, body.token, body.challenge)), trace_id=trace_id.get())
+
+
+@router.post("/cancel", response_model=CommandResponse)
+def cancel(body: CancelRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
+    actions, _ = _actions(session, sv)
+    return CommandResponse(**asdict(actions.cancel(session, body.token)), trace_id=trace_id.get())
