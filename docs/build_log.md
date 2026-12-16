@@ -30,3 +30,31 @@ Sessions, CSRF, rate limiting and logging use the standard library.
 - Older registry code was not reformatted or linted.
 - **For phase D:** with `MAIN_USE_ADVANCED_PERMS` off, Dolibarr never grants `commande.order_advance.validate`. The registry's "require the stricter right either way" would block `validate_order` for everyone.
 - First test run after installing packages took 7:53, the next 11 s. Cause not determined.
+
+## Phase B: model adapter and orchestrator (2026-12-16)
+
+### Built
+`app/llm/` (adapter interface, Anthropic provider, local OpenAI-compatible provider, fake provider, schema check, cost), `app/orchestrator/` (lifecycle,
+context, session memory, numbered clarification, circuit breaker), `app/handlers/reads.py` (the 15 read tools had no executors until now),
+`app/policy/gate.py` (reads only until Phase D), `POST /command`, `scripts/smoke_llm.py`.
+
+New dependency: `anthropic` (official SDK).
+
+### Verified
+- 373 tests pass with the demo instance up. All 15 read handlers answer from live `dolibarr_test` data.
+- The agenda date filter (`t.datep` with quoted date-times) selects the day asked for.
+- SDK 2.21.0 `beta.messages.create` accepts the parameters we send (signature only).
+
+### NOT verified
+- **No request has reached a real model.** The five-request smoke test is waiting for `ANTHROPIC_API_KEY` in `.env`, so "reads work end to end
+  through the real model" is not met yet. Token prices for cost are configured values, not measured bills.
+- The local provider is tested against a mock only.
+
+### Decisions and departures from the brief
+- `temperature` is not sent to Claude: current models reject a non-default value. The setting applies to the local provider only.
+- Model `claude-sonnet-5-5`, effort `low`, server-side refusal fallback on (a declined request may be served by another Claude model).
+- Names are resolved after the model picks a tool, not before context assembly: there is no name extractor. Choices from a question are passed back
+  as candidates on the next turn.
+- After reads, the model is called again to see whether another step is needed, so a read costs two model calls. Its closing words are never shown.
+- Writes are refused with a message until Phase D. Conversation memory is in memory (one process), 10 minutes, without results.
+- `FEATURE_ORCHESTRATOR` must be true for `/command` (run_dev.py --init writes it).

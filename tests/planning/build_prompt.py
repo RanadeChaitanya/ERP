@@ -1,4 +1,5 @@
 """Writes the planner input: system rules, index, chains, tools and the bare requests. No expected answers."""
+
 import json
 import sys
 

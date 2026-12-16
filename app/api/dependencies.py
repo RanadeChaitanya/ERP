@@ -10,6 +10,7 @@ from fastapi import Request
 
 from ..config import Settings
 from ..dolibarr.client import DolibarrClient
+from ..orchestrator.orchestrator import Orchestrator
 from ..security.auth import Authenticator, LoginGuard
 from ..security.keys import KeyStore
 from ..security.sessions import Session, SessionManager
@@ -27,6 +28,7 @@ class Services:
     guard: LoginGuard
     authenticator: Authenticator
     role_map: dict
+    orchestrator: Orchestrator
 
     def client(self, api_key: str | None) -> DolibarrClient:
         return DolibarrClient(api_key, base_url=str(self.settings.dolibarr_base_url), http=self.http, retries=self.settings.dolibarr_read_retries)

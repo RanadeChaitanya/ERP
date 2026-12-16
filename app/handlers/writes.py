@@ -17,6 +17,10 @@ NOTE_TYPES = {"order": "/orders", "quote": "/proposals", "invoice": "/invoices"}
 class NeedsAnswer(Exception):
     """The request cannot be prepared without asking the person. The message is the question."""
 
+    def __init__(self, question: str, choices: list[str] | None = None):
+        super().__init__(question)
+        self.choices = choices or []
+
 
 class Refused(Exception):
     pass
@@ -39,7 +43,7 @@ def _ts(day: str | None, hhmm: str = "12:00") -> int:
 def _one(c, kind, text, role="customer") -> dict:
     r = resolve(c, kind, text, role=role)
     if r.status != "ok":
-        raise NeedsAnswer(r.question)
+        raise NeedsAnswer(r.question, [c["name"] for c in r.candidates])
     return r.record
 
 

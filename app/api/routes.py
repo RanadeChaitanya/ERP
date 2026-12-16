@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import asdict
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
 
+from ..observability.tracing import trace_id
 from ..security.auth import AuthFailed, identity_for
 from ..security.roles import voice_roles
 from ..security.sessions import Session
 from .dependencies import COOKIE, Services, csrf_session, current_session, services
 from .errors import ApiError
-from .schemas import CancelRequest, CommandRequest, ConfirmRequest, Health, KeyRequest, LoginRequest, Me
+from .schemas import CancelRequest, CommandRequest, CommandResponse, ConfirmRequest, Health, KeyRequest, LoginRequest, Me
 
 log = logging.getLogger("api")
 router = APIRouter()
@@ -45,6 +47,7 @@ def login(body: LoginRequest, request: Request, response: Response, sv: Services
 
 @router.post("/logout", status_code=204)
 def logout(response: Response, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> None:
+    sv.orchestrator.conversations.forget(session.session_id)
     sv.sessions.revoke(session)
     response.delete_cookie(COOKIE, path="/")
 
@@ -79,11 +82,17 @@ def _not_built(phase: str) -> ApiError:
     return ApiError(501, "not_available", f"Voice commands are not available yet ({phase}). Use the normal Dolibarr screen.")
 
 
-@router.post("/command")
-def command(body: CommandRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)):
+@router.post("/command", response_model=CommandResponse)
+def command(body: CommandRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
     if len(body.text) > sv.settings.max_utterance_chars:
         raise ApiError(422, "utterance_too_long", "That request is too long. Say it in shorter parts.")
-    raise _not_built("phase B")
+    if not sv.settings.feature_orchestrator:
+        raise _not_built("phase B is switched off")
+    key = sv.keys.get(session.user_id)
+    if key is None:
+        raise ApiError(409, "no_key", "Your Dolibarr key is not stored. Sign in again.")
+    result = sv.orchestrator.handle(body.text, session, sv.client(key))
+    return CommandResponse(**asdict(result), trace_id=trace_id.get())
 
 
 @router.post("/confirm")

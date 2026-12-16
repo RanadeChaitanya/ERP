@@ -27,7 +27,11 @@ Rules:
 @dataclass(frozen=True)
 class User:
     name: str
-    role: str
+    role: str | tuple[str, ...]  # several voice roles: the union of their tools
+
+    @property
+    def roles(self) -> tuple[str, ...]:
+        return (self.role,) if isinstance(self.role, str) else self.role
 
 
 @dataclass(frozen=True)
@@ -82,7 +86,7 @@ def assemble(request: str, user: User, history: list[Turn] | None = None, candid
     history = history or []
     candidates = candidates or []
     all_tools = {t.name for t in reg.list()}
-    tools_ok = {t.name for t in reg.list() if allowed(user.role, t.name)}
+    tools_ok = {t.name for t in reg.list() if any(allowed(r, t.name) for r in user.roles)}
     tool_list = [x for x in model_tools(reg, include_planned=include_planned) if x["function"]["name"] in tools_ok]
     tool_list.append(LOAD_SECTION_TOOL)
     picked = sections or pick(request, [t.text for t in history if t.role == "user"])
@@ -93,7 +97,7 @@ def assemble(request: str, user: User, history: list[Turn] | None = None, candid
     chain_lines = "\n".join(chain_line(c) for c in chains)
     system = "\n\n".join([
         SYSTEM_PROMPT,
-        f"Today is {today.isoformat()} ({today.strftime('%A')}). The user is {user.name}, role {user.role}.",
+        f"Today is {today.isoformat()} ({today.strftime('%A')}). The user is {user.name}, role {', '.join(user.roles)}.",
         "CAPABILITY INDEX\n" + index,
         "KNOWN CHAINS (planning guidance only; every step is checked on its own and every write is confirmed on its own)\n" + (chain_lines or "none for this role"),
     ])

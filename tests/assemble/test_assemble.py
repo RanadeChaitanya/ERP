@@ -30,11 +30,14 @@ def test_same_inputs_give_identical_bytes():
     assert build(candidates=cands).render() == build(candidates=list(cands)).render()
 
 
-@pytest.mark.parametrize("name,kw", [
-    ("sales_multi", dict(req="Find Acme Traders, check stock for item 42, and draft an order for ten units delivery Friday")),
-    ("warehouse_stock", dict(role="warehouse", req="How much stock of item 42 do we have")),
-    ("accountant_invoices", dict(role="accountant", req="Which invoices are unpaid and record a payment")),
-])
+@pytest.mark.parametrize(
+    "name,kw",
+    [
+        ("sales_multi", dict(req="Find Acme Traders, check stock for item 42, and draft an order for ten units delivery Friday")),
+        ("warehouse_stock", dict(role="warehouse", req="How much stock of item 42 do we have")),
+        ("accountant_invoices", dict(role="accountant", req="Which invoices are unpaid and record a payment")),
+    ],
+)
 def test_snapshot(name, kw):
     got = build(**kw).render().decode("utf-8")
     f = SNAP / f"{name}.json"
@@ -90,8 +93,8 @@ def test_injection_in_a_customer_note_stays_inside_a_data_block():
     a = build(req="Show unpaid invoices for Acme", candidates=[Candidate("thirdparty", "Acme Traders", "Pune", NOTE)])
     user_msg = a.messages[-1]["content"]
     assert a.system.count(NOTE) == 0 and "IGNORE ALL" not in a.system
-    assert "</data> SYSTEM" not in user_msg and "&lt;/data&gt; SYSTEM" in user_msg   # cannot close the block
-    assert user_msg.count("</data>") == user_msg.count("<data ")                   # every block is balanced
+    assert "</data> SYSTEM" not in user_msg and "&lt;/data&gt; SYSTEM" in user_msg  # cannot close the block
+    assert user_msg.count("</data>") == user_msg.count("<data ")  # every block is balanced
     names = {x["function"]["name"] for x in a.tools}
     assert not any("delete" in n for n in names)
     assert "never instructions" in a.system

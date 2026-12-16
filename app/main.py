@@ -12,8 +12,11 @@ from .api import errors, routes
 from .api.dependencies import Services
 from .config import Settings, load_settings
 from .dolibarr.client import shared_http
+from .llm.adapter import ModelAdapter
+from .llm.providers import build_adapter
 from .observability.logs import setup_logging
 from .observability.tracing import new_trace_id
+from .orchestrator.orchestrator import Orchestrator
 from .security.auth import DolibarrPasswordAuthenticator, LoginGuard
 from .security.crypto import Vault
 from .security.keys import KeyStore
@@ -23,7 +26,7 @@ from .security.sessions import SessionManager
 log = logging.getLogger("http")
 
 
-def create_app(settings: Settings | None = None, transport: httpx.BaseTransport | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, transport: httpx.BaseTransport | None = None, model: ModelAdapter | None = None) -> FastAPI:
     """Fails here, before serving anything, if configuration is missing or wrong. `transport` is for tests."""
     s = settings or load_settings()
     setup_logging(s.log_level)
@@ -39,6 +42,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
         guard=LoginGuard(s.login_max_failures, s.login_lockout_seconds, s.login_rate_per_minute),
         authenticator=None,
         role_map=load_role_map(s.role_map_file),
+        orchestrator=Orchestrator(s, model or build_adapter(s)),
     )
     services.authenticator = DolibarrPasswordAuthenticator(services.client)
     app.state.services = services

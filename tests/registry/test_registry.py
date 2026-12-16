@@ -21,8 +21,7 @@ INDEX = json.loads((OUT / "capability_index.json").read_text(encoding="utf-8"))
 
 
 def good_read(**over):
-    kw = dict(name="find_thing", description="Use to look something up. Do not use to create it.",
-              arguments=obj({"thing_name": s("Name of the thing", "Widget")}, ["thing_name"]))
+    kw = dict(name="find_thing", description="Use to look something up. Do not use to create it.", arguments=obj({"thing_name": s("Name of the thing", "Widget")}, ["thing_name"]))
     kw.update(over)
     return tool(kw.pop("name"), kw.pop("description"), kw.pop("arguments"), **reads(required_rights=["societe.lire"], dolibarr_endpoint=ep("GET", "/thirdparties")))
 
@@ -30,10 +29,37 @@ def good_read(**over):
 # ---- 1. load test ----------------------------------------------------------------------------------------------
 def test_all_planned_tools_are_registered_with_the_right_classes():
     by = {c: sorted(t.name for t in REG.list() if t.code.risk_class.value == c) for c in ("R0", "R1", "R2")}
-    assert by["R0"] == sorted(["find_customer", "get_customer_summary", "check_stock", "get_product_info", "list_open_orders", "get_order", "list_unpaid_invoices", "todays_agenda",
-                                 "list_contacts", "get_invoice", "list_quotes", "list_stock_movements", "list_supplier_orders", "list_projects", "list_tasks"])
-    assert by["R1"] == sorted(["create_draft_order", "create_draft_quote", "create_agenda_event", "add_note_to_record",
-                                 "create_contact", "create_task", "create_draft_supplier_order", "create_order_from_quote"])
+    assert by["R0"] == sorted(
+        [
+            "find_customer",
+            "get_customer_summary",
+            "check_stock",
+            "get_product_info",
+            "list_open_orders",
+            "get_order",
+            "list_unpaid_invoices",
+            "todays_agenda",
+            "list_contacts",
+            "get_invoice",
+            "list_quotes",
+            "list_stock_movements",
+            "list_supplier_orders",
+            "list_projects",
+            "list_tasks",
+        ]
+    )
+    assert by["R1"] == sorted(
+        [
+            "create_draft_order",
+            "create_draft_quote",
+            "create_agenda_event",
+            "add_note_to_record",
+            "create_contact",
+            "create_task",
+            "create_draft_supplier_order",
+            "create_order_from_quote",
+        ]
+    )
     assert by["R2"] == sorted(["validate_order", "create_invoice_from_order", "record_payment"])
 
 
@@ -55,7 +81,7 @@ def test_enabled_tools_are_callable_and_disabled_ones_are_planned():
     for t in REG.list():
         assert t.code.status == ("callable" if t.code.enabled else "planned"), t.name
         if t.code.risk_class is RiskClass.R0:
-            assert t.code.enabled, t.name   # which writes are enabled is checked in test_enabled.py
+            assert t.code.enabled, t.name  # which writes are enabled is checked in test_enabled.py
 
 
 def test_deny_by_default():
@@ -63,16 +89,18 @@ def test_deny_by_default():
         REG.get("delete_order")
 
 
-@pytest.mark.parametrize("mutate,why", [
-    (lambda kw: kw.update(description=""), "empty description"),
-    (lambda kw: kw.update(description="Looks something up."), "no when-not clause"),
-    (lambda kw: kw.update(arguments=obj({"customer_id": s("Dolibarr id", "17")})), "database id argument"),
-    (lambda kw: kw.update(arguments=obj({"thing": {"type": "string", "description": "x"}})), "missing example"),
-    (lambda kw: kw.update(arguments=obj({"thing": {"type": "string", "examples": ["x"]}})), "missing field description"),
-])
+@pytest.mark.parametrize(
+    "mutate,why",
+    [
+        (lambda kw: kw.update(description=""), "empty description"),
+        (lambda kw: kw.update(description="Looks something up."), "no when-not clause"),
+        (lambda kw: kw.update(arguments=obj({"customer_id": s("Dolibarr id", "17")})), "database id argument"),
+        (lambda kw: kw.update(arguments=obj({"thing": {"type": "string", "description": "x"}})), "missing example"),
+        (lambda kw: kw.update(arguments=obj({"thing": {"type": "string", "examples": ["x"]}})), "missing field description"),
+    ],
+)
 def test_registry_fails_loudly_on_a_bad_tool(mutate, why):
-    kw = dict(name="find_thing", description="Use to look something up. Do not use to create it.",
-              arguments=obj({"thing_name": s("Name of the thing", "Widget")}))
+    kw = dict(name="find_thing", description="Use to look something up. Do not use to create it.", arguments=obj({"thing_name": s("Name of the thing", "Widget")}))
     mutate(kw)
     t = tool(kw["name"], kw["description"], kw["arguments"], **reads(required_rights=["societe.lire"], dolibarr_endpoint=ep("GET", "/thirdparties")))
     with pytest.raises(RegistryError):
@@ -81,11 +109,13 @@ def test_registry_fails_loudly_on_a_bad_tool(mutate, why):
 
 def test_write_without_preview_or_risk_data_cannot_even_be_built():
     with pytest.raises(ValidationError):
-        CodeOnlyConfig(risk_class="R1", required_rights=["x.y"], dolibarr_endpoint=ep("POST", "/orders"), idempotent=False,
-                       enabled=False, introduced_in_phase=2, status="planned")  # no preview_template
+        CodeOnlyConfig(
+            risk_class="R1", required_rights=["x.y"], dolibarr_endpoint=ep("POST", "/orders"), idempotent=False, enabled=False, introduced_in_phase=2, status="planned"
+        )  # no preview_template
     with pytest.raises(ValidationError):
-        CodeOnlyConfig(risk_class="R0", required_rights=["x.y"], dolibarr_endpoint=ep("GET", "/orders"), idempotent=True,
-                       enabled=True, introduced_in_phase=1, status="planned")  # planned must not be enabled
+        CodeOnlyConfig(
+            risk_class="R0", required_rights=["x.y"], dolibarr_endpoint=ep("GET", "/orders"), idempotent=True, enabled=True, introduced_in_phase=1, status="planned"
+        )  # planned must not be enabled
 
 
 def test_validators_named_in_tools_are_known():
@@ -137,8 +167,16 @@ def test_full_paths_with_parameters_never_reach_the_model():
 # ---- 3. R3 test ------------------------------------------------------------------------------------------------
 def test_r3_cannot_be_registered_as_a_tool_class():
     with pytest.raises(ValidationError):
-        CodeOnlyConfig(risk_class="R3", required_rights=["x.y"], dolibarr_endpoint=ep("GET", "/orders"), preview_template="x",
-                       idempotent=False, enabled=False, introduced_in_phase=3, status="planned")
+        CodeOnlyConfig(
+            risk_class="R3",
+            required_rights=["x.y"],
+            dolibarr_endpoint=ep("GET", "/orders"),
+            preview_template="x",
+            idempotent=False,
+            enabled=False,
+            introduced_in_phase=3,
+            status="planned",
+        )
 
 
 BLOCKED = [e for e in INDEX if e["status"] == "blocked"]
@@ -156,8 +194,12 @@ def test_blocked_set_is_not_empty_and_covers_every_delete_and_every_users_setup_
 
 @pytest.mark.parametrize("entry", BLOCKED, ids=lambda e: f"{e['method']} {e['path']}")
 def test_a_tool_on_any_blocked_operation_is_refused(entry):
-    t = tool("do_blocked_thing", "Use to do it. Do not use otherwise.", obj({"thing": s("A thing", "x")}),
-             **reads(required_rights=["societe.lire"], dolibarr_endpoint=Endpoint(method=entry["method"], path=entry["path"])))
+    t = tool(
+        "do_blocked_thing",
+        "Use to do it. Do not use otherwise.",
+        obj({"thing": s("A thing", "x")}),
+        **reads(required_rights=["societe.lire"], dolibarr_endpoint=Endpoint(method=entry["method"], path=entry["path"])),
+    )
     with pytest.raises(RegistryError, match="blocked"):
         Registry().register(t)
 
@@ -181,9 +223,12 @@ def _spec_ops():
 
 def test_every_tool_endpoint_exists_in_the_live_specification():
     ops = _spec_ops()
-    missing = [(t.name, e.key) for t in REG.list()
-               for e in [t.code.dolibarr_endpoint, *t.code.supporting_endpoints, *([t.code.undo_recipe.endpoint] if t.code.undo_recipe else [])]
-               if e.key not in ops]
+    missing = [
+        (t.name, e.key)
+        for t in REG.list()
+        for e in [t.code.dolibarr_endpoint, *t.code.supporting_endpoints, *([t.code.undo_recipe.endpoint] if t.code.undo_recipe else [])]
+        if e.key not in ops
+    ]
     assert not missing, missing
 
 

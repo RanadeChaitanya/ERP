@@ -1,4 +1,5 @@
 """Shared fixtures. Live tests use ONLY the throwaway instance on port 8081 (database dolibarr_test)."""
+
 import re
 import socket
 

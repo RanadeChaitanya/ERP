@@ -7,9 +7,12 @@ from app.registry.registry import load_registry
 
 
 class Dict:
-    def __init__(self, rows): self.rows = rows
+    def __init__(self, rows):
+        self.rows = rows
+
     def get(self, path, **kw):
-        assert path == "/setup/dictionary/payment_types"; return self.rows
+        assert path == "/setup/dictionary/payment_types"
+        return self.rows
 
 
 GOOD = [{"id": "2", "code": "VIR"}, {"id": "7", "code": "CHQ"}, {"id": "4", "code": "LIQ"}, {"id": "6", "code": "CB"}]
@@ -36,14 +39,17 @@ def test_startup_check_fails_clearly_for_a_wrong_code():
 
 
 def test_bad_config_file_is_a_clear_error(tmp_path):
-    f = tmp_path / "m.json"; f.write_text(json.dumps({"cash": {"id": "four"}}))
+    f = tmp_path / "m.json"
+    f.write_text(json.dumps({"cash": {"id": "four"}}))
     with pytest.raises(PaymentConfigError, match="needs an integer 'id'"):
         load_map(f)
     with pytest.raises(PaymentConfigError, match="Cannot read"):
         load_map(tmp_path / "missing.json")
 
 
-@pytest.mark.parametrize("said,method", [("bank transfer", "bank transfer"), ("NEFT", "bank transfer"), ("Cheque", "cheque"), ("check", "cheque"), ("cash", "cash"), ("credit card", "card")])
+@pytest.mark.parametrize(
+    "said,method", [("bank transfer", "bank transfer"), ("NEFT", "bank transfer"), ("Cheque", "cheque"), ("check", "cheque"), ("cash", "cash"), ("credit card", "card")]
+)
 def test_known_methods_and_aliases(said, method):
     c = resolve_method(said)
     assert c.status == "ok" and c.method == method and isinstance(c.payment_id, int)

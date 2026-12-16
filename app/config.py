@@ -31,7 +31,20 @@ class Settings(BaseSettings):
 
     llm_provider: str = "anthropic"
     llm_model: str = "claude-sonnet-5-5"
-    llm_temperature: float = Field(0, ge=0, le=1)
+    llm_temperature: float = Field(0, ge=0, le=1)  # local provider only: current Claude models reject it
+    anthropic_api_key: SecretStr | None = None
+    llm_effort: str = "low"
+    llm_max_output_tokens: int = Field(4000, ge=256)
+    llm_timeout_seconds: float = Field(30, gt=0)
+    llm_max_retries: int = Field(2, ge=0, le=5)
+    llm_local_base_url: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:11434/v1")
+    llm_price_input_per_mtok: float = Field(2.0, ge=0)
+    llm_price_output_per_mtok: float = Field(10.0, ge=0)
+    llm_breaker_failures: int = Field(3, ge=1)
+    llm_breaker_cooldown_seconds: int = Field(60, ge=1)
+    max_model_calls_per_request: int = Field(4, ge=1)
+    max_tool_calls_per_request: int = Field(5, ge=1)
+    conversation_ttl_seconds: int = Field(600, ge=1)
     index_budget_tokens: int = Field(6000, gt=0)
     picker_max_sections: int = Field(3, gt=0)
     conversation_window_turns: int = Field(4, ge=0)

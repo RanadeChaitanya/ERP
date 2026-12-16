@@ -33,9 +33,11 @@ def test_sizes_report_says_whether_it_is_exact():
 
 def test_counter_marks_an_estimate_when_no_exact_tokenizer_is_available(monkeypatch):
     import app.registry.tokens as t
+
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(t, "_warned", False)
     import pytest
+
     with pytest.warns(UserWarning, match="ESTIMATES"):
         r = t.count_tokens("hello world there", provider="anthropic")
     assert r.exact is False and r.method == "estimate"

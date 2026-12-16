@@ -35,9 +35,9 @@ def test_a_unique_partial_match_is_ok(test_client):
 def test_similar_names_ask_with_a_distinguishing_detail(test_client):
     r = resolve(test_client, "thirdparty", "Omkar")
     assert r.status == "ambiguous" and len(r.candidates) >= 2
-    assert all(c["detail"] for c in r.candidates)          # town shown for every candidate
+    assert all(c["detail"] for c in r.candidates)  # town shown for every candidate
     assert "Indore" in r.question and r.question.endswith("?")
-    assert r.record is None                                # never picks one
+    assert r.record is None  # never picks one
 
 
 def test_identical_names_are_still_ambiguous(test_client, twins):
@@ -64,8 +64,8 @@ def test_customer_role_does_not_find_a_supplier_only_record(test_client):
 def test_product_by_exact_reference_label_fragment_and_item_number(test_client):
     assert resolve(test_client, "product", "MIS-ABR-001").record["ref"] == "MIS-ABR-001"
     assert resolve(test_client, "product", "flap disc").record["ref"] == "MIS-ABR-002"
-    assert resolve(test_client, "product", "item 42").status == "none"          # no reference ends in 42
-    many = resolve(test_client, "product", "item 1")                             # -001 exists in every product family
+    assert resolve(test_client, "product", "item 42").status == "none"  # no reference ends in 42
+    many = resolve(test_client, "product", "item 1")  # -001 exists in every product family
     assert many.status == "ambiguous" and len(many.candidates) >= 2
 
 
@@ -91,8 +91,11 @@ def test_a_denied_key_is_an_error_not_an_empty_answer():
 
 def test_resolver_asks_for_the_minimum_fields_only():
     seen = []
+
     def h(req):
-        seen.append(dict(req.url.params)); return httpx.Response(404, json={})
+        seen.append(dict(req.url.params))
+        return httpx.Response(404, json={})
+
     resolve(DolibarrClient("k", "http://x/api/index.php", transport=httpx.MockTransport(h)), "thirdparty", "Acme")
     props = set(seen[0]["properties"].split(","))
     assert props <= {"id", "name", "name_alias", "town", "zip", "code_client", "client", "fournisseur", "status"}
@@ -102,6 +105,7 @@ def test_resolver_asks_for_the_minimum_fields_only():
 def test_resolver_specs_use_only_allowed_get_endpoints_that_exist():
     import json
     from app.registry.map.generate import SPEC
+
     ops = {f"{m.upper()} {p}" for p, v in json.loads(SPEC.read_text(encoding="utf-8"))["paths"].items() for m in v}
     for s in SPECS.values():
         assert s.endpoint.method == "GET" and s.endpoint.key in ops and blocked_reason(s.endpoint.method, s.endpoint.path) is None

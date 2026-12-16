@@ -1,5 +1,6 @@
 """69 labelled requests for the section picker. Written BEFORE the picker was run. Do not edit after results are seen.
 Fields: text, expected sections (must all be loaded), vague (the picker must report low confidence), conv (earlier user turns)."""
+
 S = lambda t, *e, vague=False, conv=(): dict(text=t, expected=set(e), vague=vague, conv=list(conv))  # noqa: E731
 
 CASES = [

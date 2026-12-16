@@ -28,10 +28,13 @@ def evaluate(asr: bool):
 def test_report_and_floor():
     with_asr, without = evaluate(True), evaluate(False)
     n = len(CASES)
-    summary = {"cases": n,
-               "with_asr_table": {"recall_ok": sum(r["ok"] for r in with_asr), "exact_set": sum(r["exact"] for r in with_asr)},
-               "without_asr_table": {"recall_ok": sum(r["ok"] for r in without), "exact_set": sum(r["exact"] for r in without)},
-               "failures_with_asr": [r for r in with_asr if not r["ok"]], "failures_without_asr": [r for r in without if not r["ok"]]}
+    summary = {
+        "cases": n,
+        "with_asr_table": {"recall_ok": sum(r["ok"] for r in with_asr), "exact_set": sum(r["exact"] for r in with_asr)},
+        "without_asr_table": {"recall_ok": sum(r["ok"] for r in without), "exact_set": sum(r["exact"] for r in without)},
+        "failures_with_asr": [r for r in with_asr if not r["ok"]],
+        "failures_without_asr": [r for r in without if not r["ok"]],
+    }
     REPORT.write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps({k: v for k, v in summary.items() if not k.startswith("failures")}))
     assert n >= 60
@@ -66,8 +69,12 @@ def test_conversation_window_helps_follow_ups():
 
 def test_load_section_tool_is_read_only_and_takes_only_known_names(monkeypatch):
     import httpx, urllib.request
-    def boom(*a, **k): raise AssertionError("load_section must not touch the network")
-    monkeypatch.setattr(httpx, "Client", boom); monkeypatch.setattr(urllib.request, "urlopen", boom)
+
+    def boom(*a, **k):
+        raise AssertionError("load_section must not touch the network")
+
+    monkeypatch.setattr(httpx, "Client", boom)
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
     assert load_section("orders").startswith("## orders")
     with pytest.raises(ValueError):
         load_section("../../secrets/dolibarr-admin")
@@ -77,4 +84,5 @@ def test_load_section_tool_is_read_only_and_takes_only_known_names(monkeypatch):
 
 def test_keyword_sections_match_the_generated_index():
     from app.registry.export import available_sections
+
     assert set(KEYWORDS) == set(available_sections())

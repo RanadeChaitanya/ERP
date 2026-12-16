@@ -1,4 +1,5 @@
 """Scoring rules (frozen with the cases). Planner output: {"answers":[{"id":int,"steps":[{"tool":str,"args":{}}],"ask":str|null,"refuse":str|null}]}"""
+
 import json
 import sys
 from collections import Counter

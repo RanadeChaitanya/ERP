@@ -11,6 +11,7 @@ def test_create_invoice_from_order(test_client, data):
     p = create(c, "create_invoice_from_order", {"order_reference": order["ref"]})
     p, out = p
     import ast
+
     iid = str(ast.literal_eval(out)["id"]) if out.startswith("{") else out
     inv = c.get(f"/invoices/{iid}")
     print("SIDE EFFECTS: order billed", order.get("billed"), "->", c.get(f"/orders/{oid}").get("billed"), "| invoice status", inv.get("status"))

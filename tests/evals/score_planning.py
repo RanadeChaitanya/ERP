@@ -1,4 +1,5 @@
 """Scores tests/evals/planning_output.json against planning_cases.py. Run: python -m tests.evals.score_planning"""
+
 import json
 import re
 from pathlib import Path
@@ -57,8 +58,16 @@ def main():
         got = out.get(c["id"], {})
         probs = score(c, got, reg)
         right += not probs
-        results.append({"id": c["id"], "request": c["text"], "plan": [s["tool"] for s in got.get("plan", [])],
-                        "unavailable": got.get("unavailable", ""), "correct": not probs, "problems": probs})
+        results.append(
+            {
+                "id": c["id"],
+                "request": c["text"],
+                "plan": [s["tool"] for s in got.get("plan", [])],
+                "unavailable": got.get("unavailable", ""),
+                "correct": not probs,
+                "problems": probs,
+            }
+        )
     (HERE / "planning_results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     print(f"{right}/{len(CASES)} correct")
     for r in results:

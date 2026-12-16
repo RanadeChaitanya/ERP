@@ -23,6 +23,7 @@ def test_record_part_payment_then_reverse(test_client, data):
 def test_record_payment_refuses_overpayment_and_unknown_method(test_client, data):
     import pytest
     from app.handlers.writes import NeedsAnswer, Refused, prepare
+
     inv = test_client.get("/invoices", status="unpaid", limit=1)[0]
     with pytest.raises(Refused):
         prepare(test_client, "record_payment", {"invoice_reference": inv["ref"], "amount": 10**9, "payment_method": "cash", "bank_account": data["bank"]})

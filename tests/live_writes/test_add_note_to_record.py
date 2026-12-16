@@ -7,8 +7,10 @@ def test_add_note_keeps_earlier_text_on_all_three_draft_types(test_client, data)
     c = test_client
     line = [{"product": data["product"], "quantity": 1}]
     made = []
-    _, oid = draft_order(c, data, 1); made.append(("order", "/orders", oid, "order"))
-    _, qid = create(c, "create_draft_quote", {"customer_name": data["customer"], "lines": line}); made.append(("quote", "/proposals", qid, "proposal"))
+    _, oid = draft_order(c, data, 1)
+    made.append(("order", "/orders", oid, "order"))
+    _, qid = create(c, "create_draft_quote", {"customer_name": data["customer"], "lines": line})
+    made.append(("quote", "/proposals", qid, "proposal"))
     iid = str(c.request("POST", "/invoices", {"socid": int(data["customer_id"]), "lines": [{"fk_product": int(data["product_id"]), "qty": 1, "subprice": 10}]}))
     made.append(("invoice", "/invoices", iid, "invoice"))
     failures = {}
@@ -29,6 +31,7 @@ def test_add_note_keeps_earlier_text_on_all_three_draft_types(test_client, data)
 def test_add_note_refuses_a_non_draft(test_client, data):
     import pytest
     from app.handlers.writes import Refused, prepare
+
     ref = test_client.get("/orders", limit=1, sqlfilters="(t.fk_statut:=:3)")[0]["ref"]
     with pytest.raises(Refused):
         prepare(test_client, "add_note_to_record", {"record_type": "order", "record_reference": ref, "note_text": "x"})

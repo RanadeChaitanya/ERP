@@ -38,8 +38,15 @@ def undo(c, record_type, record_id, tool):
 def extras(rec, sent):
     """Fields Dolibarr filled that we did not send (non-empty), for the side-effect report."""
     skip = {"id", "ref", "entity", "tms", "lines", "linkedObjectsIds", "array_options", "module", "element", "table_element"}
-    return {k: v for k, v in rec.items() if k not in sent and k not in skip and isinstance(v, (str, int, float)) and str(v) not in ("", "0", "0.00000000")
-            and any(w in k for w in ("cond", "mode_", "status", "statut", "warehouse", "note", "model", "currency", "percent", "fk_", "priv", "date_"))}
+    return {
+        k: v
+        for k, v in rec.items()
+        if k not in sent
+        and k not in skip
+        and isinstance(v, (str, int, float))
+        and str(v) not in ("", "0", "0.00000000")
+        and any(w in k for w in ("cond", "mode_", "status", "statut", "warehouse", "note", "model", "currency", "percent", "fk_", "priv", "date_"))
+    }
 
 
 def draft_order(c, data, qty=2):

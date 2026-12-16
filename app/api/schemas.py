@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
@@ -31,6 +32,14 @@ class ConfirmRequest(_Strict):
 
 class CancelRequest(_Strict):
     token: str = Field(min_length=1, max_length=200)
+
+
+class CommandResponse(BaseModel):
+    kind: Literal["clarify", "confirm", "done", "blocked", "error"]
+    screen: str
+    spoken: str
+    choices: list[str]
+    trace_id: str
 
 
 class Me(BaseModel):
