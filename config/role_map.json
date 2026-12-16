@@ -1,0 +1,19 @@
+{
+  "_comment": "Dolibarr group -> voice role. A role is granted only if the user ALSO holds one of the listed Dolibarr rights ([] = none needed). A role only selects which tools are offered: Dolibarr still checks every call with the user's own key, so this can narrow and never widen.",
+  "groups": {
+    "voice-sales": "sales",
+    "voice-warehouse": "warehouse",
+    "voice-accountant": "accountant",
+    "voice-admin": "admin",
+    "voice-release-manager": "release_manager",
+    "voice-auditor": "auditor"
+  },
+  "requires_any_right": {
+    "sales": ["societe.lire"],
+    "warehouse": ["stock.lire"],
+    "accountant": ["facture.lire"],
+    "admin": ["societe.lire"],
+    "release_manager": [],
+    "auditor": []
+  }
+}
