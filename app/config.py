@@ -1,22 +1,115 @@
-"""Settings read from the environment (see .env.example). Nothing secret has a default."""
-import os
+"""All settings, from the environment or `.env`. No secret has a default.
+
+The service calls `load_settings()` at startup and fails loudly there. The module constants below exist so the registry
+code and its tests can read non-secret values without any secrets being configured.
+Dump the effective settings with secrets masked:  python -m app.config
+"""
+
+from __future__ import annotations
+
+import json
 from pathlib import Path
+from typing import Literal
+
+from cryptography.fernet import Fernet
+from pydantic import AnyHttpUrl, Field, SecretStr, ValidationError, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _i(name: str, default: int) -> int:
-    return int(os.environ.get(name, default))
+class ConfigError(Exception):
+    """A required setting is missing or malformed. The message names the setting, never its value."""
 
 
-DOLIBARR_BASE_URL = os.environ.get("DOLIBARR_BASE_URL", "http://localhost/api/index.php")
-LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "anthropic")        # which tokenizer to use for budgets
-LLM_MODEL = os.environ.get("LLM_MODEL", "claude-sonnet-5-5")
-# Index material (overview + picked sections + chains) must fit this many tokens. Measured with app.registry.tokens.
-INDEX_BUDGET_TOKENS = _i("INDEX_BUDGET_TOKENS", 6000)
-PICKER_MAX_SECTIONS = _i("PICKER_MAX_SECTIONS", 3)
-CONVERSATION_WINDOW_TURNS = _i("CONVERSATION_WINDOW_TURNS", 4)
-UNDO_WINDOW_MINUTES = _i("UNDO_WINDOW_MINUTES", 10)
-PAYMENT_METHODS_FILE = Path(os.environ.get("PAYMENT_METHODS_FILE", ROOT / "config" / "payment_methods.json"))
-# R2 value caps per role, in company currency. The policy gate enforces them later; they are declared here as data.
-R2_VALUE_CAPS = {"sales": 500000, "accountant": 2000000, "admin": 5000000}
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ROOT / ".env", env_file_encoding="utf-8", extra="ignore")
+
+    dolibarr_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost/api/index.php")
+    dolibarr_timeout_seconds: float = Field(30, gt=0)
+    dolibarr_read_retries: int = Field(2, ge=0, le=5)
+
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-sonnet-5-5"
+    llm_temperature: float = Field(0, ge=0, le=1)
+    index_budget_tokens: int = Field(6000, gt=0)
+    picker_max_sections: int = Field(3, gt=0)
+    conversation_window_turns: int = Field(4, ge=0)
+    payment_methods_file: Path = ROOT / "config" / "payment_methods.json"
+    role_map_file: Path = ROOT / "config" / "role_map.json"
+
+    confirm_ttl_seconds: int = Field(300, gt=0)
+    undo_window_minutes: int = Field(10, gt=0)
+    writes_per_minute: int = Field(5, gt=0)
+    writes_per_session: int = Field(50, gt=0)
+    r1_max_records_per_command: int = Field(5, gt=0)
+    r2_max_records_per_command: int = Field(1, gt=0)
+    r2_value_caps: dict[str, float] = {"sales": 500000, "accountant": 2000000, "admin": 5000000}
+    max_utterance_chars: int = Field(1000, gt=0)
+
+    key_encryption_secret: SecretStr | None = None
+    key_encryption_secret_previous: SecretStr | None = None  # set only while rotating
+    session_secret: SecretStr | None = None
+    session_ttl_minutes: int = Field(30, gt=0)
+    login_max_failures: int = Field(5, gt=0)
+    login_lockout_seconds: int = Field(900, gt=0)
+    login_rate_per_minute: int = Field(20, gt=0)
+    cookie_secure: bool = True
+    allowed_origins: list[str] = ["http://localhost:8000"]
+
+    key_store_path: Path = ROOT / "var" / "keys.db"
+    audit_database_url: str = "sqlite:///var/audit.db"
+    active_release_id: str = "dev"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    feature_orchestrator: bool = False  # phase B
+    feature_web_panel: bool = False  # phase C
+    feature_policy_gate: bool = False  # phase D
+    feature_audit: bool = False  # phase E
+    feature_sequence_guard: bool = False  # phase F
+    feature_releases: bool = False  # phase G
+
+    @field_validator("key_encryption_secret", "key_encryption_secret_previous")
+    @classmethod
+    def _fernet_key(cls, v: SecretStr | None) -> SecretStr | None:
+        if v is not None:
+            Fernet(v.get_secret_value())  # raises ValueError unless it is 32 url-safe base64 bytes
+        return v
+
+    @field_validator("session_secret")
+    @classmethod
+    def _long_enough(cls, v: SecretStr | None) -> SecretStr | None:
+        if v is not None and len(v.get_secret_value()) < 32:
+            raise ValueError("must be at least 32 characters")
+        return v
+
+
+REQUIRED = ("key_encryption_secret", "session_secret")
+
+
+def load_settings(**overrides) -> Settings:
+    """Settings for a running service: every required value present and well formed, or ConfigError."""
+    try:
+        s = Settings(**overrides)
+    except ValidationError as e:
+        bad = "; ".join(f"{'.'.join(str(x) for x in err['loc']).upper()}: {err['msg']}" for err in e.errors(include_input=False))
+        raise ConfigError(f"Invalid configuration. {bad}") from None
+    missing = [name.upper() for name in REQUIRED if getattr(s, name) is None]
+    if missing:
+        raise ConfigError(f"Missing required settings: {', '.join(missing)}. See .env.example, or run scripts/run_dev.py --init.")
+    return s
+
+
+_s = Settings()
+DOLIBARR_BASE_URL = str(_s.dolibarr_base_url).rstrip("/")
+LLM_PROVIDER = _s.llm_provider
+LLM_MODEL = _s.llm_model
+INDEX_BUDGET_TOKENS = _s.index_budget_tokens
+PICKER_MAX_SECTIONS = _s.picker_max_sections
+CONVERSATION_WINDOW_TURNS = _s.conversation_window_turns
+UNDO_WINDOW_MINUTES = _s.undo_window_minutes
+PAYMENT_METHODS_FILE = _s.payment_methods_file
+R2_VALUE_CAPS = _s.r2_value_caps
+
+if __name__ == "__main__":
+    print(json.dumps(load_settings().model_dump(mode="json"), indent=1))  # SecretStr dumps as **********
