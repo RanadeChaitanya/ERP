@@ -1,6 +1,6 @@
 <?php
-// Enables Dolibarr's Accounting module. Default target is the THROWAWAY database; pass `dolibarr` to target the real one. Run by scripts/make_test_instance.py.
-// php -d include_path="D:/ERP/dolibarr-test/inc;.;C:/xampp/php/PEAR" scripts/enable_accounting_test.php
+// Enables Dolibarr's Accounting module. Default target is the THROWAWAY database; pass `dolibarr` to target the real one. Run by scripts/seed_demo_data.py.
+// php -d include_path="D:/ERP/dolibarr-test/inc;.;C:/xampp/php/PEAR" scripts/enable_accounting.php
 if (PHP_SAPI !== 'cli') { exit(1); }
 define('NOSESSION', 1);
 chdir('D:/ERP/dolibarr-src/htdocs');

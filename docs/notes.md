@@ -15,12 +15,12 @@
 API `validate()` checks only `commande.creer` (api_orders.class.php:969). The screen uses `commande.order_advance.validate` when `MAIN_USE_ADVANCED_PERMS` is on, else `commande.creer` (commande/card.php:160). That setting is not set in `dolibarr_test`. The registry requires the stricter right as `extra_required_rights`; `validate_order` stays R2.
 
 ## Caveats
-- `record_payment` is enabled: its live test, including deleting the payment, passes with the Accounting module on (`scripts/enable_accounting_test.php`, run by the test-instance reset). Accounting was enabled on the real `dolibarr` database too on 2026-12-16 (backup first: `D:/ERP/backups/dolibarr_before-accounting_20261216-1333.sql`); payment deletion was not exercised there. The undo handler never reverses payments. Side effect of enabling Accounting: Dolibarr sets `MAIN_COMPANY_CODE_ALWAYS_REQUIRED=1`, so creating a customer or supplier without a code then fails (pass `code_client="auto"`).
+- `record_payment` is enabled: its live test, including deleting the payment, passes with the Accounting module on (`scripts/enable_accounting.php`, run by the test-instance reset). Accounting was enabled on the real `dolibarr` database too on 2026-12-16 (backup first: `D:/ERP/backups/dolibarr_before-accounting_20261216-1333.sql`); payment deletion was not exercised there. The undo handler never reverses payments. Side effect of enabling Accounting: Dolibarr sets `MAIN_COMPANY_CODE_ALWAYS_REQUIRED=1`, so creating a customer or supplier without a code then fails (pass `code_client="auto"`).
 - Stock did not change when an order was validated; creating an invoice from an order did not mark the order billed (the invoice is a draft).
 - Draft references look like `(PROV12)`; Dolibarr rejects parentheses in filters and URLs, so lookup uses `like` plus an exact match.
 - `GET /thirdparties` and other searches answer 404 for no match; treated as empty.
 - Token counts are ESTIMATES (characters / 3.6). Set `ANTHROPIC_API_KEY` and regenerate for exact figures.
-- Live tests need the instance on 127.0.0.1:8081 (`scripts/make_test_instance.py` resets it); they are skipped when it is down, so check the skip count.
+- Live tests need the instance on 127.0.0.1:8081 (`scripts/reset_demo.py` resets it); they are skipped when it is down, so check the skip count.
 
 ## Picker accuracy (69 frozen cases)
 First run, untuned: 61/69 (59/69 without the speech-error table). After tuning on the same set: 66/69 (63/69), so the tuned figure is optimistic.

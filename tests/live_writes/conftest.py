@@ -1,4 +1,4 @@
-"""Live write tests. Throwaway instance ONLY (port 8081, database dolibarr_test). Reset it with scripts/make_test_instance.py."""
+"""Live write tests. Throwaway instance ONLY (port 8081, database dolibarr_test). Reset it with scripts/reset_demo.py."""
 import pytest
 
 
@@ -6,7 +6,7 @@ import pytest
 def data(test_client):
     """A few real records of the throwaway database to write against."""
     c = test_client
-    assert str(c._http.base_url).startswith("http://127.0.0.1:8081"), "write tests must never touch the real instance"
+    assert c.base_url.startswith("http://127.0.0.1:8081"), "write tests must never touch the real instance"
     cust = c.get("/thirdparties/15")
     product = c.get("/products", sqlfilters="(t.ref:=:'MIS-ABR-002')")[0]
     supplier = c.get("/thirdparties/3")
