@@ -7,10 +7,11 @@ import logging
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .api import errors, routes
 from .api.dependencies import Services
-from .config import Settings, load_settings
+from .config import ROOT, Settings, load_settings
 from .dolibarr.client import shared_http
 from .llm.adapter import ModelAdapter
 from .llm.providers import build_adapter
@@ -48,6 +49,8 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
     app.state.services = services
     errors.install(app)
     app.include_router(routes.router)
+    if s.feature_web_panel:
+        app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="panel")  # after the API: routes win
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -63,6 +66,8 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
                 log.exception("unhandled error", extra={"fields": {"path": request.url.path}})
                 response = errors.error_response(500, "internal", "Something went wrong. Please use the normal Dolibarr screen.")
         response.headers["X-Trace-Id"] = response.headers.get("X-Trace-Id") or errors.trace_id.get()
+        response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        response.headers["X-Content-Type-Options"] = "nosniff"
         log.info("request", extra={"fields": {"method": request.method, "path": request.url.path, "status": response.status_code}})
         return response
 

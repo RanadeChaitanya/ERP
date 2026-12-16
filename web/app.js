@@ -1,0 +1,269 @@
+// The panel. It shows what the server says, word for word, and only ever inserts it as text (never as HTML).
+import { BrowserEngine, Listener, classifyReply, clean } from "./speech.js";
+
+const $ = (id) => document.getElementById(id);
+const engine = window.voiceEngine || new BrowserEngine(); // tests may supply their own
+const NOT_HEARD = {
+  "not-allowed": "The microphone is blocked. Allow it in the browser, or type instead.",
+  "service-not-allowed": "Speech recognition is not allowed here. Please type instead.",
+  "audio-capture": "No microphone was found. Please type instead.",
+  network: "Speech recognition needs a network connection. Please type instead.",
+  "not-configured": "Speech recognition is not set up. Please type instead.",
+};
+
+const NO_SPEECH = "Speech recognition is not available in this browser. Typing works.";
+
+let csrf = null;
+let pending = null; // {token, sensitive} while a preview waits for yes or no
+let busy = false;
+let config = { speech_language: "en-IN", speech_timeout_seconds: 8, stop_phrase: "stop listening" };
+let listener = null;
+
+function status(text) { $("status").textContent = text; }
+
+function notice(text) {
+  $("notice").textContent = text;
+  $("notice").hidden = !text;
+}
+
+function logLine(text, mine = false) {
+  const li = document.createElement("li");
+  li.textContent = text;
+  if (mine) li.className = "me";
+  $("log").append(li);
+}
+
+async function api(path, body) {
+  const headers = { "Content-Type": "application/json" };
+  if (csrf) headers["X-CSRF-Token"] = csrf;
+  return fetch(path, { method: body === undefined ? "GET" : "POST", headers, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+function speak(text, then = () => {}) {
+  if ($("mute").checked || !text) return then();
+  engine.speak(text, then);
+}
+
+function listenAgain() {
+  if ($("handsfree").checked && listener && !busy) listener.start();
+}
+
+function signedIn(me) {
+  csrf = me?.csrf_token || null;
+  $("login").hidden = Boolean(me);
+  $("panel").hidden = !me;
+  $("who").hidden = !me;
+  if (me && !engine.available) notice(NO_SPEECH);
+  $("who-name").textContent = me ? `${me.display_name || me.login} (${me.roles.join(", ") || "no voice role"})` : "";
+  if (!me) {
+    pending = null;
+    $("preview").hidden = $("result").hidden = true;
+    $("log").replaceChildren();
+    listener?.abort();
+    engine.cancelSpeech();
+  }
+}
+
+function sessionEnded() {
+  signedIn(null);
+  notice("Your session ended. Please sign in again.");
+}
+
+function show(result) {
+  pending = null;
+  $("preview").hidden = $("result").hidden = true;
+  $("choices").replaceChildren();
+  logLine(result.screen);
+  if (result.kind === "confirm" && result.token) {
+    pending = { token: result.token, sensitive: result.sensitive };
+    $("preview-text").textContent = result.screen;
+    $("challenge-box").hidden = !result.sensitive;
+    $("challenge-code").textContent = result.challenge || "";
+    $("challenge").value = "";
+    $("confirm").disabled = $("cancel").disabled = false;
+    $("preview").hidden = false;
+    status("Waiting for your answer");
+  } else {
+    $("result-title").textContent = { clarify: "Question", blocked: "Not done", error: "Problem" }[result.kind] || "Result";
+    $("result-text").textContent = result.screen;
+    for (const [i, name] of (result.choices || []).entries()) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `${i + 1}. ${name}`;
+      b.addEventListener("click", () => send(String(i + 1)));
+      $("choices").append(b);
+    }
+    $("result").hidden = false;
+    status("Done");
+  }
+  speak(result.spoken, listenAgain);
+}
+
+function parseEvent(block) {
+  const name = /^event: (.*)$/m.exec(block)?.[1];
+  const data = /^data: (.*)$/m.exec(block)?.[1];
+  return name && data ? [name, JSON.parse(data)] : null;
+}
+
+/** Sends a request once. If the connection drops we say so and do NOT send it again. */
+async function send(text) {
+  if (busy || !text.trim()) return;
+  if (pending) return answer(classifyReply(text), "typed");
+  busy = true;
+  notice("");
+  logLine(text, true);
+  status("Thinking");
+  let result = null;
+  try {
+    const response = await api("/command/stream", { text });
+    if (response.status === 401) return sessionEnded();
+    if (!response.ok) throw new Error((await response.json()).message);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop();
+      for (const [name, data] of blocks.map(parseEvent).filter(Boolean)) {
+        if (name === "status") status(data.state === "reading" ? "Looking it up" : "Thinking");
+        else if (name === "result") result = data;
+        else result = { kind: "error", screen: data.message, spoken: data.message };
+      }
+    }
+    if (!result) throw new Error("");
+  } catch (e) {
+    const message = e instanceof TypeError || !e.message ? "The connection was lost. Check, then ask again." : e.message;
+    result = { kind: "error", screen: message, spoken: message };
+  } finally {
+    busy = false;
+  }
+  show(result);
+}
+
+/** yes | no | unclear, from voice or keyboard. Only a clear yes can confirm, and never a sensitive action. */
+async function answer(reply, how) {
+  if (!pending) return;
+  if (reply === "yes" && pending.sensitive) {
+    const message = "For this one, type the code and press Confirm.";
+    notice(message);
+    $("challenge").focus();
+    return speak(message);
+  }
+  if (reply === "yes") return decide("/confirm");
+  if (reply === "unclear" && how === "typed") return notice("Please answer yes or no, or use the buttons. Nothing has been done.");
+  return decide("/cancel");
+}
+
+/** The token is dropped before the request goes out, so one preview can be answered at most once. */
+async function decide(path) {
+  const current = pending;
+  if (!current || busy) return;
+  const body = { token: current.token };
+  if (path === "/confirm" && current.sensitive) {
+    body.challenge = $("challenge").value.trim();
+    if (!body.challenge) return notice("Type the code shown above first.");
+  }
+  pending = null;
+  busy = true;
+  $("confirm").disabled = $("cancel").disabled = true;
+  status(path === "/confirm" ? "Doing it" : "Cancelling");
+  let message;
+  try {
+    const response = await api(path, body);
+    if (response.status === 401) return sessionEnded();
+    const data = await response.json();
+    message = data.screen || data.message;
+  } catch {
+    message = "The connection was lost. It may or may not have happened: check in Dolibarr before trying again.";
+  } finally {
+    busy = false;
+  }
+  $("preview").hidden = true;
+  notice("");
+  show({ kind: "done", screen: message, spoken: message });
+}
+
+function heard(text, confidence) {
+  $("transcript").textContent = text;
+  if (clean(text) === clean(config.stop_phrase) || (!pending && clean(text) === "stop")) {
+    $("handsfree").checked = false;
+    engine.cancelSpeech();
+    return status("Stopped listening");
+  }
+  if (pending) return answer(classifyReply(text, confidence), "voice");
+  send(text);
+}
+
+function notHeard(code) {
+  if (code === "timeout" || code === "silence" || code === "no-speech" || code === "aborted") {
+    $("handsfree").checked = false; // silence ends hands-free; it never answers a preview with yes
+    status(pending ? "I heard nothing. Nothing has been confirmed." : "I did not hear anything.");
+    return;
+  }
+  $("handsfree").checked = false;
+  notice(NOT_HEARD[code] || "I could not hear you. Please type instead.");
+  status("Ready");
+}
+
+function setUpSpeech() {
+  if (!engine.available) {
+    $("mic").disabled = $("handsfree").disabled = true;
+    $("mic").textContent = "No microphone";
+    return;
+  }
+  listener = new Listener(engine, {
+    lang: config.speech_language,
+    timeoutMs: config.speech_timeout_seconds * 1000,
+    onInterim: (text) => { $("transcript").textContent = text; },
+    onFinal: heard,
+    onError: notHeard,
+    onState: (on) => {
+      $("mic").setAttribute("aria-pressed", String(on));
+      $("mic").textContent = on ? "Listening..." : "Hold to talk";
+      if (on) status("Listening");
+    },
+  });
+  const press = (e) => { if (!busy && !e.repeat) { e.preventDefault(); listener.start(); } };
+  const lift = () => listener.release();
+  $("mic").addEventListener("pointerdown", press);
+  $("mic").addEventListener("pointerup", lift);
+  $("mic").addEventListener("pointercancel", lift);
+  $("mic").addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") press(e); });
+  $("mic").addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") lift(); });
+  $("handsfree").addEventListener("change", () => ($("handsfree").checked ? listener.start() : listener.abort()));
+}
+
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  notice("");
+  const response = await api("/login", { username: $("username").value, password: $("password").value });
+  $("password").value = "";
+  const data = await response.json();
+  if (!response.ok) return notice(data.message);
+  signedIn(data);
+  $("text").focus();
+});
+
+$("logout").addEventListener("click", async () => {
+  await api("/logout", {});
+  signedIn(null);
+});
+
+$("command").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("text").value;
+  $("text").value = "";
+  send(text);
+});
+
+$("confirm").addEventListener("click", () => decide("/confirm"));
+$("cancel").addEventListener("click", () => decide("/cancel"));
+$("challenge-read").addEventListener("click", () => engine.speak([...$("challenge-code").textContent].join(" ")));
+$("mute").addEventListener("change", () => engine.cancelSpeech());
+
+config = await (await api("/config")).json();
+setUpSpeech();
+const me = await api("/me");
+signedIn(me.ok ? await me.json() : null);

@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     max_model_calls_per_request: int = Field(4, ge=1)
     max_tool_calls_per_request: int = Field(5, ge=1)
     conversation_ttl_seconds: int = Field(600, ge=1)
+    speech_language: str = "en-IN"
+    speech_timeout_seconds: int = Field(8, ge=2, le=60)
+    speech_stop_phrase: str = "stop listening"
     index_budget_tokens: int = Field(6000, gt=0)
     picker_max_sections: int = Field(3, gt=0)
     conversation_window_turns: int = Field(4, ge=0)

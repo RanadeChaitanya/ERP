@@ -3,6 +3,9 @@ name = "voice-layer"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2", "pydantic-settings", "cryptography", "jsonschema", "httpx", "fastapi", "uvicorn", "python-dotenv", "anthropic"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "playwright"]
 # exact pinned versions: requirements.lock
 
 [tool.pytest.ini_options]

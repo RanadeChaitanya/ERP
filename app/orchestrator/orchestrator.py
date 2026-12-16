@@ -36,6 +36,10 @@ class CommandResult:
     screen: str
     spoken: str
     choices: list[str] = field(default_factory=list)
+    # set only with kind "confirm" (Phase D fills them; the panel already renders them)
+    token: str | None = None
+    sensitive: bool = False
+    challenge: str | None = None
 
 
 def _say(kind, text: str, choices: list[str] | None = None) -> CommandResult:
@@ -88,7 +92,7 @@ class Orchestrator:
         log.info("model_call", extra={"fields": fields})
         return reply
 
-    def handle(self, text: str, session: Session, client: DolibarrClient) -> CommandResult:
+    def handle(self, text: str, session: Session, client: DolibarrClient, on_status: Callable[[str], None] = lambda _: None) -> CommandResult:
         said = context.normalise(text)
         if not said:
             return _say("clarify", "I did not catch that. What would you like?")
@@ -96,13 +100,13 @@ class Orchestrator:
             return _say("blocked", "Your account has no voice role. Please use the normal Dolibarr screens.")
         memory = self.conversations.get(session.session_id)
         utterance = clarify.expand_answer(said, memory.choices)
-        result, note = self._run(utterance, session, client, memory)
+        result, note = self._run(utterance, session, client, memory, on_status)
         if result.kind != "error":
             heard = said if utterance == said else f"{said} ({utterance})"
             self.conversations.add(session.session_id, heard, note, result.choices)
         return result
 
-    def _run(self, text: str, session: Session, client: DolibarrClient, memory) -> tuple[CommandResult, str]:
+    def _run(self, text: str, session: Session, client: DolibarrClient, memory, on_status) -> tuple[CommandResult, str]:
         """(result, one line for the conversation memory)."""
         candidates = [Candidate("choice", c) for c in memory.choices]  # names the last question offered
 
@@ -130,6 +134,7 @@ class Orchestrator:
         while True:
             if model_calls >= self.s.max_model_calls_per_request:
                 return finish(None if shown else _say("error", NOT_UNDERSTOOD))
+            on_status("thinking")
             try:
                 reply = self._ask_model(ctx.system, ctx.tools, messages)
             except ModelUnavailable:
@@ -174,6 +179,7 @@ class Orchestrator:
                 log.info("gate", extra={"fields": gate_log})
                 if not decision.allow:
                     return finish(_say("blocked", decision.message))  # also stops every later step
+                on_status("reading")
                 try:
                     out = run_read(client, call.name, call.args)
                 except NeedsAnswer as q:

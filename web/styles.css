@@ -1,0 +1,30 @@
+/* Black, white and grey only. Large targets, visible focus. */
+:root { color-scheme: light; --ink: #111; --paper: #fff; --soft: #f2f2f2; --line: #767676; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 1.0625rem/1.5 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+header, main { max-width: 44rem; margin: 0 auto; padding: 0 1rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--ink); }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+section, form#login { margin: 1.25rem 0; }
+label { display: block; margin: .75rem 0 .25rem; }
+label.inline { display: inline-flex; gap: .4rem; align-items: center; margin: 0 0 0 1rem; min-height: 3rem; }
+input:not([type=checkbox]) { width: 100%; min-height: 3rem; padding: .5rem .75rem; font: inherit; border: 1px solid var(--line); border-radius: 4px; }
+input[type=checkbox] { width: 1.4rem; height: 1.4rem; accent-color: var(--ink); }
+button { min-height: 3rem; min-width: 6rem; padding: .5rem 1rem; font: inherit; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 4px; cursor: pointer; touch-action: none; }
+button.primary { color: var(--paper); background: var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#mic[aria-pressed=true] { color: var(--ink); background: var(--paper); border-style: dashed; border-width: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.row input { flex: 1 1 12rem; width: auto; }
+.card { border: 2px solid var(--ink); border-radius: 4px; padding: 1rem; }
+#preview { border-width: 4px; }
+pre { margin: 0 0 .75rem; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+#status { font-weight: 600; border-left: 6px solid var(--ink); padding-left: .75rem; }
+#notice { background: var(--soft); border: 1px solid var(--ink); padding: .75rem; }
+#transcript { min-height: 1.5rem; color: #444; }
+#log { padding-left: 1.25rem; }
+#log li { margin-bottom: .5rem; white-space: pre-wrap; }
+#log li.me { font-weight: 600; }
+[hidden] { display: none !important; }

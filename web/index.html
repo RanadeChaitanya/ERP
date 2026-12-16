@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice panel</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Voice panel</h1>
+    <div id="who" hidden><span id="who-name"></span> <button type="button" id="logout">Sign out</button></div>
+  </header>
+  <main>
+    <p id="notice" role="alert" hidden></p>
+
+    <form id="login" hidden>
+      <h2>Sign in</h2>
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" required maxlength="100">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required maxlength="200">
+      <button type="submit" class="primary">Sign in</button>
+    </form>
+
+    <div id="panel" hidden>
+      <p id="status" role="status">Ready</p>
+
+      <section aria-label="Speak or type">
+        <button type="button" id="mic" class="primary" aria-pressed="false">Hold to talk</button>
+        <label class="inline"><input type="checkbox" id="handsfree"> Hands-free</label>
+        <label class="inline"><input type="checkbox" id="mute"> Mute replies</label>
+        <p id="transcript" aria-live="polite"></p>
+        <form id="command">
+          <label for="text">Or type your request</label>
+          <div class="row">
+            <input id="text" autocomplete="off" maxlength="1000">
+            <button type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="preview" class="card" hidden aria-labelledby="preview-title">
+        <h2 id="preview-title">Please confirm</h2>
+        <pre id="preview-text"></pre>
+        <div id="challenge-box" hidden>
+          <p>This is a sensitive action. Type the code <strong id="challenge-code"></strong>
+            <button type="button" id="challenge-read">Read the code aloud</button></p>
+          <label for="challenge">Code</label>
+          <input id="challenge" inputmode="numeric" autocomplete="off" maxlength="20">
+        </div>
+        <div class="row">
+          <button type="button" id="confirm" class="primary">Confirm</button>
+          <button type="button" id="cancel">Cancel</button>
+        </div>
+      </section>
+
+      <section id="result" class="card" hidden aria-labelledby="result-title">
+        <h2 id="result-title">Result</h2>
+        <pre id="result-text"></pre>
+        <div id="choices" class="row"></div>
+      </section>
+
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Conversation</h2>
+        <ol id="log" aria-live="polite"></ol>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

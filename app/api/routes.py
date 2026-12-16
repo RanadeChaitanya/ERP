@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import contextvars
+import json
 import logging
+import queue
+import threading
 from dataclasses import asdict
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import StreamingResponse
 
 from ..observability.tracing import trace_id
 from ..security.auth import AuthFailed, identity_for
@@ -14,7 +19,7 @@ from ..security.roles import voice_roles
 from ..security.sessions import Session
 from .dependencies import COOKIE, Services, csrf_session, current_session, services
 from .errors import ApiError
-from .schemas import CancelRequest, CommandRequest, CommandResponse, ConfirmRequest, Health, KeyRequest, LoginRequest, Me
+from .schemas import CancelRequest, CommandRequest, CommandResponse, ConfirmRequest, Health, KeyRequest, LoginRequest, Me, PanelConfig
 
 log = logging.getLogger("api")
 router = APIRouter()
@@ -82,8 +87,8 @@ def _not_built(phase: str) -> ApiError:
     return ApiError(501, "not_available", f"Voice commands are not available yet ({phase}). Use the normal Dolibarr screen.")
 
 
-@router.post("/command", response_model=CommandResponse)
-def command(body: CommandRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
+def _prepare(body: CommandRequest, session: Session, sv: Services):
+    """Everything that can refuse a command, checked before any work starts."""
     if len(body.text) > sv.settings.max_utterance_chars:
         raise ApiError(422, "utterance_too_long", "That request is too long. Say it in shorter parts.")
     if not sv.settings.feature_orchestrator:
@@ -91,8 +96,47 @@ def command(body: CommandRequest, session: Session = Depends(csrf_session), sv: 
     key = sv.keys.get(session.user_id)
     if key is None:
         raise ApiError(409, "no_key", "Your Dolibarr key is not stored. Sign in again.")
-    result = sv.orchestrator.handle(body.text, session, sv.client(key))
+    return sv.client(key)
+
+
+@router.post("/command", response_model=CommandResponse)
+def command(body: CommandRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
+    client = _prepare(body, session, sv)
+    result = sv.orchestrator.handle(body.text, session, client)
     return CommandResponse(**asdict(result), trace_id=trace_id.get())
+
+
+@router.post("/command/stream")
+def command_stream(body: CommandRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> StreamingResponse:
+    """The same, as server-sent events: `status` while working, then one `result` or `error`. Nothing is replayed."""
+    client = _prepare(body, session, sv)
+    events: queue.Queue = queue.Queue()
+    trace = trace_id.get()
+
+    def work() -> None:
+        try:
+            result = sv.orchestrator.handle(body.text, session, client, lambda state: events.put(("status", {"state": state})))
+            events.put(("result", CommandResponse(**asdict(result), trace_id=trace).model_dump()))
+        except Exception:  # a thread's error would otherwise vanish and leave the browser waiting
+            log.exception("command failed")
+            events.put(("error", {"code": "internal", "message": "Something went wrong. Please use the normal Dolibarr screen.", "trace_id": trace}))
+
+    threading.Thread(target=contextvars.copy_context().run, args=(work,), daemon=True).start()
+
+    def stream():
+        while True:
+            name, data = events.get()
+            yield f"event: {name}\ndata: {json.dumps(data)}\n\n"
+            if name != "status":
+                return
+
+    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/config", response_model=PanelConfig)
+def panel_config(sv: Services = Depends(services)) -> PanelConfig:
+    s = sv.settings
+    return PanelConfig(speech_language=s.speech_language, speech_timeout_seconds=s.speech_timeout_seconds, stop_phrase=s.speech_stop_phrase)
 
 
 @router.post("/confirm")

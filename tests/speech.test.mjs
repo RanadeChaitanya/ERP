@@ -1,0 +1,67 @@
+// node --test tests/speech.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Listener, StreamingEngine, classifyReply } from "../web/speech.js";
+
+class FakeEngine {
+  start(handlers) { this.h = handlers; this.started = (this.started || 0) + 1; }
+  stop() { this.stopped = true; }
+  cancelSpeech() { this.silenced = true; }
+}
+
+const listen = (timeoutMs = 1000) => {
+  const engine = new FakeEngine();
+  const got = { interim: [], final: [], errors: [], states: [] };
+  const listener = new Listener(engine, {
+    lang: "en-IN", timeoutMs,
+    onInterim: (t) => got.interim.push(t), onFinal: (t) => got.final.push(t),
+    onError: (c) => got.errors.push(c), onState: (s) => got.states.push(s),
+  });
+  return { engine, listener, got };
+};
+
+test("only clear words are yes or no", () => {
+  for (const s of ["yes", "Yes.", "confirm", "go ahead!"]) assert.equal(classifyReply(s), "yes", s);
+  for (const s of ["no", "cancel", "STOP"]) assert.equal(classifyReply(s), "no", s);
+  for (const s of ["", "um", "yeah maybe", "yes but not now", "yes no", "okay", "sure", "don't", "confirm later", "नहीं"]) {
+    assert.equal(classifyReply(s), "unclear", s);
+  }
+  assert.equal(classifyReply("yes", 0.4), "unclear");
+});
+
+test("interim text is shown, only the final text is delivered, once", () => {
+  const { engine, listener, got } = listen();
+  listener.start();
+  assert.ok(engine.silenced, "our own voice is stopped before listening");
+  engine.h.onInterim("show ord");
+  engine.h.onFinal("show orders", 0.9);
+  engine.h.onFinal("show orders again", 0.9);
+  engine.h.onEnd();
+  assert.deepEqual(got, { interim: ["show ord"], final: ["show orders"], errors: [], states: [true, false] });
+});
+
+test("silence times out and late results are ignored", async () => {
+  const { engine, listener, got } = listen(20);
+  listener.start();
+  await new Promise((r) => setTimeout(r, 40));
+  engine.h.onFinal("yes", 1);
+  assert.deepEqual(got.errors, ["timeout"]);
+  assert.deepEqual(got.final, []);
+  assert.ok(engine.stopped);
+});
+
+test("a second start while listening does nothing; errors end the turn", () => {
+  const { engine, listener, got } = listen();
+  listener.start();
+  listener.start();
+  assert.equal(engine.started, 1);
+  engine.h.onError("not-allowed");
+  assert.deepEqual(got.errors, ["not-allowed"]);
+  assert.equal(listener.active, false);
+});
+
+test("the streaming hook says it is not configured", () => {
+  let code;
+  new StreamingEngine().start({ onError: (c) => { code = c; } });
+  assert.equal(code, "not-configured");
+});

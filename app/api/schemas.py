@@ -39,7 +39,16 @@ class CommandResponse(BaseModel):
     screen: str
     spoken: str
     choices: list[str]
+    token: str | None = None
+    sensitive: bool = False
+    challenge: str | None = None
     trace_id: str
+
+
+class PanelConfig(BaseModel):
+    speech_language: str
+    speech_timeout_seconds: int
+    stop_phrase: str
 
 
 class Me(BaseModel):

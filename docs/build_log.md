@@ -66,3 +66,27 @@ Five read requests through the real model against `dolibarr_test`: all answered,
 (cost is our estimate, not a bill; index token counts are estimates because there is no DeepSeek tokenizer here).
 The run showed a credit note listed as an overdue invoice; fixed. Customer names and record text now go to DeepSeek's servers: demo data only so far.
 Claude remains available with `LLM_PROVIDER=anthropic`; it has not been run.
+
+## Phase C: voice panel (2026-12-16)
+
+### Built
+`web/` (index.html, styles.css, app.js, speech.js), `POST /command/stream` (server-sent events), `GET /config`, static serving behind
+`FEATURE_WEB_PANEL`, Content-Security-Policy and nosniff headers, `docs/mic_checklist.md`.
+
+New development dependency: `playwright` (drives the installed Microsoft Edge; no browser download). JS rules are tested with Node's own test runner.
+
+### Verified
+- 386 tests pass with the demo instance up, including the panel in headless Edge with a fake model: typed request, preview rendering, yes/no and
+  silence handling, code entry, speech unavailable, cookie not readable by the page.
+- One request through the real panel, model and demo instance answered correctly.
+
+### NOT verified
+- **No real microphone or speaker has been used.** `docs/mic_checklist.md` is to be run by a person in Chrome.
+- Preview, Confirm, Cancel and code entry were tested against a stubbed server reply: the server cannot create a preview until Phase D, and
+  `/confirm` and `/cancel` still answer 501.
+- Screen readers were not tried. Contrast was not measured.
+
+### Decisions and departures
+- The speech interface is in `web/speech.js`, not inside app.js, so it can be tested alone.
+- Status uses server-sent events over the POST itself. A dropped connection is reported and the request is never re-sent.
+- "Speech recognition" in the browser is Chrome's or Edge's cloud service; the streaming engine is an empty hook.
