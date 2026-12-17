@@ -21,3 +21,4 @@ FILE.write_text(json.dumps(passwords, indent=1), encoding="utf-8")
 php("demo_setup.php", VOICE_DEMO_PASSWORDS=json.dumps(passwords))
 php("enable_accounting.php")  # creates a table bank payments read, even with the module off again
 php("demo_trim_modules.php")  # sales-flow MVP only
+php("add_voice_menu.php")

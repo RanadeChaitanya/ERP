@@ -153,3 +153,11 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Verified: 428 tests passed, 4 skipped (switched-off modules); main demo pages load; DeepSeek cases 25/27 (project and supplier cases removed, two added).
 - Not verified: the real instance at http://localhost/ runs from the same files; its modules are still on, so pages of deleted modules there will fail. Its database was not changed. Not every screen of the kept modules was opened.
 - Later, on the user's request: the same 38 modules switched off on the main instance (`demo_trim_modules.php dolibarr`), after a backup in `D:\ERP\backups\dolibarr_before-module-trim-20261218-0103.sql`. Menu pages and their side-menu links opened on both instances with no errors.
+
+## Sales flow, deletes, search, audit, safety, demo
+
+- Built: 13 change tools (`app/handlers/sales.py`), `search_records`, hash-chained audit log with viewer (`/admin/index.html`), safety tests, `scripts/demo_run.py`, "Voice" menu on both instances (`scripts/add_voice_menu.php`).
+- Changed rule, on the user's request: voice may now delete one draft document, contact, calendar entry or draft line, with the on-screen code. Tests that asserted "no delete ever" were updated to allow exactly these; `search_records` is exempt from "one tool per operation".
+- Real gaps found by tests and fixed: two settings phrasings passed the refused-request filter; the model sometimes wrote a preview as text instead of calling the tool; quote lines posted to the bulk endpoint made extra lines.
+- Not built from the original brief: sequence guard rules, release/rollback/canary (G), multi-company and packaging (H), live metrics and alert delivery (the viewer only shows counts and alerts).
+- Not verified: speaking the demo script aloud; audit viewer not looked at in a browser; second-approver flow for the new tools.
