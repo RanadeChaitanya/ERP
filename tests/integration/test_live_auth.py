@@ -34,6 +34,7 @@ def app(tmp_path, passwords):
             key_encryption_secret=Fernet.generate_key().decode(),
             session_secret="s" * 48,
             key_store_path=tmp_path / "k.db",
+            audit_database_url=f"sqlite:///{tmp_path / 'audit.db'}",
             dolibarr_base_url=URL,
             login_max_failures=3,
         )

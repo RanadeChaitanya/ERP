@@ -27,6 +27,17 @@ from .limits import Usage
 Verdict = Literal["allow_read", "needs_confirmation", "needs_strong_confirmation", "blocked", "invalid"]
 NOTE_RIGHTS = {"order": "commande.creer", "quote": "propal.creer", "invoice": "facture.creer"}
 APPROVER_ROLES = ("accountant", "admin")
+# tools whose right depends on the kind of record
+RECORD_RIGHTS = {
+    "add_note_to_record": NOTE_RIGHTS,
+    "add_line": NOTE_RIGHTS,
+    "change_line": NOTE_RIGHTS,
+    "remove_line": NOTE_RIGHTS,
+    "search_records": {"customers": "societe.lire", "contacts": "societe.contact.lire", "products": "produit.lire", "quotes": "propal.lire",
+                       "orders": "commande.lire", "invoices": "facture.lire"},
+    "delete_record": {"order": "commande.supprimer", "quote": "propal.supprimer", "invoice": "facture.supprimer",
+                      "contact": "societe.contact.supprimer", "calendar entry": "agenda.myactions.delete"},
+}
 
 
 @dataclass(frozen=True)
@@ -44,8 +55,8 @@ def required_rights(reg: Registry, tool: str, args: dict, advanced_perms: bool) 
     need = set(code.required_rights)
     if advanced_perms:  # without it Dolibarr never grants these, and its own screen does not ask for them
         need |= set(code.extra_required_rights)
-    if tool == "add_note_to_record":  # the right depends on what the note goes on
-        need = {NOTE_RIGHTS.get(args.get("record_type"), "nothing.can")}
+    if tool in RECORD_RIGHTS:
+        need = {RECORD_RIGHTS[tool].get(args.get("record_type"), "nothing.can")}
     return need
 
 

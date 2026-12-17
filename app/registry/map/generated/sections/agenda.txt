@@ -1,6 +1,6 @@
 ## agenda
+agendaevents.get | callable:reschedule_event | needs agenda event record | returns one agenda event | first agendaevents.list
+agendaevents.update | callable:reschedule_event | needs agenda event record, details to save | returns updated agenda event | first agendaevents.list
+agendaevents.delete | callable:delete_record | needs agenda event record | returns confirmation | first agendaevents.list
 agendaevents.list | callable:todays_agenda | needs nothing | returns list of agendaevents | then agendaevents.get
 agendaevents.create | callable:create_agenda_event | needs details to save | returns new agenda event id | first invoices.list
-planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  agendaevents: get, update
-blocked (never by voice): agendaevents.delete

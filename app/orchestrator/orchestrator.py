@@ -10,7 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-from ..config import Settings
+from ..audit.store import AuditLog
+from ..config import ROOT, Settings
 from ..dolibarr.client import DolibarrClient, DolibarrError
 from ..handlers.reads import run_read
 from ..handlers.writes import NeedsAnswer, Refused
@@ -31,6 +32,8 @@ log = logging.getLogger("orchestrator")
 
 FALLBACK = "The voice assistant is not available right now. Please use the normal Dolibarr screens."
 NOT_UNDERSTOOD = "I could not work that out. Please say it another way, or use the normal Dolibarr screen."
+
+IMITATION = re.compile(r"\s*(\(?the checker|proposed \w+|did not do \w+|ran \w+)", re.I)
 
 # handled by our code, never sent to the model
 UNDO = re.compile(r"(please )?(undo( that| it| the last( one| change)?)?|take that back)[.! ]*")
@@ -90,7 +93,8 @@ class Orchestrator:
         self.registry = load_registry()
         self.conversations = Conversations(settings.conversation_ttl_seconds, settings.conversation_window_turns)
         self.breaker = Breaker(settings.llm_breaker_failures, settings.llm_breaker_cooldown_seconds)
-        self.actions = Actions(settings) if settings.feature_policy_gate else None
+        self.audit = AuditLog(ROOT / settings.audit_database_url.removeprefix("sqlite:///"))
+        self.actions = Actions(settings, audit=self.audit) if settings.feature_policy_gate else None
         self.plans: dict[str, Plan] = {}
 
     def _is_write(self, tool: str) -> bool:
@@ -116,7 +120,15 @@ class Orchestrator:
         log.info("model_call", extra={"fields": fields})
         return reply
 
+    def _noted(self, session: Session, out: CommandResult) -> CommandResult:
+        self.audit.append("answer", session.user_id, session.login, result=out.kind, screen=out.screen[:600])
+        return out
+
     def handle(self, text: str, session: Session, client: DolibarrClient, on_status: Callable[[str], None] = lambda _: None) -> CommandResult:
+        self.audit.append("request", session.user_id, session.login, said=context.normalise(text)[:600])
+        return self._noted(session, self._handle(text, session, client, on_status))
+
+    def _handle(self, text: str, session: Session, client: DolibarrClient, on_status: Callable[[str], None]) -> CommandResult:
         said = context.normalise(text)
         if not said:
             return _say("clarify", "I did not catch that. What would you like?")
@@ -142,6 +154,14 @@ class Orchestrator:
         return result
 
     def confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None = None) -> CommandResult:
+        self.audit.append("yes", session.user_id, session.login, with_code=code is not None)
+        return self._noted(session, self._confirm(session, client, token, code))
+
+    def cancel(self, session: Session, token: str) -> CommandResult:
+        self.audit.append("no", session.user_id, session.login)
+        return self._noted(session, _result(self.actions.cancel(session, token)))
+
+    def _confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None) -> CommandResult:
         """Confirm the waiting change, then propose the next step of the same request, if there is one."""
         sid = session.session_id
         out = _result(self.actions.confirm(session, client, token, code))
@@ -188,7 +208,8 @@ class Orchestrator:
             if last:
                 screen.append(last.screen)
                 spoken.append(last.spoken)
-                note.append(last.screen)
+                # a preview must not enter the model's memory as its own words: it then "previews" in text instead of calling the tool
+                note.append("(the checker showed the preview)" if last.token else last.screen)
             kind, choices = (last.kind, last.choices) if last else ("done", [])
             out = CommandResult(kind, "\n\n".join(screen), " ".join(spoken), choices)
             if last and last.token:
@@ -206,10 +227,16 @@ class Orchestrator:
             model_calls += 1
             if reply.refused:
                 return finish(_say("blocked", "I can't help with that by voice. Please use the normal Dolibarr screen."))
+            # the model sometimes answers with a copy of the history line instead of calling the tool: make it call, once
+            if not reply.calls and not repaired and IMITATION.match(reply.text or ""):
+                repaired = True
+                messages += [{"role": "assistant", "content": reply.text}, {"role": "user", "content": "That was text, not a tool call. Call the tool now."}]
+                continue
             if not reply.calls:
                 if shown or continuing:  # nothing more to do; the model's wording is not shown, our results are
                     return finish()
-                return finish(_say("clarify", reply.text) if reply.text else _say("error", NOT_UNDERSTOOD))
+                said_back = reply.text and not IMITATION.match(reply.text)
+                return finish(_say("clarify", reply.text) if said_back else _say("error", NOT_UNDERSTOOD))
 
             if reply.calls[0].name == "load_section":
                 section = str(reply.calls[0].args.get("section"))

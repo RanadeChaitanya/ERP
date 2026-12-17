@@ -20,6 +20,10 @@ BLOCKED_PATH_PATTERN = re.compile(r"bulk|mass|closure|fiscalyear|accountancy|loc
 BLOCKED_METHOD_RESOURCE = {("POST", "documents"): "file upload", ("PUT", "documents"): "file change"}
 
 
+# The only deletes voice may do, always with the on-screen code: drafts, contacts, calendar entries and draft lines.
+DELETABLE = {"/orders/{id}", "/proposals/{id}", "/invoices/{id}", "/contacts/{id}", "/agendaevents/{id}", "/orders/{id}/lines/{lineid}", "/proposals/{id}/lines/{lineid}"}
+
+
 def resource_of(path: str) -> str:
     return path.strip("/").split("/")[0]
 
@@ -28,7 +32,7 @@ def blocked_reason(method: str, path: str) -> str | None:
     """Return why an operation is forbidden by voice, or None if it is not."""
     method = method.upper()
     res = resource_of(path)
-    if method == "DELETE":
+    if method == "DELETE" and path not in DELETABLE:
         return "delete operations are never available by voice"
     if res in BLOCKED_RESOURCES:
         return f"{BLOCKED_RESOURCES[res]} is never available by voice"

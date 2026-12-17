@@ -1,19 +1,19 @@
 CAPABILITY INDEX (Dolibarr 24.0.4). One line per backend operation: name | status | needs | returns | first (what is usually done before it) | then (what usually follows).
 Status: callable = you can call it through the tool of that name. planned = no tool yet, say it is not available yet. blocked = never available by voice.
-Blocked covers every delete, bulk change, user and permission, configuration and accounting-closure operation: explain that it cannot be done by voice and point the user to the normal Dolibarr screen.
+Blocked (bulk, most deletes, users, settings) is done on the Dolibarr screen.
 Use the index to plan multi-step requests. Only call tools from the tool list. A write always needs its own confirmation.
 
 Sections (ask for one when the request needs it):
 - system_and_other: 102 ops (0 callable, 18 planned, 84 blocked)
-- agenda: 5 ops (2 callable, 2 planned, 1 blocked); tools: create_agenda_event, todays_agenda
-- invoices_payments: 57 ops (7 callable, 44 planned, 6 blocked); tools: add_note_to_record, create_invoice_from_order, get_invoice, list_unpaid_invoices, record_payment, validate_invoice
+- agenda: 5 ops (5 callable, 0 planned, 0 blocked); tools: create_agenda_event, delete_record, reschedule_event, todays_agenda
+- invoices_payments: 57 ops (8 callable, 44 planned, 5 blocked); tools: add_note_to_record, create_invoice_from_order, delete_record, get_invoice, list_unpaid_invoices, record_payment, validate_invoice
 - manufacturing: 30 ops (0 callable, 26 planned, 4 blocked)
-- products_stock: 71 ops (6 callable, 52 planned, 13 blocked); tools: check_stock, create_draft_order, get_product_info, list_stock_movements
-- third_parties: 53 ops (5 callable, 38 planned, 10 blocked); tools: create_contact, find_customer, get_customer_summary, list_contacts
+- products_stock: 71 ops (8 callable, 50 planned, 13 blocked); tools: check_stock, create_draft_order, create_product, get_product_info, list_stock_movements, update_product_price
+- third_parties: 53 ops (10 callable, 34 planned, 9 blocked); tools: create_contact, create_customer, delete_record, find_customer, get_customer_summary, list_contacts, update_contact, update_customer
 - projects_service: 67 ops (5 callable, 50 planned, 12 blocked); tools: create_task, list_projects, list_tasks
 - people_hr: 76 ops (0 callable, 66 planned, 10 blocked)
-- orders: 39 ops (6 callable, 26 planned, 7 blocked); tools: add_note_to_record, create_draft_order, create_order_from_quote, get_order, list_open_orders, validate_order
-- proposals: 24 ops (4 callable, 16 planned, 4 blocked); tools: add_note_to_record, create_draft_quote, list_quotes
+- orders: 39 ops (11 callable, 23 planned, 5 blocked); tools: add_line, add_note_to_record, change_line, close_order, create_draft_order, create_order_from_quote, delete_record, get_order, list_open_orders, remove_line, validate_order
+- proposals: 24 ops (10 callable, 12 planned, 2 blocked); tools: add_line, add_note_to_record, change_line, close_quote, create_draft_quote, delete_record, list_quotes, remove_line, validate_quote
 - purchasing: 28 ops (3 callable, 21 planned, 4 blocked); tools: create_draft_supplier_order, list_supplier_orders
 
 ## system_and_other
@@ -25,16 +25,17 @@ planned, no voice tool yet (point the person to the normal Dolibarr screen):
 blocked (never by voice): accountancy.exportdata, documents.update_builddoc, documents.delete, documents.upload, emailtemplates.delete, emailtemplates.delete_label, login.list, login.create, multicurrencies.delete, objectlinks.delete, objectlinks.delete_delete2, setup.actiontriggers, setup.dictionary_ordering_methods, setup.dictionary_ordering_origins, setup.dictionary_payment_types, setup.get_dictionary_regions, setup.get_dictionary_regions_get2, setup.dictionary_regions_byCode, setup.get_dictionary_states, setup.get_dictionary_states_get2, setup.dictionary_states_byCode, setup.get_dictionary_countries, setup.get_dictionary_countries_get2, setup.dictionary_countries_byCode, setup.dictionary_countries_byISO, setup.dictionary_availability, setup.dictionary_event_types, setup.dictionary_expensereport_types, setup.dictionary_holiday_types, setup.dictionary_public_holiday, setup.dictionary_contact_types, setup.dictionary_civilities, setup.dictionary_currencies, setup.extrafields, setup.delete_extrafields_by_attrname, setup.get_extrafields_by_attrname, setup.add_extrafields_by_attrname, setup.update_extrafields_by_attrname, setup.dictionary_towns, setup.dictionary_payment_terms, setup.dictionary_shipping_methods, setup.dictionary_units, setup.dictionary_legal_form, setup.dictionary_staff, setup.dictionary_socialnetworks, setup.dictionary_ticket_categories, setup.dictionary_ticket_severities, setup.dictionary_ticket_types, setup.dictionary_thirdparty_types, setup.dictionary_incoterms, setup.dictionary_vat, setup.company, setup.get_establishments, setup.get_establishments_get2, setup.get_conf, setup.get_conf_get2, setup.checkintegrity, setup.modules, setup.modules_status, setup.update_modules_enable, setup.update_modules_disable, status.list, users.list, users.create, users.get, users.update, users.delete, users.login, users.get_by_email, users.info, users.setPassword, users.get_groups, users.setGroup_by_group, users.add_groups, users.get_groups_get2, users.update_groups, users.get_groups_get3, users.delete_groups, users.remove_group_by_group, users.get_notifications, users.add_notifications, users.notificationsbycode_by_code, users.delete_notifications_by_notification_id, users.update_notifications_by_notification_id
 
 ## agenda
+agendaevents.get | callable:reschedule_event | needs agenda event record | returns one agenda event | first agendaevents.list
+agendaevents.update | callable:reschedule_event | needs agenda event record, details to save | returns updated agenda event | first agendaevents.list
+agendaevents.delete | callable:delete_record | needs agenda event record | returns confirmation | first agendaevents.list
 agendaevents.list | callable:todays_agenda | needs nothing | returns list of agendaevents | then agendaevents.get
 agendaevents.create | callable:create_agenda_event | needs details to save | returns new agenda event id | first invoices.list
-planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  agendaevents: get, update
-blocked (never by voice): agendaevents.delete
 
 ## invoices_payments
 bankaccounts.list | callable:record_payment | needs nothing | returns list of bankaccounts
 invoices.get | callable:get_invoice | needs invoice record | returns one invoice | first invoices.list
 invoices.update | callable:add_note_to_record | needs invoice record, details to save | returns updated invoice | first invoices.list
+invoices.delete | callable:delete_record | needs invoice record | returns confirmation | first invoices.list
 invoices.list | callable:list_unpaid_invoices | needs nothing | returns list of invoices | first thirdparties.list | then invoices.get, invoices.add_payments, agendaevents.create
 invoices.createfromorder | callable:create_invoice_from_order | needs orderid | returns updated invoice | first invoices.list, orders.validate | then invoices.validate
 invoices.validate | callable:validate_invoice | needs invoice record, details to save | returns updated invoice | first invoices.list, invoices.createfromorder, invoices.create | then invoices.add_payments
@@ -44,7 +45,7 @@ planned, no voice tool yet (point the person to the normal Dolibarr screen):
   invoices: get_by_ref, get_by_ref_ext, create, createfromcontract, get_lines, add_lines, update_lines_by_lineid, contact_by_type, get_contacts, add_contacts, settodraft, settopaid, settounpaid, discount, markAsCreditAvailable, usediscount_by_discountid, usecreditnote_by_discountid, get_payments, add_payments, update_payments, get_templates, get_templates_get2
   paiements: get, update, list
   salaries: list, create, get, update, get_payments, get_payments_get2, add_payments, update_payments
-blocked (never by voice): bankaccounts.delete, bankaccounts.delete_lines_by_line_id, invoices.delete, invoices.delete_lines_by_lineid, invoices.delete_contact_by_type, paiements.delete
+blocked (never by voice): bankaccounts.delete, bankaccounts.delete_lines_by_line_id, invoices.delete_lines_by_lineid, invoices.delete_contact_by_type, paiements.delete
 
 ## manufacturing
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
@@ -56,29 +57,36 @@ blocked (never by voice): boms.delete, boms.delete_lines_by_lineid, knowledgeman
 
 ## products_stock
 products.get | callable:create_draft_order | needs product record | returns one product | first products.list
+products.update | callable:update_product_price | needs product record, details to save | returns updated product | first products.list
 products.get_by_ref | callable:get_product_info | needs ref | returns ref of one product | first products.list | then products.stock, orders.create, proposals.create
 products.list | callable:get_product_info | needs nothing | returns list of products | then products.stock, products.get_by_ref
+products.create | callable:create_product | needs details to save | returns new product id
 products.stock | callable:check_stock | needs product record | returns stock of one product | first products.list, products.get_by_ref | then orders.create, proposals.create
 stockmovements.list | callable:list_stock_movements | needs nothing | returns list of stockmovements
 warehouses.list | callable:check_stock | needs nothing | returns list of warehouses
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
   categories: get, update, list, create, types, object_by_id, objects_by_object_id, objects_ref_by_object_ref, objects
   productlots: get, update, list, create
-  products: update, get_by_ref_ext, get_by_barcode, create, subproducts, subproducts_add, categories, selling_multiprices_per_segment, selling_multiprices_per_customer, selling_multiprices_per_quantity, add_purchase_prices, get_purchase_prices, get_purchase_prices_get2, purchase_prices_logs, get_attributes, add_attributes, get_attributes_get2, update_attributes, attributes_ref, attributes_ref_ext, get_attributes_values, update_attributes_values, attributes_values_ref_by_ref, get_attributes_values_get2, add_attributes_values, attributes_ref_values, get_variants, add_variants, get_ref_variants, add_ref_variants, update_variants, contacts, contact_by_type
+  products: get_by_ref_ext, get_by_barcode, subproducts, subproducts_add, categories, selling_multiprices_per_segment, selling_multiprices_per_customer, selling_multiprices_per_quantity, add_purchase_prices, get_purchase_prices, get_purchase_prices_get2, purchase_prices_logs, get_attributes, add_attributes, get_attributes_get2, update_attributes, attributes_ref, attributes_ref_ext, get_attributes_values, update_attributes_values, attributes_values_ref_by_ref, get_attributes_values_get2, add_attributes_values, attributes_ref_values, get_variants, add_variants, get_ref_variants, add_ref_variants, update_variants, contacts, contact_by_type
   stockmovements: get, create
   warehouses: get, update, create, products
 blocked (never by voice): categories.delete, categories.delete_objects_by_object_id, categories.delete_objects_ref_by_object_ref, productlots.delete, products.delete, products.delete_subproducts_remove_by_subproduct_id, products.delete_purchase_prices_by_priceid, products.delete_attributes, products.delete_attributes_values, products.delete_attributes_values_ref_by_ref, products.delete_variants, products.delete_contact_by_type, warehouses.delete
 
 ## third_parties
+contacts.get | callable:update_contact | needs contact record | returns one contact | first contacts.list
+contacts.update | callable:update_contact | needs contact record, details to save | returns updated contact | first contacts.list
+contacts.delete | callable:delete_record | needs contact record | returns confirmation | first contacts.list
 contacts.list | callable:list_contacts | needs nothing | returns list of contacts
 contacts.create | callable:create_contact | needs details to save | returns new contact id
 thirdparties.get | callable:get_customer_summary | needs third party record | returns one third party | first thirdparties.list
+thirdparties.update | callable:update_customer | needs third party record, details to save | returns updated third party | first thirdparties.list
 thirdparties.list | callable:find_customer | needs nothing | returns list of thirdparties | then thirdparties.get, orders.list, invoices.list
+thirdparties.create | callable:create_customer | needs details to save | returns new third party id
 thirdparties.outstandinginvoices | callable:get_customer_summary | needs third party record | returns outstandinginvoices of one third party | first thirdparties.list
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  contacts: get, update, get_by_email, createUser, categories, update_categories_by_category_id
-  thirdparties: update, get_by_email, get_by_barcode, create, update_merge_by_idtodelete, update_setpricelevel_by_priceLevel, representative_by_representative_id, categories, update_categories_by_category_id, supplier_categories, update_supplier_categories_by_category_id, outstandingproposals, outstandingorders, representatives, get_fixedamountdiscounts, add_fixedamountdiscounts, splitdiscount_by_discountid, getinvoicesqualifiedforreplacement, getinvoicesqualifiedforcreditnote, get_notifications, add_notifications, notificationsbycode_by_code, update_notifications_by_notification_id, get_bankaccounts, add_bankaccounts, update_bankaccounts_by_bankaccount_id, generateBankAccountDocument_by_model, get_accounts, add_accounts, accounts_by_key_account, accounts_by_site, update_accounts_by_site
-blocked (never by voice): contacts.delete, contacts.delete_categories_by_category_id, thirdparties.delete, thirdparties.delete_representative_by_representative_id, thirdparties.delete_categories_by_category_id, thirdparties.delete_supplier_categories_by_category_id, thirdparties.delete_notifications_by_notification_id, thirdparties.delete_bankaccounts_by_bankaccount_id, thirdparties.delete_accounts, thirdparties.delete_accounts_by_site
+  contacts: get_by_email, createUser, categories, update_categories_by_category_id
+  thirdparties: get_by_email, get_by_barcode, update_merge_by_idtodelete, update_setpricelevel_by_priceLevel, representative_by_representative_id, categories, update_categories_by_category_id, supplier_categories, update_supplier_categories_by_category_id, outstandingproposals, outstandingorders, representatives, get_fixedamountdiscounts, add_fixedamountdiscounts, splitdiscount_by_discountid, getinvoicesqualifiedforreplacement, getinvoicesqualifiedforcreditnote, get_notifications, add_notifications, notificationsbycode_by_code, update_notifications_by_notification_id, get_bankaccounts, add_bankaccounts, update_bankaccounts_by_bankaccount_id, generateBankAccountDocument_by_model, get_accounts, add_accounts, accounts_by_key_account, accounts_by_site, update_accounts_by_site
+blocked (never by voice): contacts.delete_categories_by_category_id, thirdparties.delete, thirdparties.delete_representative_by_representative_id, thirdparties.delete_categories_by_category_id, thirdparties.delete_supplier_categories_by_category_id, thirdparties.delete_notifications_by_notification_id, thirdparties.delete_bankaccounts_by_bankaccount_id, thirdparties.delete_accounts, thirdparties.delete_accounts_by_site
 
 ## projects_service
 projects.get | callable:create_task | needs project record | returns one project | first projects.list
@@ -108,25 +116,36 @@ blocked (never by voice): donations.delete, expensereports.delete, expensereport
 ## orders
 orders.get | callable:get_order | needs order record | returns one order | first orders.list
 orders.update | callable:add_note_to_record | needs order record, details to save | returns updated order | first orders.list
+orders.delete | callable:delete_record | needs order record | returns confirmation | first orders.list
 orders.list | callable:list_open_orders | needs nothing | returns list of orders | first thirdparties.list | then orders.get, orders.validate
 orders.create | callable:create_draft_order | needs details to save | returns new order id | first thirdparties.list, products.get_by_ref, products.stock | then orders.validate, orders.add_lines
+orders.add_lines | callable:add_line | needs order record, details to save | returns updated order | first orders.list, orders.create
+orders.update_lines_by_lineid | callable:change_line | needs order record, lineid, details to save | returns updated order | first orders.list
+orders.delete_lines_by_lineid | callable:remove_line | needs order record, lineid | returns confirmation | first orders.list
 orders.validate | callable:validate_order | needs order record, details to save | returns updated order | first orders.list, orders.create | then invoices.createfromorder
+orders.close | callable:close_order | needs order record, details to save | returns updated order | first orders.list
 orders.createfromproposal | callable:create_order_from_quote | needs proposalid | returns updated order | first orders.list, proposals.validate
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  orders: get_by_ref, get_by_ref_ext, get_lines, add_lines, lines_by_lineid, update_lines_by_lineid, contacts, contact_by_type, reopen, setinvoiced, close, settodraft, shipment, shipment_by_warehouse_id
+  orders: get_by_ref, get_by_ref_ext, get_lines, lines_by_lineid, contacts, contact_by_type, reopen, setinvoiced, settodraft, shipment, shipment_by_warehouse_id
   receptions: get, update, list, create, validate, close
   shipments: get, update, list, create, validate, close
-blocked (never by voice): orders.delete, orders.delete_lines_by_lineid, orders.delete_contact_by_type, receptions.delete, receptions.delete_lines_by_lineid, shipments.delete, shipments.delete_lines_by_lineid
+blocked (never by voice): orders.delete_contact_by_type, receptions.delete, receptions.delete_lines_by_lineid, shipments.delete, shipments.delete_lines_by_lineid
 
 ## proposals
 proposals.get | callable:add_note_to_record | needs quote record | returns one quote | first proposals.list
 proposals.update | callable:add_note_to_record | needs quote record, details to save | returns updated quote | first proposals.list
+proposals.delete | callable:delete_record | needs quote record | returns confirmation | first proposals.list
 proposals.list | callable:list_quotes | needs nothing | returns list of proposals
 proposals.create | callable:create_draft_quote | needs details to save | returns new quote id | first thirdparties.list, products.get_by_ref, products.stock | then proposals.validate, proposals.line
+proposals.line | callable:add_line | needs quote record, details to save | returns updated quote | first proposals.list, proposals.create
+proposals.update_lines_by_lineid | callable:change_line | needs quote record, lineid, details to save | returns updated quote | first proposals.list
+proposals.delete_lines_by_lineid | callable:remove_line | needs quote record, lineid | returns confirmation | first proposals.list
+proposals.validate | callable:validate_quote | needs quote record, details to save | returns updated quote | first proposals.list, proposals.create | then proposals.close, orders.createfromproposal
+proposals.close | callable:close_quote | needs quote record, details to save | returns updated quote | first proposals.list, proposals.validate
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  proposals: get_by_ref, get_by_ref_ext, get_lines, add_lines, line, update_lines_by_lineid, contacts, contact_by_type, settodraft, validate, close, setinvoiced
+  proposals: get_by_ref, get_by_ref_ext, get_lines, add_lines, contacts, contact_by_type, settodraft, setinvoiced
   supplierproposals: get, update, create, list
-blocked (never by voice): proposals.delete, proposals.delete_lines_by_lineid, proposals.delete_contact_by_type, supplierproposals.delete
+blocked (never by voice): proposals.delete_contact_by_type, supplierproposals.delete
 
 ## purchasing
 supplierorders.get | callable:create_draft_supplier_order | needs supplierorder record | returns one supplierorder | first supplierorders.list

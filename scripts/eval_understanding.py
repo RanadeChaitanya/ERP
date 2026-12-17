@@ -76,7 +76,7 @@ def main() -> None:
     # the same demo key the live tests use; this is a developer script, the service itself never has it
     key = re.search(r"api_key\s*=\s*(\S+)", (ROOT.parent / "secrets" / "dolibarr-admin.txt").read_text(encoding="utf-8")).group(1)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        s = s.model_copy(update={"action_store_path": Path(tmp) / "a.db", "feature_policy_gate": True, "writes_per_minute": 1000})
+        s = s.model_copy(update={"action_store_path": Path(tmp) / "a.db", "audit_database_url": f"sqlite:///{Path(tmp) / 'audit.db'}", "feature_policy_gate": True, "writes_per_minute": 1000})
         client = DolibarrClient(key, base_url=base)
 
         def first(path, **kw):

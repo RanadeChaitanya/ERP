@@ -36,6 +36,10 @@ class Prepared:
     before: dict = field(default_factory=dict)
     value: float = 0.0  # money at stake, tax included: what R2 caps are measured on
     warnings: list[str] = field(default_factory=list)
+    expect: dict | None = None  # values to read back: Dolibarr can ignore a field and still answer "ok"
+    verify: tuple[str, str] | None = None  # (record path, line id) when the values live on a line
+    undo: dict | None = None  # what "undo that" needs for a change that is not a new record
+    done: str = ""  # the message after success
 
 
 def _ts(day: str | None, hhmm: str = "12:00") -> int:
@@ -243,9 +247,27 @@ HANDLERS = {f.__name__: f for f in (create_draft_order, create_draft_quote, crea
                                     create_draft_supplier_order, create_order_from_quote, validate_order, create_invoice_from_order, validate_invoice, record_payment)}
 
 
+def read_back(client: DolibarrClient, read: str, line: str | None) -> dict:
+    """The record, or one line of it, as Dolibarr has it now."""
+    rec = client.get(read) or {}
+    return rec if line is None else next((x for x in rec.get("lines") or [] if str(x.get("id")) == line), {})
+
+
+def same(rec: dict, values: dict) -> bool:
+    def norm(v):
+        try:
+            return round(float(v), 4)
+        except (TypeError, ValueError):
+            return str(v or "").replace("\r\n", "\n")
+
+    return all(norm(rec.get(k)) == norm(v) for k, v in values.items())
+
+
 def prepare(client: DolibarrClient, tool: str, args: dict) -> Prepared:
     load_registry().get(tool)  # unknown tool names fail here
-    return HANDLERS[tool](client, args)
+    from .sales import HANDLERS as SALES  # sales.py builds on this module
+
+    return {**HANDLERS, **SALES}[tool](client, args)
 
 
 def commit(client: DolibarrClient, p: Prepared):
@@ -254,4 +276,6 @@ def commit(client: DolibarrClient, p: Prepared):
         saved = client.get(p.path).get("note_private") or ""
         if saved.replace("\r\n", "\n") != p.body["note_private"]:
             raise Refused("Dolibarr did not save the note as expected. Nothing else was changed; check the record.")
+    if p.expect and not same(read_back(client, *(p.verify or (p.path, None))), p.expect):
+        raise Refused("Dolibarr did not save the change as expected. Check the record.")
     return out

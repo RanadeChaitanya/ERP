@@ -7,11 +7,13 @@ from dataclasses import dataclass
 
 from ..dolibarr.client import DolibarrClient
 from ..dolibarr.errors import DolibarrError, Timeout
-from ..handlers.writes import Prepared, Refused, commit
+from ..handlers.writes import Prepared, Refused, commit, read_back, same
 
 # tool -> (undo record type, list path, sort field), for the tools that create a record
 CREATES = {
     "create_draft_order": ("order", "/orders", "t.rowid"),
+    "create_customer": ("customer", "/thirdparties", "t.rowid"),
+    "create_product": ("product", "/products", "t.rowid"),
     "create_order_from_quote": ("order", "/orders", "t.rowid"),
     "create_draft_quote": ("proposal", "/proposals", "t.rowid"),
     "create_draft_supplier_order": ("supplier_order", "/supplierorders", "t.rowid"),
@@ -43,7 +45,7 @@ def _label(client: DolibarrClient, tool: str, record_id: str) -> str:
         rec = client.get(f"{path}/{record_id}") or {}
     except DolibarrError:
         rec = {}  # the write happened; a failed look-up only costs the reference in the message
-    name = rec.get("label") or rec.get("lastname") if kind in ("contact", "agenda_event") else rec.get("ref")
+    name = rec.get("name") or rec.get("label") or rec.get("lastname") if kind in ("contact", "agenda_event", "customer", "product") else rec.get("ref")
     return f"{kind.replace('_', ' ')} {name or record_id}"
 
 
@@ -51,9 +53,11 @@ def _happened(client: DolibarrClient, p: Prepared, before: set[str]) -> str | No
     """After a timeout: the new record id, "" if a change to an existing record is visible, None if we cannot tell."""
     if p.tool in CREATES:
         body = p.body or {}
-        same = [k for k in ("socid", "label", "ref", "lastname") if k in body]
-        new = [r for r in _newest(client, p.tool) if str(r["id"]) not in before and all(str(r.get(k)) == str(body[k]) for k in same)]
+        keys = [k for k in ("socid", "label", "ref", "lastname", "name") if k in body]
+        new = [r for r in _newest(client, p.tool) if str(r["id"]) not in before and all(str(r.get(k)) == str(body[k]) for k in keys)]
         return str(new[0]["id"]) if len(new) == 1 else None
+    if p.expect:
+        return "" if same(read_back(client, *(p.verify or (p.path, None))), p.expect) else None
     if p.tool in ("validate_order", "validate_invoice"):
         rec = client.get(p.path.removesuffix("/validate"))
         return "" if int(rec.get("status", rec.get("statut"))) != 0 else None
@@ -71,7 +75,14 @@ def _done(client: DolibarrClient, p: Prepared, record_id: str) -> Outcome:
     if p.tool == "add_note_to_record":
         restore = json.dumps({"before": p.before["note_private"], "after": p.body["note_private"]})
         return Outcome(True, "Done. The note was added.", "note", p.path, restore)
+    if p.undo:
+        undo = dict(p.undo)
+        if undo.get("new_line"):
+            undo["line"], undo["path"] = record_id, f"{undo['new_line']}/{record_id}"
+        return Outcome(True, f"Done. {p.done}", "change", p.path, json.dumps({"path": p.path, **undo}))
     # no undo, but still recorded, so "undo that" refuses instead of reaching back to an older action
+    if p.done:
+        return Outcome(True, f"Done. {p.done}", "final", p.path)
     if p.tool == "record_payment":
         return Outcome(True, "Done. The payment was recorded.", "payment", p.path)
     try:

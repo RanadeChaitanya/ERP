@@ -180,7 +180,7 @@ def line(e: MapEntry) -> str:
 OVERVIEW_RULES = """\
 CAPABILITY INDEX (Dolibarr 24.0.4). One line per backend operation: name | status | needs | returns | first (what is usually done before it) | then (what usually follows).
 Status: callable = you can call it through the tool of that name. planned = no tool yet, say it is not available yet. blocked = never available by voice.
-Blocked covers every delete, bulk change, user and permission, configuration and accounting-closure operation: explain that it cannot be done by voice and point the user to the normal Dolibarr screen.
+Blocked (bulk, most deletes, users, settings) is done on the Dolibarr screen.
 Use the index to plan multi-step requests. Only call tools from the tool list. A write always needs its own confirmation."""
 
 

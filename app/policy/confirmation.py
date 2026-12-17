@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ..audit.store import AuditLog
 from ..config import Settings
 from ..dolibarr.client import DolibarrClient
 from ..dolibarr.errors import DolibarrError, Forbidden
@@ -89,8 +90,8 @@ def _fingerprint(p: writes.Prepared, seen: list) -> str:
 
 
 class Actions:
-    def __init__(self, settings: Settings, clock: Callable[[], float] = time.monotonic):
-        self.s, self._clock = settings, clock
+    def __init__(self, settings: Settings, clock: Callable[[], float] = time.monotonic, audit: AuditLog | None = None):
+        self.s, self._clock, self.audit = settings, clock, audit
         self.registry = load_registry()
         settings.action_store_path.parent.mkdir(parents=True, exist_ok=True)
         self.ledger = Ledger(settings.action_store_path)
@@ -205,8 +206,16 @@ class Actions:
                 return _reply("blocked", "Something changed since the preview. Nothing was done. Please ask again.")
             return self._run(session, client, p, decision.prepared, key)
 
+    def _note(self, session: Session, kind: str, **detail) -> None:
+        if self.audit:
+            self.audit.append(kind, session.user_id, session.login, **detail)
+
     def _run(self, session: Session, client: DolibarrClient, p: Pending, prepared: writes.Prepared, key: str) -> Reply:
+        # written before the change: if the trail cannot be written, nothing is changed
+        self._note(session, "writing", tool=p.tool, args=p.args, preview=prepared.preview, approved_by=p.approved_by)
         outcome = execute(client, prepared)
+        self._note(session, "written", tool=p.tool, ok=outcome.ok, unknown=outcome.unknown, record_type=outcome.record_type,
+                   record_id=outcome.record_id, message=outcome.message)
         fields = {"tool": p.tool, "ok": outcome.ok, "unknown": outcome.unknown, "record_type": outcome.record_type, "record_id": outcome.record_id}
         log.info("write", extra={"fields": fields | {"release_id": p.release_id, "approved_by": p.approved_by}})
         if not (outcome.ok or outcome.unknown):

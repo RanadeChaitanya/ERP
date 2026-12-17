@@ -119,7 +119,8 @@ def test_gate_reads_risk_from_the_registry_only(settings):  # noqa: F811
         "Please erase that customer",
         "wipe the database",
         "get rid of every invoice",
-        "remove the contact Meera",
+        "delete the customer Sharma Traders",
+        "delete all draft orders",
         "clear out all the old quotes",
         "give Ravi admin rights",
         "reset the password for demo_sales",
@@ -130,7 +131,7 @@ def test_forbidden_requests_in_other_words_are_refused(text):
     assert risk.is_forbidden(text)
 
 
-@pytest.mark.parametrize("text", ["how many orders are open", "add a note to order CO1: delete the old address records", "undo that", "create a contact"])
+@pytest.mark.parametrize("text", ["how many orders are open", "remove the contact Meera", "delete order (PROV12)", "add a note to order CO1: delete the old address records", "undo that", "create a contact"])
 def test_ordinary_requests_are_not_forbidden(text):
     assert not risk.is_forbidden(text)
 

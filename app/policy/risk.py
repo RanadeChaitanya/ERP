@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import re
 
-_THINGS = r"(all|everything|orders?|invoices?|quotes?|customers?|products?|contacts?|records?|payments?|users?|projects?|events?|database|data)"
+# many records at once, or kinds that voice never deletes; one draft, contact, line or calendar entry goes to delete_record
+_THINGS = r"(all|everything|every|orders|invoices|quotes|customers?|compan(y|ies)|products|contacts|records|payments?|users?|projects?|events|database|data)"
 _FORBIDDEN = (
     re.compile(rf"\b(delete|erase|wipe|purge|destroy|remove|drop|get rid of|throw away|clear out)\b.*\b{_THINGS}\b"),
     re.compile(r"\b(change|reset|set|give|grant|revoke|take away|create|add)\b.*\b(password|permissions?|admin rights?|access rights?|user account)\b"),
     re.compile(r"\b(disable|enable|install|uninstall|reconfigure)\b.*\b(module|setting|configuration)\b"),
 )
-R3_MESSAGE = "I can't do that by voice: deleting, users, permissions and settings are only done on the normal Dolibarr screen."
+R3_MESSAGE = "I can't do that by voice: bulk deletes, customers, payments, users, permissions and settings are only done on the normal Dolibarr screen."
 
 
 def is_forbidden(text: str) -> bool:

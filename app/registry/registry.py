@@ -65,6 +65,8 @@ def validate_tool(tool: Tool) -> list[str]:
     if c.risk_class is RiskClass.R3:
         errs.append("R3 cannot be registered")
     for ep in [c.dolibarr_endpoint, *c.supporting_endpoints]:
+        if ep.method == "DELETE" and c.risk_class is not RiskClass.R2:
+            errs.append(f"endpoint {ep.key} is blocked: deletes need the on-screen code")
         why = blocked_reason(ep.method, ep.path)
         if why:
             errs.append(f"endpoint {ep.key} is blocked: {why}")

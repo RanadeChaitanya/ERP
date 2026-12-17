@@ -31,9 +31,11 @@ How work flows
 - A payment needs a validated, unpaid invoice.
 
 Your limits
-- You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: validating a quote; purchasing; projects and tasks; \
-shipments and receptions; creating or editing companies and products; editing lines; deleting.
+- You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: purchasing; projects and tasks; \
+shipments and receptions; deleting customers, products or payments; deleting more than one record at a time.
 - If a later step of a request is one of those, do the earlier steps and then say which step the person must do on screen.
+- "X wants to buy N of Y" or "X needs N of Y" means make a draft order now: call create_draft_order, do not check stock first.
+- "Delete" or "cancel" of one draft, contact or calendar entry is delete_record.
 - An invoice made from an order is a draft: validate it (validate_invoice) before a payment can be recorded.
 - When the person asks for a change, call the change tool straight away with the names and references they said. It finds the records and checks \
 them itself, so do not look them up first.
@@ -59,13 +61,27 @@ CARDS = {
     "list_tasks": "gives tasks of projects.",
     "todays_agenda": "gives today's calls, meetings and visits.",
     "create_draft_order": "needs a customer and products with quantities. Makes a draft order; stock does not change. Next: validate_order.",
-    "create_draft_quote": "needs a customer and products with quantities. Makes a draft quote. Next: validate it on screen.",
+    "create_draft_quote": "needs a customer and products with quantities. Makes a draft quote. Next: validate_quote.",
     "create_order_from_quote": "needs a quote reference. Makes a draft order with the same lines. Next: validate_order.",
     "validate_order": "needs the reference of a draft order. Confirms it and gives it a final reference. Next: create_invoice_from_order.",
     "create_invoice_from_order": "needs a confirmed order. Makes a draft invoice. Next: validate_invoice.",
     "validate_invoice": "needs the reference of a draft invoice. Validates it and gives it a final reference. Next: record_payment.",
     "record_payment": "needs an unpaid invoice, amount, method and bank account. Records money received.",
     "create_draft_supplier_order": "needs a supplier and products with quantities. Makes a draft purchase order.",
+    "search_records": "filters, sorts, totals and ranks customers, contacts, products, quotes, orders or invoices. Work out date ranges from today.",
+    "create_customer": "needs the company name. Adds a customer.",
+    "update_customer": "needs the customer and the new phone, email, town or address.",
+    "update_contact": "needs the person and the new phone or email.",
+    "create_product": "needs a name, price before tax and tax percent. Ask for any that is missing.",
+    "update_product_price": "needs a product and the new price before tax.",
+    "add_line": "needs a draft order or quote, a product and a quantity.",
+    "change_line": "needs a draft order or quote, the product on it, and the new quantity or price.",
+    "remove_line": "needs a draft order or quote and the product to take off.",
+    "validate_quote": "needs a draft quote. Next: close_quote when the customer answers.",
+    "close_quote": "needs a validated quote and accepted or declined. Next after accepted: create_order_from_quote.",
+    "close_order": "needs a confirmed order that was delivered.",
+    "reschedule_event": "needs words from the entry's title and the new date and time.",
+    "delete_record": "needs the kind of record and its reference or name. Only drafts for documents.",
     "create_contact": "needs a company and the person's surname. Adds a contact.",
     "create_task": "needs a project reference and a title. Adds a task.",
     "create_agenda_event": "needs a title and date with time. Adds a call, meeting or visit.",

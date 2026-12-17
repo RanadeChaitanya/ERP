@@ -174,3 +174,8 @@ def test_no_credential_reaches_the_prompt_through_the_api(settings):
     prompt = json.dumps(model.requests)
     secrets = [KEY, PASSWORD, me["csrf_token"], settings.session_secret.get_secret_value(), settings.key_encryption_secret.get_secret_value()]
     assert not [s for s in secrets if s in prompt]
+
+
+def test_a_copied_history_line_is_turned_into_a_real_call(settings):
+    o, model = make(settings, ModelReply(text="proposed find_customer; (the checker showed the preview)"), call("find_customer", customer_name="Sharma"))
+    assert o.handle("find Sharma", session(), Erp()).kind == "done" and len(model.requests) == 3  # copy, real call, follow-up

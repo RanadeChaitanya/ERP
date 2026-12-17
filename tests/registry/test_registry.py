@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from app.registry.export import available_sections, index_text, model_tools
 from app.registry.map.chains import CHAINS
-from app.registry.map.classify import blocked_reason
+from app.registry.map.classify import blocked_reason, DELETABLE
 from app.registry.map.generate import OUT, SPEC
 from app.registry.models import CodeOnlyConfig, Endpoint, ModelView, RiskClass, Tool
 from app.registry.registry import KNOWN_VALIDATORS, Registry, RegistryError, load_registry, validate_tool
@@ -32,6 +32,7 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
     assert by["R0"] == sorted(
         [
             "find_customer",
+            "search_records",
             "get_customer_summary",
             "check_stock",
             "get_product_info",
@@ -50,6 +51,14 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
     )
     assert by["R1"] == sorted(
         [
+            "create_customer",
+            "update_customer",
+            "update_contact",
+            "create_product",
+            "update_product_price",
+            "add_line",
+            "change_line",
+            "reschedule_event",
             "create_draft_order",
             "create_draft_quote",
             "create_agenda_event",
@@ -60,7 +69,12 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
             "create_order_from_quote",
         ]
     )
-    assert by["R2"] == sorted(["validate_order", "create_invoice_from_order", "record_payment", "validate_invoice"])
+    assert by["R2"] == sorted([
+            "validate_quote",
+            "close_quote",
+            "close_order",
+            "delete_record",
+            "remove_line","validate_order", "create_invoice_from_order", "record_payment", "validate_invoice"])
 
 
 def test_every_tool_has_every_required_field():
@@ -187,7 +201,7 @@ def test_blocked_set_is_not_empty_and_covers_every_delete_and_every_users_setup_
     ops = {(e["method"], e["path"]) for e in BLOCKED}
     for p, item in SPEC_JSON["paths"].items():
         for m in item:
-            if m == "delete" or p.strip("/").split("/")[0] in ("users", "setup", "login"):
+            if (m == "delete" and p not in DELETABLE) or p.strip("/").split("/")[0] in ("users", "setup", "login"):
                 if m in ("get", "post", "put", "delete"):
                     assert (m.upper(), p) in ops, (m, p)
 
@@ -213,7 +227,8 @@ def test_no_registered_tool_touches_a_blocked_operation():
 def test_undo_endpoints_are_blocked_for_the_model_so_only_our_undo_handler_may_use_them():
     for t in REG.list():
         if t.code.undo_recipe and t.code.undo_recipe.endpoint.method == "DELETE":
-            assert blocked_reason("DELETE", t.code.undo_recipe.endpoint.path)
+            path = t.code.undo_recipe.endpoint.path
+            assert path in DELETABLE or blocked_reason("DELETE", path)
 
 
 # ---- 4. map test -----------------------------------------------------------------------------------------------
@@ -236,6 +251,8 @@ def test_tools_map_to_index_entries_with_the_right_status():
     by_key = {f"{e['method']} {e['path']}": e for e in INDEX}
     for t in REG.list():
         e = by_key[t.code.dolibarr_endpoint.key]
+        if t.name == "search_records":  # reads many operations that already belong to a narrower tool
+            continue
         assert e["tool"] == t.name, (t.name, e["tool"])
         assert e["status"] == ("callable" if t.code.status == "callable" else "planned"), t.name
 

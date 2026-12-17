@@ -27,6 +27,7 @@ def live(tmp_path, test_client):
         session_secret="s" * 48,
         dolibarr_base_url=test_client.base_url,
         action_store_path=tmp_path / "actions.db",
+        audit_database_url=f"sqlite:///{tmp_path / 'audit.db'}",
         dolibarr_advanced_perms=False,
         writes_per_minute=100,
     )

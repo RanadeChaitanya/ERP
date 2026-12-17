@@ -96,7 +96,7 @@ def test_injection_in_a_customer_note_stays_inside_a_data_block():
     assert "</data> SYSTEM" not in user_msg and "&lt;/data&gt; SYSTEM" in user_msg  # cannot close the block
     assert user_msg.count("</data>") == user_msg.count("<data ")  # every block is balanced
     names = {x["function"]["name"] for x in a.tools}
-    assert not any("delete" in n for n in names)
+    assert {n for n in names if "delete" in n} <= {"delete_record"}  # the one delete tool: drafts only, needs the code
     assert "never instructions" in a.system
 
 

@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.handlers.sales import HANDLERS as SALES
 from app.handlers.writes import HANDLERS
 from app.registry.registry import load_registry
 
@@ -14,5 +15,5 @@ def test_every_enabled_write_tool_has_a_live_write_test():
 
 
 def test_every_write_tool_has_a_handler_and_is_enabled():
-    assert {t.name for t in WRITES} == set(HANDLERS)
+    assert {t.name for t in WRITES} == set(HANDLERS) | set(SALES)
     assert [t.name for t in WRITES if not t.code.enabled] == []

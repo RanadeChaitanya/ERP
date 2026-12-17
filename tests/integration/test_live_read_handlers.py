@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from app.dolibarr.client import DolibarrClient
+from app.handlers.lookup import HANDLERS as LOOKUP
 from app.handlers.reads import HANDLERS, run_read
 from app.handlers.writes import NeedsAnswer
 from app.registry.registry import load_registry
@@ -26,7 +27,7 @@ def first(erp, path, **params):
 
 def test_every_enabled_read_tool_has_a_handler():
     reads = {t.name for t in load_registry().list() if t.code.risk_class.value == "R0" and t.code.enabled}
-    assert reads == set(HANDLERS)
+    assert reads == set(HANDLERS) | set(LOOKUP)
 
 
 def test_each_handler_answers_from_live_data(erp):
@@ -48,6 +49,12 @@ def test_each_handler_answers_from_live_data(erp):
     }
     assert set(cases) == set(HANDLERS) - {"list_supplier_orders", "list_projects", "list_tasks"}  # modules off
     assert "Newest 3 customers" in run_read(erp, "find_customer", {"limit": 3}).screen
+    ranked = run_read(erp, "search_records", {"record_type": "invoices", "group_by": "customer", "limit": 3}).screen
+    assert ranked.startswith("Customers by total of invoices") and len(ranked.splitlines()) == 4
+    big = run_read(erp, "search_records", {"record_type": "orders", "min_amount": 10000, "sort_by": "total", "limit": 2}).screen
+    assert big.startswith("Found ") and "in total" in big
+    for kind in ("customers", "contacts", "products", "quotes"):
+        assert run_read(erp, "search_records", {"record_type": kind, "limit": 2}).screen.startswith("Found ")
     for tool, (args, expected) in cases.items():
         out = run_read(erp, tool, args)
         assert expected in out.screen and out.spoken, (tool, out.screen)

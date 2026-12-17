@@ -11,12 +11,14 @@ from typing import Callable
 
 from .. import config
 from ..dolibarr.client import DolibarrClient, DolibarrError
+from ..handlers.writes import same
 from .ledger import Ledger
 
 # record_type -> (resource path, draft rule). A draft rule of None means the record type has no draft state (only the other checks apply).
 UNDOABLE: dict[str, tuple[str, str | None]] = {
     "order": ("/orders/{id}", "status"), "proposal": ("/proposals/{id}", "status"), "supplier_order": ("/supplierorders/{id}", "status"),
     "invoice": ("/invoices/{id}", "status"),
+    "customer": ("/thirdparties/{id}", None), "product": ("/products/{id}", None),
     "agenda_event": ("/agendaevents/{id}", None), "contact": ("/contacts/{id}", None), "task": ("/tasks/{id}", None),
 }
 
@@ -44,6 +46,9 @@ class UndoHandler:
         client = self.client_for(user)
         if e.record_type == "note":
             client.request("PUT", url, {"note_private": json.loads(e.restore)["before"]})
+        elif e.record_type == "change":
+            change = json.loads(e.restore)
+            client.request("DELETE" if change["before"] is None else "PUT", url, change["before"])
         else:
             client.request("DELETE", url)
         self.ledger.mark_undone(e.entry_id, self.clock())
@@ -68,6 +73,17 @@ class UndoHandler:
             if (rec.get("note_private") or "").replace("\r\n", "\n") != json.loads(e.restore)["after"]:
                 raise UndoRefused("changed", "The note was changed after that, so I will not overwrite it.")
             return e, url
+        if e.record_type == "change":
+            change = json.loads(e.restore)
+            record = self._read(user, change["read"])
+            if record is None:
+                raise UndoRefused("already_gone", "That record no longer exists.")
+            if "/lines" in change["path"] and _status(record) != 0:
+                raise UndoRefused("not_draft", "That record is no longer a draft, so the change stays.")
+            now = record if change["line"] is None else next((x for x in record.get("lines") or [] if str(x.get("id")) == str(change["line"])), None)
+            if now is None or (change["after"] is not None and not same(now, change["after"])):
+                raise UndoRefused("changed", "It was changed after that, so I will not overwrite it.")
+            return e, change["path"]
         if e.record_type not in UNDOABLE:
             raise UndoRefused("unsupported_type", f"Undo is not available for {e.record_type}.")
         path, draft_rule = UNDOABLE[e.record_type]

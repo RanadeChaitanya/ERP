@@ -29,8 +29,8 @@
    "agendaevents.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "reschedule_event",
   "reason": null
  },
  {
@@ -48,8 +48,8 @@
    "agendaevents.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "reschedule_event",
   "reason": null
  },
  {
@@ -66,9 +66,9 @@
    "agendaevents.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "agendaevents.list",
@@ -777,8 +777,8 @@
    "contacts.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "update_contact",
   "reason": null
  },
  {
@@ -796,8 +796,8 @@
    "contacts.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "update_contact",
   "reason": null
  },
  {
@@ -814,9 +814,9 @@
    "contacts.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "contacts.get_by_email",
@@ -2353,9 +2353,9 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "invoices.get_by_ref",
@@ -3948,9 +3948,9 @@
    "orders.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "orders.get_by_ref",
@@ -4066,8 +4066,8 @@
    "orders.create"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "add_line",
   "reason": null
  },
  {
@@ -4105,8 +4105,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "change_line",
   "reason": null
  },
  {
@@ -4124,9 +4124,9 @@
    "orders.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "remove_line",
+  "reason": null
  },
  {
   "op": "orders.contacts",
@@ -4260,8 +4260,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "close_order",
   "reason": null
  },
  {
@@ -4530,8 +4530,8 @@
    "products.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "update_product_price",
   "reason": null
  },
  {
@@ -4641,8 +4641,8 @@
   "returns": "new product id",
   "before": [],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_product",
   "reason": null
  },
  {
@@ -5664,9 +5664,9 @@
    "proposals.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "proposals.get_by_ref",
@@ -5796,8 +5796,8 @@
    "proposals.create"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "add_line",
   "reason": null
  },
  {
@@ -5816,8 +5816,8 @@
    "proposals.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "change_line",
   "reason": null
  },
  {
@@ -5835,9 +5835,9 @@
    "proposals.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "remove_line",
+  "reason": null
  },
  {
   "op": "proposals.contacts",
@@ -5935,8 +5935,8 @@
    "proposals.close",
    "orders.createfromproposal"
   ],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "validate_quote",
   "reason": null
  },
  {
@@ -5955,8 +5955,8 @@
    "proposals.validate"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "close_quote",
   "reason": null
  },
  {
@@ -8422,8 +8422,8 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "update_customer",
   "reason": null
  },
  {
@@ -8512,8 +8512,8 @@
   "returns": "new third party id",
   "before": [],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_customer",
   "reason": null
  },
  {

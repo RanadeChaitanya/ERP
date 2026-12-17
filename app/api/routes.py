@@ -158,5 +158,12 @@ def confirm(body: ConfirmRequest, session: Session = Depends(csrf_session), sv: 
 
 @router.post("/cancel", response_model=CommandResponse)
 def cancel(body: CancelRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
-    actions, _ = _actions(session, sv)
-    return CommandResponse(**asdict(actions.cancel(session, body.token)), trace_id=trace_id.get())
+    _actions(session, sv)
+    return CommandResponse(**asdict(sv.orchestrator.cancel(session, body.token)), trace_id=trace_id.get())
+
+
+@router.get("/admin/audit")
+def audit_report(session: Session = Depends(current_session), sv: Services = Depends(services)) -> dict:
+    if not {"admin", "auditor"} & set(session.roles):
+        raise ApiError(403, "not_allowed", "Only admins and auditors can read the audit log.")
+    return sv.orchestrator.audit.report()

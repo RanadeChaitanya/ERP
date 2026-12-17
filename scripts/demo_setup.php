@@ -20,7 +20,8 @@ $base = ['user.self.creer', 'societe.lire', 'societe.client.voir', 'societe.cont
 $sales = ['societe.contact.creer', 'commande.creer', 'commande.order_advance.validate', 'propal.lire', 'propal.creer', 'facture.lire',
     'agenda.myactions.create', 'projet.creer', 'fournisseur.commande.lire',
     // "undo" deletes the user's own fresh draft with their own key, so Dolibarr requires delete rights
-    'societe.contact.supprimer', 'commande.supprimer', 'propal.supprimer', 'agenda.myactions.delete', 'projet.supprimer'];
+    'societe.creer', 'produit.creer', 'propal.propal_advance.validate', 'propal.propal_advance.close',
+    'societe.supprimer', 'produit.supprimer', 'societe.contact.supprimer', 'commande.supprimer', 'propal.supprimer', 'agenda.myactions.delete', 'projet.supprimer'];
 $accounts = ['propal.lire', 'facture.lire', 'facture.creer', 'facture.paiement', 'banque.lire', 'agenda.myactions.create',
     'fournisseur.commande.lire', 'fournisseur.commande.creer',
     'agenda.myactions.delete', 'facture.supprimer', 'fournisseur.commande.supprimer'];

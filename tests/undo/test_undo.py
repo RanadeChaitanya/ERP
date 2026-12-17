@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.dolibarr.client import DolibarrClient
-from app.registry.map.classify import blocked_reason
+from app.registry.map.classify import DELETABLE, blocked_reason
 from app.undo.handler import UNDOABLE, UndoHandler, UndoRefused
 from app.undo.ledger import Ledger
 
@@ -107,10 +107,10 @@ def test_the_handler_is_not_in_the_registry_and_is_never_exported_to_the_model()
 
     reg = load_registry()
     names = {t.name for t in reg.list()}
-    assert not any(("undo" in n or "delete" in n) for n in names)
+    assert not any("undo" in n for n in names) and {n for n in names if "delete" in n} <= {"delete_record"}
     for role in ("sales", "admin", "accountant", "warehouse"):
         a = assemble("undo that", User("A", role), today=date(2026, 12, 16), reg=reg, include_planned=True)
-        assert not any(("undo" in n or "delete" in n) for n in a.tool_names)
+        assert not any("undo" in n for n in a.tool_names) and {n for n in a.tool_names if "delete" in n} <= {"delete_record"}
         assert "UndoHandler" not in a.render().decode()
     assert not any(("undo" in x["function"]["name"]) for x in model_tools(reg, include_planned=True))
 
@@ -123,7 +123,7 @@ def test_every_undoable_delete_exists_in_the_spec_and_is_blocked_for_the_model()
     for rtype, (path, _) in UNDOABLE.items():
         tmpl = path.replace("{id}", "{id}")
         assert f"DELETE {tmpl}" in ops, (rtype, tmpl)
-        assert blocked_reason("DELETE", tmpl)
+        assert tmpl in DELETABLE or blocked_reason("DELETE", tmpl)
 
 
 def test_live_undo_removes_a_draft_order_we_created(test_client):

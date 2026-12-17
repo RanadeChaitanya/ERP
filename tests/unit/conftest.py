@@ -41,6 +41,7 @@ def settings(tmp_path):
         key_encryption_secret=Fernet.generate_key().decode(),
         session_secret="s" * 48,
         key_store_path=tmp_path / "keys.db",
+        audit_database_url=f"sqlite:///{tmp_path / 'audit.db'}",
         login_max_failures=3,
         login_rate_per_minute=50,
         dolibarr_base_url="http://dolibarr.test/api/index.php",
