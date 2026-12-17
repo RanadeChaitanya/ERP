@@ -1,10 +1,11 @@
-from ._base import CUSTOMER, ep, obj, reads, s, tool
+from ._base import CUSTOMER, ep, n, obj, reads, s, tool
 
 find_customer = tool(
     "find_customer",
-    "Use to look up a customer by name or part of a name and get its town, contact and status. "
+    "Use to look up a customer by name or part of a name, or with no name to list the newest customers. "
     "Do not use to create a customer or to read their orders or invoices.",
-    obj({"customer_name": s("Name or part of the name of the customer, as spoken", "Acme Traders")}, ["customer_name"]),
+    obj({"customer_name": s("Name or part of the name, as spoken. Leave out to list the newest", "Acme Traders"),
+         "limit": n("How many to list", 10, "integer", minimum=1, maximum=50)}),
     **reads(required_rights=["societe.lire"],
             dolibarr_endpoint=ep("GET", "/thirdparties"),
             validators=[],

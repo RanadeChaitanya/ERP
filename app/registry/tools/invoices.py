@@ -27,6 +27,20 @@ create_invoice_from_order = tool(
                 notes="Creates a draft invoice. Which order statuses Dolibarr accepts is not yet verified (open question in the plan, section 16.2)."),
 )
 
+validate_invoice = tool(
+    "validate_invoice",
+    "Use to validate a draft invoice so that it can be paid. "
+    "Do not use to create an invoice or to record a payment.",
+    obj({"invoice_reference": s("Reference of the draft invoice", "(PROV45)")}, ["invoice_reference"]),
+    **sensitive(enabled=True, status="callable",
+              required_rights=["facture.creer"], extra_required_rights=["facture.invoice_advance.validate"],
+                dolibarr_endpoint=ep("POST", "/invoices/{id}/validate"),
+                supporting_endpoints=[ep("GET", "/invoices"), ep("GET", "/invoices/{id}"), ep("GET", "/thirdparties/{id}")],
+                validators=["record_exists"],
+                preview_template="Validate invoice {invoice_reference} for {customer_name}: total {total}.",
+                notes="Fixes the invoice and gives it its final number. No undo."),
+)
+
 record_payment = tool(
     "record_payment",
     "Use to record money received against one existing customer invoice. "
@@ -45,4 +59,4 @@ record_payment = tool(
                 preview_template="Record a payment of {amount} by {payment_method} on {payment_date} against invoice {invoice_reference} ({customer_name}) into {bank_account}.",
                 notes="Required body fields in the spec: datepaye, paymentid, closepaidinvoices, accountid. paymentid is a Dolibarr payment-type id. The dictionary endpoint lives in the blocked setup area, so the method-name to id map comes from deployment config set at install time (ids differ per installation), not from a runtime lookup."),
 )
-TOOLS = [list_unpaid_invoices, create_invoice_from_order, record_payment]
+TOOLS = [validate_invoice, list_unpaid_invoices, create_invoice_from_order, record_payment]

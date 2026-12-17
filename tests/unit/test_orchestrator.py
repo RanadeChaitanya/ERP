@@ -70,7 +70,7 @@ def test_an_invalid_call_gets_exactly_one_repair(settings):
     o, model = make(settings, call("find_customer", name="x"), call("find_customer", customer_name="Sharma"))
     assert o.handle("find Sharma", session(), Erp()).kind == "done"
     assert "rejected" in model.requests[1]["messages"][-1]["content"]
-    o, model = make(settings, call("find_customer"), call("delete_everything"))
+    o, model = make(settings, call("get_order"), call("delete_everything"))
     assert o.handle("find Sharma", session(), Erp()).kind == "error" and len(model.requests) == 2
 
 

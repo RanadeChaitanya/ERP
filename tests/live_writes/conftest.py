@@ -11,7 +11,6 @@ def data(test_client):
     cust = c.get("/thirdparties/15")
     product = c.get("/products", sqlfilters="(t.ref:=:'MIS-ABR-002')")[0]
     supplier = c.get("/thirdparties/3")
-    project = c.get("/projects", limit=1)[0]
     bank = c.get("/bankaccounts", limit=1)[0]
     return {
         "customer": cust["name"],
@@ -19,6 +18,5 @@ def data(test_client):
         "product": product["ref"],
         "product_id": str(product["id"]),
         "supplier": supplier["name"],
-        "project": project["ref"],
         "bank": bank["label"],
     }

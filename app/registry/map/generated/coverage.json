@@ -2,8 +2,8 @@
  "operations": 552,
  "by_status": {
   "blocked": 155,
-  "planned": 360,
-  "callable": 37
+  "planned": 359,
+  "callable": 38
  },
  "by_area": {
   "agenda": {
@@ -12,8 +12,8 @@
    "callable": 2
   },
   "invoices_payments": {
-   "callable": 6,
-   "planned": 45,
+   "callable": 7,
+   "planned": 44,
    "blocked": 6
   },
   "manufacturing": {

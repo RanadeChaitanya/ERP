@@ -2664,8 +2664,8 @@
   "after": [
    "invoices.add_payments"
   ],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "validate_invoice",
   "reason": null
  },
  {

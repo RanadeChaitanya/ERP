@@ -264,3 +264,8 @@ def test_every_enabled_tool_has_a_card():
     from app.orchestrator import guide
 
     assert {t.name for t in REG.list() if t.code.enabled and t.code.status == "callable"} <= set(guide.CARDS)
+
+
+def test_a_tool_of_a_switched_off_module_is_blocked(settings):  # noqa: F811
+    d = gate.evaluate(REG, "list_projects", {}, roles=["admin"], rights=set(), settings=settings)
+    assert d.verdict == "blocked"

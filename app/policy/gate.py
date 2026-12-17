@@ -69,7 +69,7 @@ def evaluate(
     prepare: Callable[[], Prepared] | None = None,
     write_calls: int = 1,
 ) -> Decision:
-    if tool not in reg or not reg.get(tool).code.enabled or reg.get(tool).code.status != "callable":
+    if tool in settings.disabled_tools or tool not in reg or not reg.get(tool).code.enabled or reg.get(tool).code.status != "callable":
         return _no("not_registered", "I can't do that by voice. Please use the normal Dolibarr screen.")
     if not any(allowed(role, tool) for role in roles):
         return _no("role", "Your role does not allow that.")

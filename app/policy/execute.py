@@ -54,7 +54,7 @@ def _happened(client: DolibarrClient, p: Prepared, before: set[str]) -> str | No
         same = [k for k in ("socid", "label", "ref", "lastname") if k in body]
         new = [r for r in _newest(client, p.tool) if str(r["id"]) not in before and all(str(r.get(k)) == str(body[k]) for k in same)]
         return str(new[0]["id"]) if len(new) == 1 else None
-    if p.tool == "validate_order":
+    if p.tool in ("validate_order", "validate_invoice"):
         rec = client.get(p.path.removesuffix("/validate"))
         return "" if int(rec.get("status", rec.get("statut"))) != 0 else None
     if p.tool == "add_note_to_record":
@@ -78,7 +78,8 @@ def _done(client: DolibarrClient, p: Prepared, record_id: str) -> Outcome:
         ref = client.get(p.path.removesuffix("/validate"))["ref"]
     except (DolibarrError, KeyError, TypeError):
         ref = ""  # the order is confirmed either way
-    return Outcome(True, f"Done. The order is confirmed{f' as {ref}' if ref else ''}.", "validation", p.path)
+    what = "invoice is validated" if p.tool == "validate_invoice" else "order is confirmed"
+    return Outcome(True, f"Done. The {what}{f' as {ref}' if ref else ''}.", "validation", p.path)
 
 
 def execute(client: DolibarrClient, p: Prepared) -> Outcome:

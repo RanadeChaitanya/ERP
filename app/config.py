@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     r1_max_records_per_command: int = Field(5, gt=0)
     r2_max_records_per_command: int = Field(1, gt=0)
     r2_value_caps: dict[str, float] = {"sales": 500000, "accountant": 2000000, "admin": 5000000}
+    # tools for Dolibarr modules this deployment does not use: never offered to the model, refused by the gate
+    disabled_tools: list[str] = ["list_projects", "list_tasks", "create_task", "list_supplier_orders", "create_draft_supplier_order"]
     r2_session_value_cap: float = Field(10_000_000, gt=0)
     challenge_max_attempts: int = Field(3, ge=1)
     duplicate_window_minutes: int = Field(60, ge=1)

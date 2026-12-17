@@ -2,6 +2,10 @@ from datetime import datetime
 
 from .common import create, delete_order, draft_order, extras, undo
 
+import pytest
+
+pytestmark = pytest.mark.skip(reason="module switched off in the sales-flow MVP")
+
 
 def test_create_draft_supplier_order(test_client, data):
     c = test_client

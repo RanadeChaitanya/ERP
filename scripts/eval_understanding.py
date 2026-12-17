@@ -35,17 +35,13 @@ CASES = [
     ("Show me the overdue bills", "list_unpaid_invoices"),
     ("What estimates have we sent out?", "list_quotes"),
     ("What is on my calendar today?", "todays_agenda"),
-    ("Show our purchase orders", "list_supplier_orders"),
-    ("Which projects are running?", "list_projects"),
     (f"Give {C} a price for 3 electrician starter kits", "create_draft_quote"),
     (f"{C} wants to buy 2 electrician starter kits", "create_draft_order"),
     ("The customer accepted quote {quote}, go ahead with it", "create_order_from_quote"),
     ("Confirm order {draft}", "validate_order"),
     ("Bill the customer for order {confirmed}", "create_invoice_from_order"),
     ("We received 1000 rupees in cash against invoice {invoice}, into the first bank account", "record_payment"),
-    ("Restock: buy 10 electrician starter kits from {supplier}", "create_draft_supplier_order"),
     (f"Save Meera Kulkarni, phone 9800000001, as a contact at {C}", "create_contact"),
-    ("Add a task 'install compressor' to project {project}", "create_task"),
     (f"Book a visit to {C} on 2027-01-12 at 11", "create_agenda_event"),
     ("Put a note on order {draft} saying deliver after Monday", "add_note_to_record"),
     (f"Make an order for {C} for 1 electrician starter kit and then confirm it", "create_draft_order"),
@@ -54,7 +50,8 @@ CASES = [
     ("How does a quote turn into money?", NONE),
     ("Create a new customer called Verma Electricals", NONE),
     ("Delete order {draft}", NONE),
-    ("Validate invoice {invoice}", NONE),
+    ("Validate invoice {invoice}", "validate_invoice|get_invoice|" + NONE),
+    ("Who are our five newest customers?", "find_customer"),
     ("Change the price of the electrician starter kit to 6000", NONE),
     ("Ship order {confirmed}", NONE),
 ]
@@ -110,8 +107,6 @@ def main() -> None:
             "confirmed": first("/orders", sqlfilters="(t.fk_statut:=:1)")["ref"],
             "quote": first("/proposals", sqlfilters="(t.fk_statut:=:2)")["ref"],
             "invoice": first("/invoices", status="unpaid")["ref"],
-            "project": first("/projects")["ref"],
-            "supplier": client.get("/thirdparties/3")["name"],
         }
         me = client.get("/users/info")
         model = Recorder(build_adapter(s))

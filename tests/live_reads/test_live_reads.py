@@ -1,6 +1,8 @@
 """Each new read tool's call shape, executed against the throwaway instance. None (404) means 'no rows', not an error."""
 
 
+import pytest
+
 def rows(c, path, **kw):
     return c.get(path, limit=kw.pop("limit", 3), **kw) or []
 
@@ -29,11 +31,13 @@ def test_list_stock_movements(test_client):
     assert mine and all(x["product_id"] == pid for x in mine)
 
 
+@pytest.mark.skip(reason="module switched off in the sales-flow MVP")
 def test_list_supplier_orders(test_client):
     r = rows(test_client, "/supplierorders")
     assert r and rows(test_client, "/supplierorders", thirdparty_ids=r[0]["socid"])
 
 
+@pytest.mark.skip(reason="module switched off in the sales-flow MVP")
 def test_list_projects_and_tasks(test_client):
     t = rows(test_client, "/tasks")
     assert t

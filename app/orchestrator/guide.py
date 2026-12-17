@@ -31,10 +31,10 @@ How work flows
 - A payment needs a validated, unpaid invoice.
 
 Your limits
-- You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: validating a quote, invoice or supplier order; \
+- You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: validating a quote; purchasing; projects and tasks; \
 shipments and receptions; creating or editing companies and products; editing lines; deleting.
 - If a later step of a request is one of those, do the earlier steps and then say which step the person must do on screen.
-- An invoice made from an order is a draft: it must be validated on screen before a payment can be recorded.
+- An invoice made from an order is a draft: validate it (validate_invoice) before a payment can be recorded.
 - When the person asks for a change, call the change tool straight away with the names and references they said. It finds the records and checks \
 them itself, so do not look them up first.
 - For several steps, call only the next one. After the person confirms it you will be told the result and asked for the following step. \
@@ -43,7 +43,7 @@ Use the new reference from that result.
 
 # tool -> what it needs, what it gives or changes, what usually comes next
 CARDS = {
-    "find_customer": "needs part of a name. Gives matching companies with town. Next: any tool that needs a customer.",
+    "find_customer": "with part of a name gives matching companies with town; with no name lists the newest ones. Next: any tool that needs a customer.",
     "get_customer_summary": "needs a customer. Gives one company's details and what they owe.",
     "get_product_info": "needs a product name or reference. Gives price and tax.",
     "check_stock": "needs a product. Gives units on hand per warehouse. Next: order it, or buy more from a supplier.",
@@ -62,7 +62,8 @@ CARDS = {
     "create_draft_quote": "needs a customer and products with quantities. Makes a draft quote. Next: validate it on screen.",
     "create_order_from_quote": "needs a quote reference. Makes a draft order with the same lines. Next: validate_order.",
     "validate_order": "needs the reference of a draft order. Confirms it and gives it a final reference. Next: create_invoice_from_order.",
-    "create_invoice_from_order": "needs a confirmed order. Makes a draft invoice. Next: validate it on screen, then record_payment.",
+    "create_invoice_from_order": "needs a confirmed order. Makes a draft invoice. Next: validate_invoice.",
+    "validate_invoice": "needs the reference of a draft invoice. Validates it and gives it a final reference. Next: record_payment.",
     "record_payment": "needs an unpaid invoice, amount, method and bank account. Records money received.",
     "create_draft_supplier_order": "needs a supplier and products with quantities. Makes a draft purchase order.",
     "create_contact": "needs a company and the person's surname. Adds a contact.",

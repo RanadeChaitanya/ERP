@@ -73,6 +73,10 @@ def _for_party(c: DolibarrClient, a: dict, arg: str = "customer_name", role: str
 
 
 def find_customer(c, a):
+    if not a.get("customer_name"):
+        rows = _rows(c, "/thirdparties", mode=1, sortfield="t.datec", sortorder="DESC", limit=min(int(a.get("limit") or 10), 50))
+        lines = [r["name"] + (f", {r['town']}" if r.get("town") else "") for r in rows]
+        return _listing(f"Newest {len(rows)} customers", lines, "There are no customers yet.")
     term = a["customer_name"].replace("'", "").strip()
     rows = _rows(c, "/thirdparties", mode=1, sqlfilters=f"((t.nom:like:'%{term}%') or (t.name_alias:like:'%{term}%'))")
     lines = [f"{r['name']}, {r.get('town') or 'no town'}{'' if str(r.get('status')) == '1' else ', closed'}" for r in rows]

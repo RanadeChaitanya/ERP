@@ -6,7 +6,7 @@ Use the index to plan multi-step requests. Only call tools from the tool list. A
 Sections (ask for one when the request needs it):
 - system_and_other: 102 ops (0 callable, 18 planned, 84 blocked)
 - agenda: 5 ops (2 callable, 2 planned, 1 blocked); tools: create_agenda_event, todays_agenda
-- invoices_payments: 57 ops (6 callable, 45 planned, 6 blocked); tools: add_note_to_record, create_invoice_from_order, get_invoice, list_unpaid_invoices, record_payment
+- invoices_payments: 57 ops (7 callable, 44 planned, 6 blocked); tools: add_note_to_record, create_invoice_from_order, get_invoice, list_unpaid_invoices, record_payment, validate_invoice
 - manufacturing: 30 ops (0 callable, 26 planned, 4 blocked)
 - products_stock: 71 ops (6 callable, 52 planned, 13 blocked); tools: check_stock, create_draft_order, get_product_info, list_stock_movements
 - third_parties: 53 ops (5 callable, 38 planned, 10 blocked); tools: create_contact, find_customer, get_customer_summary, list_contacts
@@ -37,10 +37,11 @@ invoices.get | callable:get_invoice | needs invoice record | returns one invoice
 invoices.update | callable:add_note_to_record | needs invoice record, details to save | returns updated invoice | first invoices.list
 invoices.list | callable:list_unpaid_invoices | needs nothing | returns list of invoices | first thirdparties.list | then invoices.get, invoices.add_payments, agendaevents.create
 invoices.createfromorder | callable:create_invoice_from_order | needs orderid | returns updated invoice | first invoices.list, orders.validate | then invoices.validate
+invoices.validate | callable:validate_invoice | needs invoice record, details to save | returns updated invoice | first invoices.list, invoices.createfromorder, invoices.create | then invoices.add_payments
 invoices.paymentsdistributed | callable:record_payment | needs details to save | returns updated invoice
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
   bankaccounts: create, get, update, transfer, get_lines, add_lines, add_lines_links_by_line_id, get_lines_links_by_line_id, get_lines_get2, update_lines_by_line_id, balance
-  invoices: get_by_ref, get_by_ref_ext, create, createfromcontract, get_lines, add_lines, update_lines_by_lineid, contact_by_type, get_contacts, add_contacts, settodraft, validate, settopaid, settounpaid, discount, markAsCreditAvailable, usediscount_by_discountid, usecreditnote_by_discountid, get_payments, add_payments, update_payments, get_templates, get_templates_get2
+  invoices: get_by_ref, get_by_ref_ext, create, createfromcontract, get_lines, add_lines, update_lines_by_lineid, contact_by_type, get_contacts, add_contacts, settodraft, settopaid, settounpaid, discount, markAsCreditAvailable, usediscount_by_discountid, usecreditnote_by_discountid, get_payments, add_payments, update_payments, get_templates, get_templates_get2
   paiements: get, update, list
   salaries: list, create, get, update, get_payments, get_payments_get2, add_payments, update_payments
 blocked (never by voice): bankaccounts.delete, bankaccounts.delete_lines_by_line_id, invoices.delete, invoices.delete_lines_by_lineid, invoices.delete_contact_by_type, paiements.delete

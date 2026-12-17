@@ -193,6 +193,14 @@ def create_invoice_from_order(c, a):
                     "POST", f"/invoices/createfromorder/{o['id']}", value=float(o["total_ttc"]))
 
 
+def validate_invoice(c, a):
+    inv = _by_ref(c, "/invoices", a["invoice_reference"])
+    if _status(inv) != 0:
+        raise Refused(f"{inv['ref']} is not a draft.")
+    return Prepared("validate_invoice", f"VALIDATE invoice {inv['ref']} for {_customer_name(c, inv)}: total {_money(inv['total_ttc'])}. This fixes the invoice and cannot be undone.",
+                    "POST", f"/invoices/{inv['id']}/validate", {"idwarehouse": 0, "notrigger": 0}, value=float(inv["total_ttc"]))
+
+
 def record_payment(c, a):
     inv = _by_ref(c, "/invoices", a["invoice_reference"])
     if _status(inv) != 1 or str(inv.get("paye")) == "1":
@@ -232,7 +240,7 @@ def create_order_from_quote(c, a):
 
 
 HANDLERS = {f.__name__: f for f in (create_draft_order, create_draft_quote, create_agenda_event, add_note_to_record, create_contact, create_task,
-                                    create_draft_supplier_order, create_order_from_quote, validate_order, create_invoice_from_order, record_payment)}
+                                    create_draft_supplier_order, create_order_from_quote, validate_order, create_invoice_from_order, validate_invoice, record_payment)}
 
 
 def prepare(client: DolibarrClient, tool: str, args: dict) -> Prepared:

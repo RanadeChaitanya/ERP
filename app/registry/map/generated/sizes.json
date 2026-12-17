@@ -1,11 +1,11 @@
 {
  "full_index": {
-  "chars": 17610,
-  "tokens_est": 4892
+  "chars": 17824,
+  "tokens_est": 4951
  },
  "overview": {
-  "chars": 1934,
-  "tokens_est": 537
+  "chars": 1952,
+  "tokens_est": 542
  },
  "sections": {
   "system_and_other": {
@@ -17,8 +17,8 @@
    "tokens_est": 111
   },
   "invoices_payments": {
-   "chars": 1742,
-   "tokens_est": 484
+   "chars": 1938,
+   "tokens_est": 538
   },
   "manufacturing": {
    "chars": 606,

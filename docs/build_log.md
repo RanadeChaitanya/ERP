@@ -145,3 +145,10 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 ### NOT verified
 - No real microphone: the cause fixed here (release stopped listening at once) was found by reading the code.
 - How-to answers were not checked for correctness.
+
+## Trimmed to the sales-flow MVP
+
+- Built: modules not in the sales flow switched off on the demo (`scripts/demo_trim_modules.php`); 7,643 of 15,646 files (123 MB of 288 MB: unneeded modules, languages other than en_US/en_IN, tests, dev, doc) deleted from `dolibarr-src`, at the user's request. Undo: `git -C dolibarr-src checkout -- .`. `validate_invoice` tool; `find_customer` without a name lists the newest; project and supplier-order tools hidden (`DISABLED_TOOLS`).
+- Decision: the registry index still describes full Dolibarr (552 operations). Regenerating it now needs the deleted files put back, or gives a smaller list.
+- Verified: 428 tests passed, 4 skipped (switched-off modules); main demo pages load; DeepSeek cases 25/27 (project and supplier cases removed, two added).
+- Not verified: the real instance at http://localhost/ runs from the same files; its modules are still on, so pages of deleted modules there will fail. Its database was not changed. Not every screen of the kept modules was opened.

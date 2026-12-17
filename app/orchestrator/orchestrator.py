@@ -172,7 +172,7 @@ class Orchestrator:
         candidates = [Candidate("choice", c) for c in memory.choices]  # names the last question offered
 
         def build(sections=None):
-            return context.build(self.registry, text, session.display_name, session.roles, memory.turns, candidates, sections)
+            return context.build(self.registry, text, session.display_name, session.roles, memory.turns, candidates, sections, self.s.disabled_tools)
 
         ctx = build()
         messages = list(ctx.messages)

@@ -8,7 +8,7 @@ TOOL_GROUP: dict[str, str] = {
     "get_product_info": "catalog", "check_stock": "catalog",
     "list_open_orders": "orders", "get_order": "orders", "create_draft_order": "orders", "validate_order": "orders",
     "create_draft_quote": "quotes",
-    "list_unpaid_invoices": "invoicing", "create_invoice_from_order": "invoicing", "record_payment": "invoicing",
+    "list_unpaid_invoices": "invoicing", "create_invoice_from_order": "invoicing", "record_payment": "invoicing", "validate_invoice": "invoicing",
     "todays_agenda": "agenda", "create_agenda_event": "agenda",
     "add_note_to_record": "notes",
     "create_order_from_quote": "orders", "list_contacts": "customers", "create_contact": "customers", "get_invoice": "invoicing", "list_quotes": "quotes",

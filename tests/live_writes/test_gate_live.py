@@ -71,9 +71,7 @@ def test_draft_order_matches_the_preview_and_undo_removes_it(live, data):
     "tool,args,path",
     [
         ("create_draft_quote", lambda d: {"customer_name": d["customer"], "lines": LINES}, "/proposals"),
-        ("create_draft_supplier_order", lambda d: {"supplier_name": d["supplier"], "lines": LINES}, "/supplierorders"),
         ("create_contact", lambda d: {"customer_name": d["customer"], "last_name": "Gatecheck", "phone": "9800000002"}, "/contacts"),
-        ("create_task", lambda d: {"project_reference": d["project"], "title": "Gate check task"}, "/tasks"),
         ("create_agenda_event", lambda d: {"title": "Gate check visit", "start": "2027-03-03 11:00"}, "/agendaevents"),
     ],
 )

@@ -6,7 +6,7 @@ Use the index to plan multi-step requests. Only call tools from the tool list. A
 Sections (ask for one when the request needs it):
 - system_and_other: 102 ops (0 callable, 18 planned, 84 blocked)
 - agenda: 5 ops (2 callable, 2 planned, 1 blocked); tools: create_agenda_event, todays_agenda
-- invoices_payments: 57 ops (6 callable, 45 planned, 6 blocked); tools: add_note_to_record, create_invoice_from_order, get_invoice, list_unpaid_invoices, record_payment
+- invoices_payments: 57 ops (7 callable, 44 planned, 6 blocked); tools: add_note_to_record, create_invoice_from_order, get_invoice, list_unpaid_invoices, record_payment, validate_invoice
 - manufacturing: 30 ops (0 callable, 26 planned, 4 blocked)
 - products_stock: 71 ops (6 callable, 52 planned, 13 blocked); tools: check_stock, create_draft_order, get_product_info, list_stock_movements
 - third_parties: 53 ops (5 callable, 38 planned, 10 blocked); tools: create_contact, find_customer, get_customer_summary, list_contacts

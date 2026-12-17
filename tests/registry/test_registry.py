@@ -60,7 +60,7 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
             "create_order_from_quote",
         ]
     )
-    assert by["R2"] == sorted(["validate_order", "create_invoice_from_order", "record_payment"])
+    assert by["R2"] == sorted(["validate_order", "create_invoice_from_order", "record_payment", "validate_invoice"])
 
 
 def test_every_tool_has_every_required_field():
