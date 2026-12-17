@@ -1,10 +1,11 @@
 <?php
-// Leaves only the sales-flow MVP modules on in the THROWAWAY demo database. Run by scripts/seed_demo_data.py.
+// Leaves only the sales-flow MVP modules on. Default target is the THROWAWAY demo database (run by scripts/seed_demo_data.py).
 if (PHP_SAPI !== 'cli') { exit(1); }
 define('NOSESSION', 1);
 chdir('D:/ERP/dolibarr-src/htdocs');
 require 'master.inc.php';
-if ($conf->db->name !== 'dolibarr_test' || getDolGlobalString('VOICE_DEMO_DB') !== '1') { fwrite(STDERR, "refusing: not the marked demo database\n"); exit(1); }
+$target = $argv[1] ?? 'dolibarr_test';  // pass `dolibarr` to trim the main instance (back it up first)
+if ($conf->db->name !== $target || ($target === 'dolibarr_test' && getDolGlobalString('VOICE_DEMO_DB') !== '1')) { fwrite(STDERR, "refusing: connected to '".$conf->db->name."'\n"); exit(1); }
 require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/user/class/user.class.php';
 $user = new User($db);

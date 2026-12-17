@@ -152,3 +152,4 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Decision: the registry index still describes full Dolibarr (552 operations). Regenerating it now needs the deleted files put back, or gives a smaller list.
 - Verified: 428 tests passed, 4 skipped (switched-off modules); main demo pages load; DeepSeek cases 25/27 (project and supplier cases removed, two added).
 - Not verified: the real instance at http://localhost/ runs from the same files; its modules are still on, so pages of deleted modules there will fail. Its database was not changed. Not every screen of the kept modules was opened.
+- Later, on the user's request: the same 38 modules switched off on the main instance (`demo_trim_modules.php dolibarr`), after a backup in `D:\ERP\backups\dolibarr_before-module-trim-20261218-0103.sql`. Menu pages and their side-menu links opened on both instances with no errors.
