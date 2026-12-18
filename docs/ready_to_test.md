@@ -15,6 +15,15 @@
 - Hearing is done by Whisper and speaking by Piper, both on this computer (`models/`, not in git; see `docs/todo.md`).
 - Every change shows a preview. **Only the Confirm button does it**; saying "yes" does not. Saying "no" cancels. After a change, Dolibarr moves to that record (switch off with "Show changes in Dolibarr").
 
+## When the key is in
+
+The model key is the only thing missing. Everything else is built and was tested with a stand-in model.
+
+1. Put a DeepSeek key in `D:\ERP\voice-layer\.env` as `LLM_API_KEY=...` (provider `deepseek`, model `deepseek-flash` are already set; for OpenRouter use `LLM_PROVIDER=openrouter` and `LLM_MODEL=~deepseek/deepseek-flash-latest`).
+2. `.venv\Scripts\python scripts\check_model.py` says whether the key, the balance and tool calls work.
+3. `powershell -File scripts\after_key.ps1` restarts the panel on the key, runs prompt drafts A to E, the typed demo and the voice demo, and writes the results to `var\after_key.txt` (about 40 minutes).
+4. Then set the best draft in `app/orchestrator/guide.py` (draft B is the default) and update `docs/prompt_drafts.md`.
+
 ## Demo script (sign in as demo_admin)
 
 `scripts\demo_voice.py` says these lines through the whole path (Chrome, drawer, Whisper, assistant, click on Confirm, Dolibarr showing the record) and `scripts\demo_run.py` runs them by text.
