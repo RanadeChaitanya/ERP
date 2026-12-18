@@ -83,7 +83,30 @@ def by_laya(request: str, url: str, threshold: float, timeout: float = 5.0, max_
     return Selection(chosen, scores, "laya")
 
 
+_TINY: dict = {}
+
+
+def by_tiny(request: str, threshold: float) -> Selection:
+    """The small trained classifier: static embeddings + one logistic regression per chunk (about 4 ms on CPU). Train it with scripts/train_chunk_classifier.py."""
+    import numpy as np
+
+    if not _TINY:
+        from model2vec import StaticModel
+
+        w = np.load(DIR.parent / "model" / "chunks.npz")
+        _TINY.update(m=StaticModel.from_pretrained("minishlab/potion-base-8M"), W=w["W"], B=w["B"], ids=list(w["ids"]))
+    p = 1 / (1 + np.exp(-(_TINY["m"].encode([request])[0] @ _TINY["W"].T + _TINY["B"])))
+    scores = dict(zip(_TINY["ids"], map(float, p)))
+    ids = {i for i, v in scores.items() if v >= threshold}
+    return Selection(with_links(ids), scores, "tiny") if ids else Selection(list(ORDER), scores, "tiny", "nothing was sure: every chunk")
+
+
 def select(request: str, history: list[str] | None, backend: str, url: str, threshold: float) -> Selection:
+    if backend == "tiny":
+        try:
+            return by_tiny(request, 0.15)
+        except (OSError, KeyError, ImportError) as e:
+            log.warning("tiny classifier unavailable, using keywords: %s", type(e).__name__)
     if backend == "laya":
         try:
             return by_laya(request, url, threshold)

@@ -26,3 +26,15 @@ def test_orchestration_orders_validate_after_note():
 def test_selection_sections_follow_ids_in_fixed_order():
     s = select.by_keywords("Take me to the unpaid invoices")
     assert s.ids == [i for i in select.ORDER if i in s.ids]
+
+
+def test_tiny_classifier_finds_most_needed_chunks():
+    import pytest
+
+    pytest.importorskip("model2vec")
+    if not (select.DIR.parent / "model" / "chunks.npz").exists():
+        pytest.skip("not trained")
+    need = found = 0
+    for text, want in LABELED:
+        need += len(want); found += len(want & set(select.by_tiny(text, 0.15).ids))
+    assert found / need >= 0.9  # measured 94%
