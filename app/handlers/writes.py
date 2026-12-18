@@ -2,6 +2,7 @@
 Not the policy gate: app/policy/gate.py decides whether commit() may be called."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -11,6 +12,7 @@ from ..registry.registry import load_registry
 from ..resolver.resolver import resolve
 from ..resolver.users import current_user_id
 
+THAT = re.compile(r"(that|this|the last|last|the same|it)( one)?( (quote|proposal|estimate|order|invoice|bill))?")
 NOTE_TYPES = {"order": "/orders", "quote": "/proposals", "invoice": "/invoices"}
 
 
@@ -40,6 +42,7 @@ class Prepared:
     verify: tuple[str, str] | None = None  # (record path, line id) when the values live on a line
     undo: dict | None = None  # what "undo that" needs for a change that is not a new record
     done: str = ""  # the message after success
+    open: str = ""  # a Dolibarr page to show after success (relative to its address)
 
 
 def _ts(day: str | None, hhmm: str = "12:00") -> int:
@@ -56,6 +59,11 @@ def _one(c, kind, text, role="customer") -> dict:
 def _by_ref(c: DolibarrClient, resource: str, ref: str) -> dict:
     """Exactly one record with this reference. Draft refs look like (PROV12) and Dolibarr rejects parentheses both in
     sqlfilters values and in the URL, so search for the text inside them and require an exact match here."""
+    if THAT.fullmatch(ref.strip().lower()):  # "that quote": the last record of this kind the person changed or made in this session
+        last = getattr(c, "recent", {}).get(resource)
+        if not last:
+            raise NeedsAnswer("I don't have one in mind yet. Which one do you mean? Read me its number.")
+        return c.get(f"{resource}/{last}")
     want = ref.strip().strip("()").upper()
     safe = "".join(ch for ch in want if ch.isalnum() or ch in "-_/")
     rows = c.get(resource, sqlfilters=f"(t.ref:like:'%{safe}%')", limit=50) or [] if safe else []
@@ -237,8 +245,11 @@ def record_payment(c, a):
 
 def create_order_from_quote(c, a):
     q = _by_ref(c, "/proposals", a["quote_reference"])
-    if _status(q) == 3:
+    status = _status(q)
+    if status == 3:
         raise Refused(f"{q['ref']} was declined by the customer.")
+    if status not in (2, 4):  # accepted (signed) or already billed; the guide says an order follows acceptance, so this is enforced here too
+        raise Refused(f"{q['ref']} is not accepted yet. Validate it and mark it accepted first.")
     return Prepared("create_order_from_quote", f"Create a DRAFT order from quote {q['ref']} for {_customer_name(c, q)}: total {_money(q['total_ttc'])}.",
                     "POST", f"/orders/createfromproposal/{q['id']}", value=float(q["total_ttc"]))
 

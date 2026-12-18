@@ -88,7 +88,7 @@ def main() -> int:
         page.click("#login button[type=submit]")
         page.wait_for_selector("#panel:not([hidden])")
         page.check("#mute")
-        for template, want in lines:
+        for template, want, _tool in lines:
             try:
                 # a reference is read out character by character, as a person would
                 text = template.format(**{k: v if k == "bank" else " ".join(v.strip("()")).replace("-", "dash") for k, v in known.items()})

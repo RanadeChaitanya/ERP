@@ -146,13 +146,11 @@ async function send(text) {
 /** yes | no | unclear, from voice or keyboard. Only a clear yes can confirm, and never a sensitive action. */
 async function answer(reply, how) {
   if (!pending) return;
-  if (reply === "yes" && pending.sensitive) {
-    const message = "For this one, type the code and press Confirm.";
+  if (reply === "yes") { // a spoken or typed yes never confirms: only the button does
+    const message = "To go ahead, press Confirm. Saying yes does not confirm.";
     notice(message);
-    $("challenge").focus();
     return speak(message);
   }
-  if (reply === "yes") return decide("/confirm");
   if (reply === "unclear" && how === "typed") return notice("Please answer yes or no, or use the buttons. Nothing has been done.");
   return decide("/cancel");
 }

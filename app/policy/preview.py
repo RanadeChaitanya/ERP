@@ -10,11 +10,11 @@ from ..handlers.writes import Prepared
 
 
 def screen(p: Prepared, extra: list[str], strong: bool) -> str:
-    how = "Type the code and press Confirm." if strong else "Say yes to do it, or no."
+    how = "Type the code and press Confirm." if strong else "Press Confirm to do it, or Cancel."
     return "\n".join([p.preview, *[f"Warning: {w}" for w in [*p.warnings, *extra]], how])
 
 
 def spoken(p: Prepared, extra: list[str], strong: bool) -> str:
     short = p.preview.split("\n")[0]
     warned = " There is a warning on screen." if p.warnings or extra else ""
-    return f"{short}{warned} " + ("Please confirm on screen with the code." if strong else "Say yes or no.")
+    return f"{short}{warned} " + ("Please confirm on screen with the code." if strong else "Press Confirm on screen, or say no.")

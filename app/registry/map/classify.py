@@ -20,8 +20,11 @@ BLOCKED_PATH_PATTERN = re.compile(r"bulk|mass|closure|fiscalyear|accountancy|loc
 BLOCKED_METHOD_RESOURCE = {("POST", "documents"): "file upload", ("PUT", "documents"): "file change"}
 
 
+# Making the PDF of an existing record writes one file beside it and uploads nothing: the one allowed call on documents.
+BUILD_PDF = "/documents/builddoc"
+
 # The only deletes voice may do, always with the on-screen code: drafts, contacts, calendar entries and draft lines.
-DELETABLE = {"/orders/{id}", "/proposals/{id}", "/invoices/{id}", "/contacts/{id}", "/agendaevents/{id}", "/orders/{id}/lines/{lineid}", "/proposals/{id}/lines/{lineid}"}
+DELETABLE = {"/orders/{id}", "/proposals/{id}", "/invoices/{id}", "/contacts/{id}", "/agendaevents/{id}", "/orders/{id}/lines/{lineid}", "/proposals/{id}/lines/{lineid}", "/invoices/{id}/lines/{lineid}"}
 
 
 def resource_of(path: str) -> str:
@@ -36,7 +39,7 @@ def blocked_reason(method: str, path: str) -> str | None:
         return "delete operations are never available by voice"
     if res in BLOCKED_RESOURCES:
         return f"{BLOCKED_RESOURCES[res]} is never available by voice"
-    if (method, res) in BLOCKED_METHOD_RESOURCE:
+    if (method, res) in BLOCKED_METHOD_RESOURCE and path != BUILD_PDF:
         return f"{BLOCKED_METHOD_RESOURCE[(method, res)]} is never available by voice"
     if BLOCKED_PATH_PATTERN.search(path):
         return "bulk, accounting-closure or period operations are never available by voice"

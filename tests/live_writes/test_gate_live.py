@@ -30,6 +30,7 @@ def live(tmp_path, test_client):
         audit_database_url=f"sqlite:///{tmp_path / 'audit.db'}",
         dolibarr_advanced_perms=False,
         writes_per_minute=100,
+        confirm_code_required=True,  # the typed-code mechanism is still tested; off by default
     )
     me = test_client.get("/users/info")
     session = Session("live", str(me["id"]), me["login"], "Tester", ("admin",), frozenset(), "c", datetime.now(UTC) + timedelta(hours=1))
@@ -91,8 +92,12 @@ def test_order_from_quote_and_note_can_be_undone(live, data):
     run(live, "add_note_to_record", {"record_type": "quote", "record_reference": ref, "note_text": "call back Monday"})
     assert c.get(f"/proposals/{qid}")["note_private"] == "call back Monday"
     assert actions.undo(session, c).kind == "done" and not c.get(f"/proposals/{qid}")["note_private"]
+    c.request("POST", f"/proposals/{qid}/validate", {"notrigger": 0})
+    c.request("POST", f"/proposals/{qid}/close", {"status": 2, "notrigger": 0})
+    ref = c.get(f"/proposals/{qid}")["ref"]
     _, _, oid = run(live, "create_order_from_quote", {"quote_reference": ref})
     assert actions.undo(session, c).kind == "done" and c.get(f"/orders/{oid}") is None
+    c.request("POST", f"/proposals/{qid}/settodraft", {})
     assert actions.undo(session, c).kind == "done" and c.get(f"/proposals/{qid}") is None
 
 

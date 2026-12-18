@@ -5,11 +5,14 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from .writes import NeedsAnswer, Prepared, Refused, _by_ref, _customer_name, _money, _not_past, _one, _party, _status, _ts
+from ..resolver.resolver import resolve
+
+from .writes import NeedsAnswer, _active_customer, _lines, Prepared, Refused, _by_ref, _customer_name, _money, _not_past, _one, _party, _status, _ts
 
 # record_type -> (list path, words). Only these can be deleted, and documents only while they are drafts.
 DOCUMENTS = {"order": "/orders", "quote": "/proposals", "invoice": "/invoices"}
-LINED = {"order": "/orders", "quote": "/proposals"}
+LINED = {"order": "/orders", "quote": "/proposals", "invoice": "/invoices"}
+RESOURCE = {"quote": "/proposals", "order": "/orders", "invoice": "/invoices"}
 
 
 def _matching(c, path: str, field: str, text: str, what: str) -> dict:
@@ -58,9 +61,12 @@ def create_customer(c, a):
     safe = name.replace("'", " ").replace("(", " ").replace(")", " ")
     if c.get("/thirdparties", sqlfilters=f"(t.nom:=:'{safe}')", limit=1):
         raise Refused(f"A company called {name} already exists.")
+    near = resolve(c, "thirdparty", name)  # a close match is a warning, not a refusal: the voice may have misheard, or this is a repeat
+    similar = [near.record["name"]] if near.status == "ok" else [x["name"] for x in near.candidates]
+    warnings = [f"A similar customer already exists: {', '.join(similar)}. Is this really a new one?"] if similar else []
     body = {"name": name, "client": 1, "code_client": -1, "town": a.get("town", ""), "phone": a.get("phone", ""), "email": a.get("email", "")}
     return Prepared("create_customer", f"Create a new customer {name}: town {body['town'] or '-'}, phone {body['phone'] or '-'}, email {body['email'] or '-'}.",
-                    "POST", "/thirdparties", body)
+                    "POST", "/thirdparties", body, warnings=warnings)
 
 
 def update_customer(c, a):
@@ -229,3 +235,107 @@ def remove_line(c, a):
 
 HANDLERS = {f.__name__: f for f in (create_customer, update_customer, update_contact, create_product, update_product_price, add_line, change_line,
                                     reschedule_event, validate_quote, close_quote, close_order, delete_record, remove_line)}
+
+
+# ---- invoices without an order, documents, stock, corrections
+
+def create_draft_invoice(c, a):
+    """From spoken lines, or from an accepted quote: a quote's lines are copied, the quote itself is not linked or closed."""
+    if a.get("quote_reference"):
+        q = _by_ref(c, "/proposals", a["quote_reference"])
+        if _status(q) not in (2, 4):
+            raise Refused(f"{q['ref']} is not accepted yet. Validate it and mark it accepted first.")
+        cust = c.get(f"/thirdparties/{q['socid']}")
+        keep = ("fk_product", "qty", "subprice", "tva_tx", "product_type", "desc", "remise_percent")
+        lines = [{k: x.get(k) for k in keep if x.get(k) not in (None, "")} for x in q.get("lines") or []]
+        total, warnings = float(q["total_ttc"]), []
+        words = f"the lines of quote {q['ref']}"
+    elif a.get("customer_name") and a.get("lines"):
+        cust = _active_customer(c, a["customer_name"])
+        lines, words, total, warnings = _lines(c, a["lines"])
+    else:
+        raise NeedsAnswer("Which customer and which products, or which accepted quote, is the invoice for?")
+    body = {"socid": int(cust["id"]), "date": _ts(None), "type": 0, "lines": lines}
+    return Prepared("create_draft_invoice", f"Create a DRAFT invoice for {_party(cust)}: {words}. Total with tax {_money(total)}. It is not sent and not validated.",
+                    "POST", "/invoices", body, value=total, warnings=warnings)
+
+
+def create_pdf(c, a):
+    kind = a["record_type"]
+    rec = _by_ref(c, RESOURCE[kind], a["record_reference"])
+    ref = rec["ref"]
+    part = {"quote": "proposal", "order": "order", "invoice": "invoice"}[kind]
+    open_page = {"quote": "/comm/propal/card.php?id={}&action=presend&mode=init", "order": "/commande/card.php?id={}&action=presend&mode=init",
+                 "invoice": "/compta/facture/card.php?id={}&action=presend&mode=init"}[kind].format(rec["id"])
+    return Prepared("create_pdf", f"Create the PDF of {kind} {ref} for {_customer_name(c, rec)}. It is saved with the record in Dolibarr.", "PUT", "/documents/builddoc",
+                    {"modulepart": part, "original_file": f"{ref}/{ref}.pdf", "doctemplate": "", "langcode": ""},
+                    done="The PDF was created. To email it, open the send-email page and press Send there.", open=open_page)
+
+
+def adjust_stock(c, a):
+    p = c.get(f"/products/{_one(c, 'product', a['product'])['id']}")
+    if str(p.get("type")) != "0":
+        raise Refused(f"{p['label']} is a service, which has no stock.")
+    qty = float(a["quantity"])
+    if qty == 0:
+        raise NeedsAnswer("How many units: a positive number adds stock, a negative one removes it.")
+    houses = c.get("/warehouses", limit=50) or []
+    wanted = (a.get("warehouse") or "").strip().lower()
+    hits = [w for w in houses if not wanted or wanted in str(w.get("label") or w.get("ref") or "").lower()]
+    if len(hits) != 1:
+        names = ", ".join(str(w.get("label") or w.get("ref")) for w in (hits or houses)[:6])
+        raise NeedsAnswer(f"Which warehouse: {names}?")
+    w = hits[0]
+    now = float(p.get("stock_reel") or 0)
+    if now + qty < 0:
+        raise Refused(f"There are only {now:g} of {p['label']} in stock, so {abs(qty):g} cannot be taken out.")
+    reason = (a.get("reason") or "Voice adjustment").strip()[:100]
+    verb = f"Add {qty:g} to" if qty > 0 else f"Remove {abs(qty):g} from"
+    return Prepared("adjust_stock", f"{verb} the stock of {p['label']} ({p.get('ref')}) in warehouse {w.get('label') or w.get('ref')}: total stock goes from {now:g} to {now + qty:g}. Reason: {reason}.",
+                    "POST", "/stockmovements", {"product_id": int(p["id"]), "warehouse_id": int(w["id"]), "qty": qty, "label": reason, "movementcode": "VOICE"},
+                    before={"stock": now}, done=f"Stock adjusted by {qty:g}.")
+
+
+def reopen_order(c, a):
+    o = _by_ref(c, "/orders", a["order_reference"])
+    if _status(o) not in (-1, 3):
+        raise Refused(f"{o['ref']} is not closed or cancelled, so there is nothing to reopen.")
+    return Prepared("reopen_order", f"REOPEN order {o['ref']} for {_customer_name(c, o)}: total {_money(o['total_ttc'])}.", "POST", f"/orders/{o['id']}/reopen", {},
+                    done="The order is open again.")
+
+
+def set_to_draft(c, a):
+    kind = a["record_type"]
+    rec = _by_ref(c, RESOURCE[kind], a["record_reference"])
+    if _status(rec) == 0:
+        raise Refused(f"{rec['ref']} is already a draft.")
+    body = {"idwarehouse": -1} if kind != "quote" else None
+    return Prepared("set_to_draft", f"Send {kind} {rec['ref']} for {_customer_name(c, rec)} back to DRAFT so it can be edited. Validate it again afterwards.", "POST",
+                    f"{RESOURCE[kind]}/{rec['id']}/settodraft", body, done=f"The {kind} is a draft again.")
+
+
+def mark_invoice(c, a):
+    inv = _by_ref(c, "/invoices", a["invoice_reference"])
+    paid = a["state"] == "paid"
+    if _status(inv) == 0:
+        raise Refused(f"{inv['ref']} is a draft: validate it first.")
+    if paid and _status(inv) == 2:
+        raise Refused(f"{inv['ref']} is already paid.")
+    if not paid and _status(inv) != 2:
+        raise Refused(f"{inv['ref']} is not marked paid.")
+    owed = float(inv.get("remaintopay") or 0)
+    warn = [f"{_money(owed)} is still unpaid on it. Marking it paid does not record a payment."] if paid and owed > 0.005 else []
+    return Prepared("mark_invoice", f"Mark invoice {inv['ref']} for {_customer_name(c, inv)} as {a['state'].upper()}.", "POST", f"/invoices/{inv['id']}/" + ("settopaid" if paid else "settounpaid"),
+                    {"close_code": "", "close_note": ""} if paid else {}, warnings=warn, done=f"The invoice is marked {a['state']}.")
+
+
+def set_delivery_date(c, a):
+    o = _by_ref(c, "/orders", a["order_reference"])
+    if _status(o) > 1:
+        raise Refused(f"{o['ref']} is past the stage where its date can change. Use the normal Dolibarr screen.")
+    _not_past(a["date"])
+    return Prepared("set_delivery_date", f"Set the delivery date of order {o['ref']} for {_customer_name(c, o)} to {a['date']}.",
+                    "PUT", f"/orders/{o['id']}", {"delivery_date": _ts(a["date"])}, done="The delivery date was changed.")
+
+
+HANDLERS |= {f.__name__: f for f in (create_draft_invoice, create_pdf, adjust_stock, reopen_order, set_to_draft, mark_invoice, set_delivery_date)}

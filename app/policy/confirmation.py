@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import secrets
 import threading
 import time
@@ -22,7 +23,7 @@ from ..security.sessions import Session
 from ..undo.handler import UndoHandler, UndoRefused
 from ..undo.ledger import Ledger
 from . import challenge, gate, idempotency, preview
-from .execute import execute
+from .execute import CREATES, execute
 from .limits import Limits
 from .rights import RightsCache
 
@@ -98,6 +99,7 @@ class Actions:
         self.executed = idempotency.Executed(settings.action_store_path)
         self.limits = Limits(LOCK_SECONDS, clock)
         self.rights = RightsCache()
+        self.recent: dict[str, dict[str, str]] = {}  # per session: resource path -> id of the last order, quote or invoice it made or changed
         self.pending: dict[str, Pending] = {}  # one per session; lost on restart, which confirms nothing
         self._lock = threading.RLock()  # shortcut: one write at a time for the whole service; per-user locks if that is ever slow
 
@@ -128,7 +130,8 @@ class Actions:
                 return _reply("clarify", decision.message, decision.choices)
             if decision.verdict == "blocked" or decision.prepared is None:
                 return _reply("blocked", decision.message)
-            prepared, strong = decision.prepared, decision.verdict == "needs_strong_confirmation"
+            prepared = decision.prepared
+            strong = decision.verdict == "needs_strong_confirmation" and self.s.confirm_code_required
             ago = self.executed.minutes_since_same(session.user_id, idempotency.args_hash(tool, args), self.s.duplicate_window_minutes)
             extra = [] if ago is None else [f"You did exactly this {ago} minute(s) ago. Confirm only if you want it again."]
             if decision.needs_approval:
@@ -221,11 +224,21 @@ class Actions:
         if not (outcome.ok or outcome.unknown):
             return _reply("error", outcome.message)
         self.limits.wrote(session.user_id, session.session_id, p.value if p.code else 0.0)
+        self._remember(session.session_id, prepared, outcome)
         entry = None
         if outcome.ok:
             entry = self.ledger.add(outcome.record_type, outcome.record_id, session.user_id, p.tool, key, restore=outcome.restore)
         self.executed.add(key, session.user_id, session.session_id, idempotency.args_hash(p.tool, p.args), outcome.message, entry)
         return _reply("done" if outcome.ok else "error", outcome.message)
+
+    def _remember(self, session_id: str, prepared: writes.Prepared, outcome) -> None:
+        if prepared.tool in CREATES:
+            found = (CREATES[prepared.tool][1], outcome.record_id)
+        else:
+            match = re.match(r"(/[a-z]+)/(\d+)", prepared.path)
+            found = match.groups() if match else None
+        if found and found[0] in ("/orders", "/proposals", "/invoices"):
+            self.recent.setdefault(session_id, {})[found[0]] = found[1]
 
     # ---- second approver
 
@@ -255,7 +268,7 @@ class Actions:
                 target.release_id,
                 self._clock(),
                 target.expires,
-                code=challenge.new_code(),
+                code=challenge.new_code() if self.s.confirm_code_required else None,
                 approves=target.token,
             )
             self.pending[session.session_id] = card
@@ -286,4 +299,5 @@ class Actions:
 
     def forget(self, session_id: str) -> None:
         with self._lock:
+            self.recent.pop(session_id, None)
             self.pending.pop(session_id, None)

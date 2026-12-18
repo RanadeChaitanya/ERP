@@ -71,7 +71,7 @@ def made(settings, tmp_path, monkeypatch):  # noqa: F811
 
     monkeypatch.setattr(writes, "prepare", prepare)
     now = {"t": 0.0}
-    s = settings.model_copy(update={"action_store_path": tmp_path / "actions.db", "dolibarr_advanced_perms": False, "writes_per_minute": 50})
+    s = settings.model_copy(update={"action_store_path": tmp_path / "actions.db", "dolibarr_advanced_perms": False, "writes_per_minute": 50, "confirm_code_required": True})
     return Actions(s, clock=lambda: now["t"]), Fake(), now, value
 
 
@@ -270,3 +270,24 @@ def test_every_enabled_tool_has_a_card():
 def test_a_tool_of_a_switched_off_module_is_blocked(settings):  # noqa: F811
     d = gate.evaluate(REG, "list_projects", {}, roles=["admin"], rights=set(), settings=settings)
     assert d.verdict == "blocked"
+
+
+def test_by_default_a_sensitive_change_is_confirmed_by_a_click_with_no_code(made):
+    actions, erp, _, _ = made
+    actions.s = actions.s.model_copy(update={"confirm_code_required": False})
+    card = actions.propose(who(), erp, "record_payment", PAY)
+    assert card.kind == "confirm" and card.challenge is None and not card.sensitive and "Press Confirm" in card.screen
+    assert actions.confirm(who(), erp, card.token).kind == "done"
+
+
+def test_that_quote_means_the_last_record_made_in_this_session(made):
+    from app.handlers.writes import NeedsAnswer, _by_ref
+
+    actions, erp, _, _ = made
+    erp.get = lambda path, **kw: {"id": "9", "ref": "PR1"} if path == "/proposals/9" else []
+    erp.recent = {}
+    with pytest.raises(NeedsAnswer):
+        _by_ref(erp, "/proposals", "that quote")
+    actions._remember("s1", writes.Prepared("validate_quote", "x", "POST", "/proposals/9/validate"), None)
+    erp.recent = actions.recent["s1"]
+    assert _by_ref(erp, "/proposals", "that quote")["ref"] == "PR1"

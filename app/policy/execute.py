@@ -18,6 +18,7 @@ CREATES = {
     "create_draft_quote": ("proposal", "/proposals", "t.rowid"),
     "create_draft_supplier_order": ("supplier_order", "/supplierorders", "t.rowid"),
     "create_invoice_from_order": ("invoice", "/invoices", "t.rowid"),
+    "create_draft_invoice": ("invoice", "/invoices", "t.rowid"),
     "create_contact": ("contact", "/contacts", "t.rowid"),
     "create_task": ("task", "/tasks", "t.rowid"),
     "create_agenda_event": ("agenda_event", "/agendaevents", "t.id"),

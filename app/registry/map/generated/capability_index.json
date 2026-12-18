@@ -1212,9 +1212,9 @@
   "returns": "updated document",
   "before": [],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "file change is never available by voice"
+  "status": "callable",
+  "tool": "create_pdf",
+  "reason": null
  },
  {
   "op": "documents.list",
@@ -2429,8 +2429,8 @@
   "after": [
    "invoices.validate"
   ],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_draft_invoice",
   "reason": null
  },
  {
@@ -2505,8 +2505,8 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "add_line",
   "reason": null
  },
  {
@@ -2525,8 +2525,8 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "change_line",
   "reason": null
  },
  {
@@ -2544,9 +2544,9 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "remove_line",
+  "reason": null
  },
  {
   "op": "invoices.contact_by_type",
@@ -2641,8 +2641,8 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "set_to_draft",
   "reason": null
  },
  {
@@ -2683,8 +2683,8 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "mark_invoice",
   "reason": null
  },
  {
@@ -2701,8 +2701,8 @@
    "invoices.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "mark_invoice",
   "reason": null
  },
  {
@@ -4223,8 +4223,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "reopen_order",
   "reason": null
  },
  {
@@ -4279,8 +4279,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "set_to_draft",
   "reason": null
  },
  {
@@ -5912,8 +5912,8 @@
    "proposals.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "set_to_draft",
   "reason": null
  },
  {
@@ -7436,8 +7436,8 @@
   "returns": "new stockmovement id",
   "before": [],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "adjust_stock",
   "reason": null
  },
  {

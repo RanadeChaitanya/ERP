@@ -36,7 +36,7 @@ class OpenAICompatibleAdapter:
             "model": self.model,
             "temperature": self._temperature,
             "max_tokens": self._max_tokens,
-            "tools": tools,
+            **({"tools": tools} if tools else {}),
             "messages": [{"role": "system", "content": system}, *messages],
         }
         try:

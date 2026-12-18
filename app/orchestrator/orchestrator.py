@@ -100,6 +100,12 @@ class Orchestrator:
     def _is_write(self, tool: str) -> bool:
         return tool in self.registry and self.registry.get(tool).code.risk_class is not RiskClass.R0
 
+    def _write(self, system: str, text: str) -> str:
+        try:
+            return self._ask_model(system, [], [{"role": "user", "content": text}]).text
+        except ModelUnavailable:
+            return ""
+
     def _ask_model(self, system: str, tools: list[dict], messages: list[dict]) -> ModelReply:
         if self.breaker.open():
             raise ModelUnavailable("circuit open")
@@ -119,6 +125,10 @@ class Orchestrator:
         fields["latency_ms"] = round((time.monotonic() - started) * 1000)
         log.info("model_call", extra={"fields": fields})
         return reply
+
+    def _step(self, session: Session, call: ToolCall, outcome: str) -> None:
+        """One entry per tool the model asked for, in order, so the sequence of a request can be read back and judged."""
+        self.audit.append("tool", session.user_id, session.login, tool=call.name, args=call.args, outcome=outcome)
 
     def _noted(self, session: Session, out: CommandResult) -> CommandResult:
         self.audit.append("answer", session.user_id, session.login, result=out.kind, screen=out.screen[:600])
@@ -190,6 +200,9 @@ class Orchestrator:
     def _run(self, text: str, session: Session, client: DolibarrClient, memory, on_status, continuing: bool = False) -> tuple[CommandResult, str]:
         """(result, one line for the conversation memory)."""
         candidates = [Candidate("choice", c) for c in memory.choices]  # names the last question offered
+        client.writer = lambda system, text: self._write(system, text)  # words for model-only answers; no tools
+        if self.actions:
+            client.recent = self.actions.recent.setdefault(session.session_id, {})  # lets "that quote" mean the last one made or changed
 
         def build(sections=None):
             return context.build(self.registry, text, session.display_name, session.roles, memory.turns, candidates, sections, self.s.disabled_tools)
@@ -240,6 +253,7 @@ class Orchestrator:
 
             if reply.calls[0].name == "load_section":
                 section = str(reply.calls[0].args.get("section"))
+                self._step(session, reply.calls[0], "section")
                 try:
                     load_section(section)
                 except ValueError:
@@ -253,6 +267,7 @@ class Orchestrator:
             error = next((e for c in reply.calls if (e := schema_error(c, ctx.tools))), None)
             if error:
                 log.info("invalid proposal", extra={"fields": {"tool": reply.calls[0].name, "problem": error, "repaired_before": repaired}})
+                self._step(session, reply.calls[0], f"invalid: {error[:120]}")
                 if repaired:
                     return finish(_say("error", NOT_UNDERSTOOD))
                 repaired = True
@@ -269,23 +284,29 @@ class Orchestrator:
                     on_status("previewing")
                     writes = sum(1 for c in reply.calls if c.name == call.name)
                     proposal = _result(self.actions.propose(session, client, call.name, call.args, writes))
+                    self._step(session, call, "previewed" if proposal.token else f"{proposal.kind}: {proposal.screen[:120]}")
                     ran.append(f"proposed {call.name}" if proposal.token else f"did not do {call.name}")
                     return finish(proposal)
                 decision = gate.evaluate(self.registry, call.name, call.args, roles=session.roles, rights=session.rights, settings=self.s)
                 log.info("gate", extra={"fields": {"tool": call.name, "verdict": decision.verdict, "reason": decision.reason, "after_read": bool(shown)}})
                 if decision.verdict != "allow_read":
+                    self._step(session, call, f"refused: {decision.reason}")
                     return finish(_say("blocked", decision.message))  # also stops every later step
                 on_status("reading")
                 try:
                     out = run_read(client, call.name, call.args)
                 except NeedsAnswer as q:
+                    self._step(session, call, f"asked: {str(q)[:120]}")
                     ran.append(f"asked about {call.name}")
                     offered = q.choices if len(q.choices) <= clarify.MAX_CHOICES else []
                     return finish(_say("clarify", clarify.numbered(str(q), offered), offered))
                 except Refused as e:
+                    self._step(session, call, f"refused: {str(e)[:120]}")
                     return finish(_say("blocked", str(e)))
                 except DolibarrError as e:
+                    self._step(session, call, f"error: {type(e).__name__}")
                     return finish(_say("error", e.user_message))
+                self._step(session, call, "read")
                 shown.append(out)
                 ran.append(f"ran {call.name}")
                 results.append(_data(call.name, out.data))

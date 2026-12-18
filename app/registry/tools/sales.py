@@ -1,7 +1,8 @@
-from ._base import UndoRecipe, drafts, enum, ep, n, obj, s, sensitive, tool
+from ._base import UndoRecipe, drafts, enum, ep, lines_arg, n, obj, s, sensitive, tool
 
-RECORD = enum("What kind of record", ["order", "quote"])
-_REF = s("Reference of the order or quote", "(PROV45)")
+RECORD = enum("What kind of record", ["order", "quote", "invoice"])
+DOC = enum("What kind of document", ["quote", "order", "invoice"])
+_REF = s("Reference of the order, quote or invoice; or \"that quote\", \"that order\", \"that invoice\" for the last one just made or changed", "(PROV45)")
 _PRODUCT = s("Product name or reference, as spoken", "starter kit")
 
 
@@ -42,14 +43,14 @@ TOOLS = [
     _easy("update_product_price", "Use to set a new selling price before tax for one product. Do not use for the price on one order or quote.",
           {"product": _PRODUCT, "price": n("New price before tax", 6000.0, minimum=0.01)}, ["product", "price"], "produit.creer",
           "PUT", "/products/{id}", ["GET /products", "GET /products/{id}", "GET /products/ref/{ref}", "GET /products/{id}/stock"], "PUT /products/{id}"),
-    _easy("add_line", "Use to add one more product to a draft order or quote. Do not use to change a line that is already there.",
+    _easy("add_line", "Use to add one more product to a draft order, quote or invoice. Do not use to change a line that is already there.",
           {"record_type": RECORD, "record_reference": _REF, "product": _PRODUCT, "quantity": n("How many units", 2, "integer", minimum=1)},
           ["record_type", "record_reference", "product", "quantity"], "commande.creer", "POST", "/orders/{id}/lines",
-          [*_DOCS, "POST /proposals/{id}/line"], "DELETE /orders/{id}/lines/{lineid}"),
-    _easy("change_line", "Use to change the quantity or unit price of a product already on a draft order or quote. Not for adding a new product.",
+          [*_DOCS, "POST /proposals/{id}/line", "POST /invoices/{id}/lines", "GET /invoices", "GET /invoices/{id}"], "DELETE /orders/{id}/lines/{lineid}"),
+    _easy("change_line", "Use to change the quantity or unit price of a product already on a draft order, quote or invoice. Not for adding a new product.",
           {"record_type": RECORD, "record_reference": _REF, "product": _PRODUCT, "quantity": n("New quantity", 5, "integer", minimum=1),
            "price": n("New unit price before tax", 5000.0, minimum=0)}, ["record_type", "record_reference", "product"], "commande.creer",
-          "PUT", "/orders/{id}/lines/{lineid}", [*_DOCS, "PUT /proposals/{id}/lines/{lineid}"], "PUT /orders/{id}/lines/{lineid}"),
+          "PUT", "/orders/{id}/lines/{lineid}", [*_DOCS, "PUT /proposals/{id}/lines/{lineid}", "PUT /invoices/{id}/lines/{lineid}", "GET /invoices", "GET /invoices/{id}"], "PUT /orders/{id}/lines/{lineid}"),
     _easy("reschedule_event", "Use to move an existing call, meeting or visit to another date or time. Do not use to book a new one.",
           {"title": s("Words from the entry's title", "visit to Sharma"), "start": s("New date as YYYY-MM-DD HH:MM", "2027-01-15 11:00")},
           ["title", "start"], "agenda.myactions.create", "PUT", "/agendaevents/{id}", ["GET /agendaevents", "GET /agendaevents/{id}"], "PUT /agendaevents/{id}"),
@@ -69,7 +70,30 @@ TOOLS = [
              "commande.lire", "DELETE", "/orders/{id}",
              ["GET /orders", "GET /orders/{id}", "GET /proposals", "GET /proposals/{id}", "GET /invoices", "GET /invoices/{id}", "GET /contacts",
               "GET /agendaevents", "DELETE /proposals/{id}", "DELETE /invoices/{id}", "DELETE /contacts/{id}", "DELETE /agendaevents/{id}", *_PARTY]),
-    _careful("remove_line", "Use to take one product off a draft order or quote. Do not use to delete the whole record.",
+    _careful("remove_line", "Use to take one product off a draft order, quote or invoice. Do not use to delete the whole record.",
              {"record_type": RECORD, "record_reference": _REF, "product": _PRODUCT}, ["record_type", "record_reference", "product"],
-             "commande.creer", "DELETE", "/orders/{id}/lines/{lineid}", [*_DOCS, "DELETE /proposals/{id}/lines/{lineid}"]),
+             "commande.creer", "DELETE", "/orders/{id}/lines/{lineid}", [*_DOCS, "DELETE /proposals/{id}/lines/{lineid}", "DELETE /invoices/{id}/lines/{lineid}", "GET /invoices", "GET /invoices/{id}"]),
+    _easy("create_draft_invoice", "Use to bill a customer without an order: from products and quantities, or from an accepted quote. Do not use when an order exists (use create_invoice_from_order).",
+          {"customer_name": s("Which customer (with lines)", "Sharma Traders"), "lines": lines_arg("Products and quantities to bill"),
+           "quote_reference": s("An accepted quote whose lines to bill, instead of customer and lines", "(PROV45)")}, [], "facture.creer", "POST", "/invoices",
+          ["GET /thirdparties", "GET /thirdparties/{id}", "GET /products", "GET /products/{id}", "GET /products/ref/{ref}", "GET /proposals", "GET /proposals/{id}"], "DELETE /invoices/{id}"),
+    _careful("create_pdf", "Use to make the PDF of a quote, order or invoice. The person then sends it from Dolibarr's email page, which this tool opens. Do not use to email.",
+             {"record_type": DOC, "record_reference": _REF}, ["record_type", "record_reference"], "propal.creer", "PUT", "/documents/builddoc",
+             ["GET /orders", "GET /proposals", "GET /invoices", "GET /orders/{id}", "GET /proposals/{id}", "GET /invoices/{id}", *_PARTY]),
+    _careful("adjust_stock", "Use to add or remove units of stock for one product in one warehouse (a count correction or a delivery received). Not for sales.",
+             {"product": _PRODUCT, "quantity": n("Units to add; negative to remove", 5), "warehouse": s("Warehouse name, if there is more than one", "Main"),
+              "reason": s("Why, a few words", "stock count")}, ["product", "quantity"], "stock.creer", "POST", "/stockmovements",
+             ["GET /products", "GET /products/{id}", "GET /products/ref/{ref}", "GET /warehouses"]),
+    _careful("reopen_order", "Use to open a closed or cancelled order again. Do not use for a draft.",
+             {"order_reference": _REF}, ["order_reference"], "commande.creer", "POST", "/orders/{id}/reopen", ["GET /orders", "GET /orders/{id}", *_PARTY]),
+    _careful("set_to_draft", "Use to send a validated quote, order or invoice back to draft so it can be edited. Do not use for a record that is already a draft.",
+             {"record_type": DOC, "record_reference": _REF}, ["record_type", "record_reference"], "propal.creer", "POST", "/orders/{id}/settodraft",
+             ["GET /orders", "GET /proposals", "GET /invoices", "GET /orders/{id}", "GET /proposals/{id}", "GET /invoices/{id}", "POST /proposals/{id}/settodraft",
+              "POST /invoices/{id}/settodraft", *_PARTY]),
+    _careful("mark_invoice", "Use to mark a validated invoice as paid or back to unpaid without recording a payment. Do not use to record money received (use record_payment).",
+             {"invoice_reference": _REF, "state": enum("New state", ["paid", "unpaid"])}, ["invoice_reference", "state"], "facture.creer", "POST", "/invoices/{id}/settopaid",
+             ["GET /invoices", "GET /invoices/{id}", "POST /invoices/{id}/settounpaid", *_PARTY]),
+    _careful("set_delivery_date", "Use to change the delivery date of an order that is not yet closed. Do not use for quotes or any other detail.",
+             {"order_reference": _REF, "date": s("New date as YYYY-MM-DD", "2027-01-31")}, ["order_reference", "date"], "commande.creer", "PUT", "/orders/{id}",
+             ["GET /orders", "GET /orders/{id}", *_PARTY]),
 ]

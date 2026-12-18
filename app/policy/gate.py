@@ -33,8 +33,11 @@ RECORD_RIGHTS = {
     "add_line": NOTE_RIGHTS,
     "change_line": NOTE_RIGHTS,
     "remove_line": NOTE_RIGHTS,
+    "create_pdf": NOTE_RIGHTS,
+    "set_to_draft": NOTE_RIGHTS,
     "search_records": {"customers": "societe.lire", "contacts": "societe.contact.lire", "products": "produit.lire", "quotes": "propal.lire",
                        "orders": "commande.lire", "invoices": "facture.lire"},
+    "write_report": {"customer": "societe.lire", "sales": "facture.lire", "receivables": "facture.lire", "orders": "commande.lire"},
     "delete_record": {"order": "commande.supprimer", "quote": "propal.supprimer", "invoice": "facture.supprimer",
                       "contact": "societe.contact.supprimer", "calendar entry": "agenda.myactions.delete"},
 }
@@ -56,7 +59,7 @@ def required_rights(reg: Registry, tool: str, args: dict, advanced_perms: bool) 
     if advanced_perms:  # without it Dolibarr never grants these, and its own screen does not ask for them
         need |= set(code.extra_required_rights)
     if tool in RECORD_RIGHTS:
-        need = {RECORD_RIGHTS[tool].get(args.get("record_type"), "nothing.can")}
+        need = {RECORD_RIGHTS[tool].get(args.get("record_type") or args.get("subject"), "nothing.can")}
     return need
 
 

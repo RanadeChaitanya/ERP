@@ -33,6 +33,7 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
         [
             "find_customer",
             "search_records",
+            "write_report",
             "get_customer_summary",
             "check_stock",
             "get_product_info",
@@ -67,6 +68,7 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
             "create_task",
             "create_draft_supplier_order",
             "create_order_from_quote",
+            "create_draft_invoice",
         ]
     )
     assert by["R2"] == sorted([
@@ -74,7 +76,8 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
             "close_quote",
             "close_order",
             "delete_record",
-            "remove_line","validate_order", "create_invoice_from_order", "record_payment", "validate_invoice"])
+            "remove_line","validate_order", "create_invoice_from_order", "record_payment", "validate_invoice",
+            "create_pdf", "adjust_stock", "reopen_order", "set_to_draft", "mark_invoice", "set_delivery_date"])
 
 
 def test_every_tool_has_every_required_field():
@@ -251,7 +254,7 @@ def test_tools_map_to_index_entries_with_the_right_status():
     by_key = {f"{e['method']} {e['path']}": e for e in INDEX}
     for t in REG.list():
         e = by_key[t.code.dolibarr_endpoint.key]
-        if t.name == "search_records":  # reads many operations that already belong to a narrower tool
+        if t.name in ("search_records", "write_report", "set_delivery_date"):  # share an endpoint with a narrower tool (add_note_to_record has PUT /orders/{id})
             continue
         assert e["tool"] == t.name, (t.name, e["tool"])
         assert e["status"] == ("callable" if t.code.status == "callable" else "planned"), t.name

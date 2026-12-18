@@ -21,4 +21,16 @@ search_records = tool(
             supporting_endpoints=[ep("GET", p) for p in _READS], resolvers=[CUSTOMER()],
             notes="One page of the newest 500 records, filtered in our code."),
 )
-TOOLS = [search_records]
+write_report = tool(
+    "write_report",
+    "Use when the person wants a summary or report written in words: about one customer, sales over a period, unpaid invoices or open orders. "
+    "Do not use for a plain list, a single number, or to change anything.",
+    obj({"subject": enum("What to summarise", ["customer", "sales", "receivables", "orders"]),
+         "customer_name": s("Whose records, for a customer summary or to narrow the others", "Acme Traders"),
+         "date_from": s("Sales from this date, YYYY-MM-DD", "2026-12-01"), "date_to": s("Sales up to this date, YYYY-MM-DD", "2026-12-31"),
+         "focus": s("What the person especially wants to know, a few words", "who owes us the most")}, ["subject"]),
+    **reads(required_rights=["societe.lire"], dolibarr_endpoint=ep("GET", "/invoices"),
+            supporting_endpoints=[ep("GET", p) for p in [*_READS, "/invoices", "/thirdparties/{id}/outstandinginvoices"]], resolvers=[CUSTOMER()],
+            notes="Model-only: our code fetches and totals; the model only words it, with no tools, and numbers it invents are rejected."),
+)
+TOOLS = [search_records, write_report]

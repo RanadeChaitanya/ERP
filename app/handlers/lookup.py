@@ -9,7 +9,8 @@ from datetime import date
 from .reads import INVOICE_STATUS, ORDER_STATUS, QUOTE_STATUS, SHOWN, ReadResult, _listing, _names, _rows
 from .writes import NeedsAnswer, _money, _one
 
-FETCH = 500  # shortcut: one page of the newest records; paginate when a company has more than this
+FETCH = 500  # records per page
+PAGES = 10  # shortcut: the newest 5000 records; more than that is reported as "+" and totals are then a floor
 PATHS = {"customers": "/thirdparties", "contacts": "/contacts", "products": "/products", "quotes": "/proposals", "orders": "/orders", "invoices": "/invoices"}
 STATUSES = {
     "quotes": QUOTE_STATUS,
@@ -44,8 +45,13 @@ def search_records(c, a):
         party = _one(c, "thirdparty", a["customer_name"])
         params["thirdparty_ids"] = party["id"]
         title += f" for {party['name']}"
-    rows = _rows(c, PATHS[kind], **params)
-    truncated = len(rows) >= FETCH
+    rows: list[dict] = []
+    for page in range(PAGES):
+        got = _rows(c, PATHS[kind], **params, **({"page": page} if page else {}))
+        rows += got
+        if len(got) < FETCH:
+            break
+    truncated = len(rows) >= FETCH * PAGES
 
     def label(r: dict) -> str:
         if kind == "contacts":

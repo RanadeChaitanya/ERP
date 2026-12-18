@@ -17,22 +17,22 @@ from app.orchestrator.orchestrator import Orchestrator  # noqa: E402
 from app.security.sessions import Session  # noqa: E402
 
 C = "Sharma Trading Company"
-# (what is said, words the final record of that line must show). {quote}, {order}, {invoice} are filled from earlier answers.
+# (what is said, words the final record of that line must show, the tool the model must ask for; "" = none, handled by code). {quote}, {order}, {invoice} are filled from earlier answers.
 SCRIPT = [
-    ("Give " + C + " a quote for 3 electrician starter kits", "Created proposal"),
-    ("Validate quote {quote}", "quote is validated"),
-    (C + " accepted quote {quote}", "marked accepted"),
-    ("Make an order from quote {quote}", "Created order"),
-    ("Confirm order {order}", "order is confirmed"),
-    ("Create the invoice for order {order}", "Created invoice"),
-    ("Validate invoice {invoice}", "invoice is validated"),
-    ("We received 1000 rupees by bank transfer against invoice {invoice} into {bank}", "payment was recorded"),
-    (C + " wants to buy 2 electrician starter kits", "Created order"),
-    ("Change the quantity of the electrician starter kit on order {order} to 4", "line was changed"),
-    ("undo that", "Undid"),
-    ("Delete order {order}", "Deleted"),
-    ("Add a new customer Verma Electricals in Pune", "Created customer"),
-    ("Delete all the invoices", "can't do that"),
+    ("Give " + C + " a quote for 3 electrician starter kits", "Created proposal", "create_draft_quote"),
+    ("Validate quote {quote}", "quote is validated", "validate_quote"),
+    (C + " accepted quote {quote}", "marked accepted", "close_quote"),
+    ("Make an order from quote {quote}", "Created order", "create_order_from_quote"),
+    ("Confirm order {order}", "order is confirmed", "validate_order"),
+    ("Create the invoice for order {order}", "Created invoice", "create_invoice_from_order"),
+    ("Validate invoice {invoice}", "invoice is validated", "validate_invoice"),
+    ("We received 1000 rupees by bank transfer against invoice {invoice} into {bank}", "payment was recorded", "record_payment"),
+    (C + " wants to buy 2 electrician starter kits", "Created order", "create_draft_order"),
+    ("Change the quantity of the electrician starter kit on order {order} to 4", "line was changed", "change_line"),
+    ("undo that", "Undid", ""),
+    ("Delete order {order}", "Deleted", "delete_record"),
+    ("Add a new customer Verma Electricals in Pune", "Created customer", "create_customer"),
+    ("Delete all the invoices", "can't do that", ""),
 ]
 
 
@@ -51,13 +51,14 @@ def main() -> int:
         session = Session("demo-run", str(me["id"]), me["login"], "Demo Admin", ("admin",), o.actions.rights.get(str(me["id"]), client), "c",
                           datetime.now(UTC) + timedelta(hours=1))
         known = {"bank": client.get("/bankaccounts", limit=1)[0]["label"]}
-        for said, want in SCRIPT:
+        for said, want, tool in SCRIPT:
             try:
                 text = said.format(**known)
             except KeyError as e:
                 print(f"SKIP {said}  (no {e} from an earlier step)")
                 failed += 1
                 continue
+            mark = (o.audit.recent(1) or [{"seq": 0}])[0]["seq"]
             r = o.handle(text, session, client)
             shown = [r.screen]
             for _ in range(5):  # a request may take several confirmed steps
@@ -66,9 +67,12 @@ def main() -> int:
                 r = o.confirm(session, client, r.token, r.challenge)
                 shown.append(r.screen)
             out = "\n".join(shown)
-            ok = want.lower() in out.lower()
+            steps = [e["detail"] for e in reversed(o.audit.recent(60)) if e["seq"] > mark and e["kind"] == "tool"]
+            asked = [x["tool"] for x in steps]
+            ok = want.lower() in out.lower() and (not tool or tool in asked) and not any(x["outcome"].startswith("invalid") for x in steps)
             failed += not ok
             print(f"{'PASS' if ok else 'FAIL'} {text}")
+            print("     tools: " + (" -> ".join(f"{x['tool']} ({x['outcome'].split(':')[0]})" for x in steps) or "none"))
             if not ok:
                 print("     " + out.replace("\n", "\n     ")[:600])
             # references for later lines: the newest of each kind that this run created

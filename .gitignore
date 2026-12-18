@@ -8,3 +8,4 @@ var/
 *.db
 .env.*
 !.env.example
+models/

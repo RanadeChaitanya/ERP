@@ -27,7 +27,7 @@ class AnthropicAdapter:
         if self._client is None:
             raise ModelUnavailable("ANTHROPIC_API_KEY is not set")
         native = [{"name": f["name"], "description": f["description"], "input_schema": f["parameters"]} for f in (t["function"] for t in tools)]
-        request: dict[str, Any] = {"model": self.model, "max_tokens": self._max_tokens, "system": system, "messages": messages, "tools": native}
+        request: dict[str, Any] = {"model": self.model, "max_tokens": self._max_tokens, "system": system, "messages": messages, **({"tools": native} if native else {})}
         if not self.model.startswith("claude-haiku-4-5"):  # that one rejects `effort`
             request["output_config"] = {"effort": self._effort}
         if self.model == "claude-sonnet-5-5":  # a safety decline is re-run on Anthropic's chosen fallback model

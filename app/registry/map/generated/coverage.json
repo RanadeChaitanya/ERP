@@ -1,26 +1,26 @@
 {
  "operations": 552,
  "by_status": {
-  "blocked": 148,
-  "callable": 60,
-  "planned": 344
+  "blocked": 146,
+  "callable": 72,
+  "planned": 334
  },
  "by_area": {
   "agenda": {
    "callable": 5
   },
   "invoices_payments": {
-   "callable": 8,
-   "planned": 44,
-   "blocked": 5
+   "callable": 15,
+   "planned": 38,
+   "blocked": 4
   },
   "manufacturing": {
    "planned": 26,
    "blocked": 4
   },
   "orders": {
-   "callable": 11,
-   "planned": 23,
+   "callable": 13,
+   "planned": 21,
    "blocked": 5
   },
   "people_hr": {
@@ -28,9 +28,9 @@
    "blocked": 10
   },
   "products_stock": {
-   "planned": 50,
+   "planned": 49,
    "blocked": 13,
-   "callable": 8
+   "callable": 9
   },
   "projects_service": {
    "planned": 50,
@@ -38,8 +38,8 @@
    "callable": 5
   },
   "proposals": {
-   "callable": 10,
-   "planned": 12,
+   "callable": 11,
+   "planned": 11,
    "blocked": 2
   },
   "purchasing": {
@@ -48,8 +48,9 @@
    "callable": 3
   },
   "system_and_other": {
-   "blocked": 84,
-   "planned": 18
+   "blocked": 83,
+   "planned": 18,
+   "callable": 1
   },
   "third_parties": {
    "callable": 10,

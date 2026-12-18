@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     disabled_tools: list[str] = ["list_projects", "list_tasks", "create_task", "list_supplier_orders", "create_draft_supplier_order"]
     r2_session_value_cap: float = Field(10_000_000, gt=0)
     challenge_max_attempts: int = Field(3, ge=1)
+    confirm_code_required: bool = False  # off by choice for now: every change is confirmed by a click; true brings back the typed code for sensitive ones
     duplicate_window_minutes: int = Field(60, ge=1)
     dolibarr_advanced_perms: bool = True  # must mirror Dolibarr's MAIN_USE_ADVANCED_PERMS; True is the stricter reading
     action_store_path: Path = ROOT / "var" / "actions.db"

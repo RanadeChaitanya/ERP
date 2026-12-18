@@ -66,6 +66,19 @@ class AuditLog:
         rows = self.db.execute("SELECT * FROM events ORDER BY seq DESC LIMIT ?", (limit,)).fetchall()
         return [{**dict(zip(FIELDS, r, strict=True)), "detail": json.loads(r[6])} for r in rows]
 
+    def sequences(self, limit: int = 30) -> list[dict]:
+        """The newest requests, each with what was said and the tools the model asked for in order, with what became of each."""
+        out: dict[str, dict] = {}
+        rows = self.db.execute("SELECT trace_id, kind, detail, login, at FROM events WHERE kind IN ('request','tool') ORDER BY seq DESC LIMIT ?", (limit * 8,))
+        for trace, kind, detail, login, at in reversed(rows.fetchall()):
+            data = json.loads(detail)
+            item = out.setdefault(trace, {"trace_id": trace, "at": at, "login": login, "said": "", "steps": []})
+            if kind == "request":
+                item["said"] = data.get("said", "")
+            else:
+                item["steps"].append({"tool": data.get("tool"), "outcome": data.get("outcome")})
+        return list(out.values())[-limit:][::-1]
+
     def report(self, hours: int = 24, limit: int = 100) -> dict:
         """What the viewer shows: chain state, counts for the period, things to look at, and the newest entries."""
         since = (datetime.now(UTC) - timedelta(hours=hours)).isoformat(timespec="milliseconds")
@@ -77,10 +90,13 @@ class AuditLog:
             if kind == "answer" and data.get("result") == "blocked":
                 counts["blocked"] += 1
                 alerts.append(f"{at[:19]} {login}: refused: {data.get('screen', '')[:120]}")
+            if kind == "tool" and str(data.get("outcome", "")).startswith(("invalid", "refused", "error")):
+                counts["odd tool steps"] += 1
+                alerts.append(f"{at[:19]} {login}: {data.get('tool')} {data.get('outcome')}")
             if kind == "written" and not data.get("ok"):
                 counts["failed writes"] += 1
                 alerts.append(f"{at[:19]} {login}: {data.get('tool')} failed or unconfirmed")
         broken = self.verify()
         if broken is not None:
             alerts.insert(0, f"THE AUDIT CHAIN IS BROKEN at entry {broken}. Treat the log as tampered with.")
-        return {"chain_ok": broken is None, "hours": hours, "counts": dict(counts), "alerts": alerts[-20:], "events": self.recent(limit)}
+        return {"chain_ok": broken is None, "hours": hours, "counts": dict(counts), "alerts": alerts[-20:], "sequences": self.sequences(), "events": self.recent(limit)}

@@ -12,6 +12,10 @@ fetch("/admin/audit").then(async (response) => {
   for (const alert of data.alerts) add(document.getElementById("alerts"), "li", alert);
   document.getElementById("counts").textContent =
     `Last ${data.hours} hours: ` + Object.entries(data.counts).map(([k, v]) => `${k} ${v}`).join(", ");
+  for (const q of data.sequences) {
+    const steps = q.steps.map((s) => `${s.tool} (${String(s.outcome).split(":")[0]})`).join(" \u2192 ") || "no tool";
+    add(document.getElementById("sequences"), "li", `${q.at.slice(11, 19)} ${q.login}: "${q.said}" \u2192 ${steps}`);
+  }
   for (const e of data.events) {
     const row = add(document.getElementById("events"), "tr", "");
     for (const cell of [e.seq, e.at.slice(0, 19).replace("T", " "), e.login, e.kind, JSON.stringify(e.detail)]) add(row, "td", cell);

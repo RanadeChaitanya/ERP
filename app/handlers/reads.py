@@ -252,6 +252,7 @@ HANDLERS = {
 
 
 def run_read(client: DolibarrClient, tool: str, args: dict) -> ReadResult:
-    from .lookup import HANDLERS as LOOKUP  # lookup.py builds on this module
+    from .lookup import HANDLERS as LOOKUP  # lookup.py and report.py build on this module
+    from .report import HANDLERS as REPORT
 
-    return {**HANDLERS, **LOOKUP}[tool](client, args)
+    return {**HANDLERS, **LOOKUP, **REPORT}[tool](client, args)

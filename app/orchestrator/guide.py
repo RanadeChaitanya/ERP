@@ -32,9 +32,11 @@ How work flows
 
 Your limits
 - You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: purchasing; projects and tasks; \
-shipments and receptions; deleting customers, products or payments; deleting more than one record at a time.
+shipments and receptions; deleting customers, products or payments; deleting more than one record at a time; bank entries and transfers; \
+emailing (create_pdf opens the email page).
 - If a later step of a request is one of those, do the earlier steps and then say which step the person must do on screen.
 - "X wants to buy N of Y" or "X needs N of Y" means make a draft order now: call create_draft_order, do not check stock first.
+- "That quote", "that order" or "that invoice" (the last one made or changed): pass those words as the reference. Never invent or reuse an old number.
 - "Delete" or "cancel" of one draft, contact or calendar entry is delete_record.
 - An invoice made from an order is a draft: validate it (validate_invoice) before a payment can be recorded.
 - When the person asks for a change, call the change tool straight away with the names and references they said. It finds the records and checks \
@@ -74,21 +76,29 @@ CARDS = {
     "update_contact": "needs the person and the new phone or email.",
     "create_product": "needs a name, price before tax and tax percent. Ask for any that is missing.",
     "update_product_price": "needs a product and the new price before tax.",
-    "add_line": "needs a draft order or quote, a product and a quantity.",
-    "change_line": "needs a draft order or quote, the product on it, and the new quantity or price.",
-    "remove_line": "needs a draft order or quote and the product to take off.",
+    "add_line": "needs a draft order, quote or invoice, a product and a quantity.",
+    "change_line": "needs a draft order, quote or invoice, the product on it, and the new quantity or price.",
+    "remove_line": "needs a draft order, quote or invoice and the product to take off.",
     "validate_quote": "needs a draft quote. Next: close_quote when the customer answers.",
     "close_quote": "needs a validated quote and accepted or declined. Next after accepted: create_order_from_quote.",
     "close_order": "needs a confirmed order that was delivered.",
     "reschedule_event": "needs words from the entry's title and the new date and time.",
     "delete_record": "needs the kind of record and its reference or name. Only drafts for documents.",
+    "write_report": "needs a subject: customer, sales, receivables or orders (a customer name for customer). Fetches and totals the records in code; the words are written afterwards. Changes nothing.",
+    "create_draft_invoice": "needs a customer and products with quantities, or an accepted quote. Makes a draft invoice with no order. Next: validate_invoice.",
+    "create_pdf": "needs the kind of record and its reference. Makes the PDF and opens Dolibarr's send-email page; emailing itself is done there.",
+    "adjust_stock": "needs a product and a signed quantity (negative removes), and the warehouse if there are several. Changes stock.",
+    "reopen_order": "needs a closed or cancelled order. Opens it again.",
+    "set_to_draft": "needs a validated quote, order or invoice. Sends it back to draft so lines can change.",
+    "mark_invoice": "needs a validated invoice and paid or unpaid. Does not record money; use record_payment for that.",
+    "set_delivery_date": "needs an order and the new delivery date.",
     "create_contact": "needs a company and the person's surname. Adds a contact.",
     "create_task": "needs a project reference and a title. Adds a task.",
     "create_agenda_event": "needs a title and date with time. Adds a call, meeting or visit.",
     "add_note_to_record": "needs a draft order, quote or invoice reference and the note. Adds a private note.",
 }
 
-_KIND = {RiskClass.R0: "reads only", RiskClass.R1: "changes data, asks yes or no, can be undone"}
+_KIND = {RiskClass.R0: "reads only", RiskClass.R1: "changes data, shown as a preview the person confirms with a button, can be undone"}
 
 
 def reference(reg: Registry, tools: list[str]) -> str:
@@ -98,6 +108,6 @@ def reference(reg: Registry, tools: list[str]) -> str:
         if name not in CARDS or name not in reg:
             continue
         code = reg.get(name).code
-        kind = _KIND.get(code.risk_class, "changes data, needs an on-screen code, cannot be undone")
+        kind = _KIND.get(code.risk_class, "changes data, shown as a preview the person confirms with a button, cannot be undone")
         cards.append(f"- {name} [{code.dolibarr_endpoint.method} {code.dolibarr_endpoint.path}; {kind}]: {CARDS[name]}")
     return GUIDE + "\n\nWHAT EACH TOOL DOES\n" + "\n".join(cards)
