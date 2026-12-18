@@ -28,3 +28,16 @@ Five drafts of what the model is told, run with `python scripts/eval_understandi
 
 ## To finish
 Add credit on OpenRouter (or top up DeepSeek), then rerun C, D and E one after another (`python scripts/eval_understanding.py --draft C`), and the typed demo `scripts/demo_run.py`.
+
+## Measured with the real DeepSeek key (deepseek-flash, 52 requests per draft, 2026-12-18)
+| Draft | Passed | Miss |
+|---|---|---|
+| A (old guide) | 52/52 | none |
+| B (A + worked examples and notes on misheard speech; the default) | 52/52 | none |
+| C | 51/52 | "Which customers owe us the most this month?" used write_report instead of the expected tool |
+| D | 52/52 | none |
+| E | 51/52 | "Ship order SO2612-0177" proposed close_order (shipping is not a voice action) |
+
+A, B and D are tied, and one request is not a real difference between C or E and the rest. B stays the default because it is the one written for misheard speech. Cost: about $0.02 per draft (cached prompts), $2.00 balance down to $1.82 after all five and both demos.
+Demos with the real model: typed 14/14, by voice in Chrome 14/14 (Whisper heard "Pune" as "pun"; the customer was still created).
+The request now carries about 21,000 tokens (was about 12,000) because there are more tools.

@@ -67,3 +67,5 @@ All the other screen-only actions. **NOT built, except where marked** (every cha
 
 ## Cleanup before pushing to the repo (queued 2026-12-18)
 [DONE except repo push] Delete unnecessary files, shorten and compact code, remove dead code, keep a tidy folder structure, write a proper README. Then ask for the repo link, push, and beep when done.
+
+[DONE 2026-12-18] Real-model checks: drafts A-E measured (A,B,D 52/52; C,E 51/52), typed demo 14/14, voice demo 14/14. B stays the default.

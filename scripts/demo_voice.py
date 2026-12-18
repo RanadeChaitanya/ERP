@@ -19,7 +19,7 @@ from pathlib import Path
 
 from demo_run import ROOT, SCRIPT, DolibarrClient, load_settings
 from playwright.sync_api import TimeoutError as Timeout
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 DOLIBARR = "http://127.0.0.1:8081/"
 SHOTS = ROOT / "var" / "shots"
@@ -107,7 +107,7 @@ def main() -> int:
         page.fill("#password", password)
         page.click("input[type=submit]")
         page.wait_for_load_state("networkidle")
-        assert page.locator("#voice-fab").count() == 1, "the Voice module's button is not on the Dolibarr page"
+        page.wait_for_selector("#voice-fab", timeout=20000, state="attached")  # the module adds it after the page loads
         page.click("#voice-fab")
         frame = page.frame_locator("#voice-drawer iframe")
         frame.locator("#username").fill("demo_admin")
@@ -135,9 +135,14 @@ def main() -> int:
                 page.wait_for_timeout(2000)  # Dolibarr then shows the record, and the panel reloads inside that page
                 page.wait_for_load_state("load")
                 page.wait_for_timeout(1500)
-                wait_panel(page)
-                panel(page).locator("#history summary").click()
-                shown.append(panel(page).locator("#log li:not(.me)").last.text_content() or "")
+                for _ in range(6):  # the real model answers slowly, so Dolibarr may move to the record page at any moment
+                    try:
+                        wait_panel(page)
+                        panel(page).locator("#history summary").click(timeout=8000)
+                        shown.append(panel(page).locator("#log li:not(.me)").last.text_content() or "")
+                        break
+                    except PlaywrightError:
+                        page.wait_for_timeout(2000)
             out = "\n".join(shown)
             ok = want.lower() in out.lower() and ("Verma" not in template or "verma" in out.lower())
             failed += not ok
