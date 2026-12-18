@@ -9,8 +9,8 @@ import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from app.config import load_settings  # noqa: E402
-from app.llm.providers import build_adapter  # noqa: E402
+from app.config import load_settings
+from app.llm.providers import build_adapter
 
 s = load_settings()
 key = s.llm_api_key.get_secret_value() if s.llm_api_key else ""
