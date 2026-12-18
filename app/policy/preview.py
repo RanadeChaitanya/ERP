@@ -10,7 +10,7 @@ from ..handlers.writes import Prepared
 
 
 def screen(p: Prepared, extra: list[str], strong: bool) -> str:
-    how = "Type the code and press Confirm." if strong else "Press Confirm to do it, or Cancel."
+    how = "Type the code and press Confirm." if strong else "Press Confirm to go ahead, or Cancel to drop it."
     return "\n".join([p.preview, *[f"Warning: {w}" for w in [*p.warnings, *extra]], how])
 
 

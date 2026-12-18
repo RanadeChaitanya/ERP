@@ -276,7 +276,7 @@ def test_by_default_a_sensitive_change_is_confirmed_by_a_click_with_no_code(made
     actions, erp, _, _ = made
     actions.s = actions.s.model_copy(update={"confirm_code_required": False})
     card = actions.propose(who(), erp, "record_payment", PAY)
-    assert card.kind == "confirm" and card.challenge is None and not card.sensitive and "Press Confirm" in card.screen
+    assert card.kind == "confirm" and card.challenge is None and not card.sensitive and "Press Confirm to go ahead" in card.screen
     assert actions.confirm(who(), erp, card.token).kind == "done"
 
 

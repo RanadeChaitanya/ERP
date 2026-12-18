@@ -31,7 +31,7 @@ from .conversation import Conversations
 
 log = logging.getLogger("orchestrator")
 
-FALLBACK = "The voice assistant is not available right now. Please use the normal Dolibarr screens."
+FALLBACK = "Sorry, I can't reach the assistant right now. You can still do this from the normal Dolibarr screens."
 NOT_UNDERSTOOD = "I could not work that out. Please say it another way, or use the normal Dolibarr screen."
 
 IMITATION = re.compile(r"\s*(\(?the checker|proposed \w+|did not do \w+|ran \w+)", re.IGNORECASE)
@@ -69,6 +69,12 @@ class Plan:
 
 
 MAX_STEPS = 5
+FOLLOW_RULE = "Call the tool for the next step that the person ASKED for and that is still missing. Never add a step they did not ask for, such as validating, paying, sending or closing. If nothing they asked for is missing, reply: done. Refer to records made or changed in this request as \"that quote\", \"that order\" or \"that invoice\": their reference numbers change when validated, so never reuse a number from above."
+
+
+def follow_text(text: str, done: list[str]) -> str:
+    """What the model is told after a confirmed step, so it proposes the next step the person asked for."""
+    return f"{text}\n\nAlready done and confirmed: {' '.join(done)} " + FOLLOW_RULE
 
 
 class Breaker:
@@ -210,10 +216,7 @@ class Orchestrator:
         if len(plan.done) >= MAX_STEPS:
             return out
         memory = self.conversations.get(sid)
-        follow = (
-            f"{plan.text}\n\nAlready done and confirmed: {' '.join(plan.done)} "
-            "Call the tool for the next step that the person ASKED for and that is still missing. Never add a step they did not ask for, such as validating, paying, sending or closing. If nothing they asked for is missing, reply: done. Refer to records made or changed in this request as \"that quote\", \"that order\" or \"that invoice\": their reference numbers change when validated, so never reuse a number from above."
-        )
+        follow = follow_text(plan.text, plan.done)
         following, _ = self._run(follow, session, client, memory, lambda _: None, continuing=True)
         if not following.token:
             if following.kind == "done":

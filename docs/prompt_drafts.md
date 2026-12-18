@@ -41,3 +41,16 @@ Add credit on OpenRouter (or top up DeepSeek), then rerun C, D and E one after a
 A, B and D are tied, and one request is not a real difference between C or E and the rest. B stays the default because it is the one written for misheard speech. Cost: about $0.02 per draft (cached prompts), $2.00 balance down to $1.82 after all five and both demos.
 Demos with the real model: typed 14/14, by voice in Chrome 14/14 (Whisper heard "Pune" as "pun"; the customer was still created).
 The request now carries about 21,000 tokens (was about 12,000) because there are more tools.
+
+## Hard-case run (2026-12-19, budget $0.20; the spend guard stopped at an estimated $0.165)
+12 single-call cases (5 follow-up steps, 7 ordering/refusal/navigation), one run each, real model, nothing confirmed. scripts/eval_hard.py. Drafts: B = current default, H = adds a "reply like a colleague" block, S = adds rules for multi-step requests and a stricter follow-up text, C = a compact guide.
+
+| Draft | Passed | Tokens sent (12 cases) | Misses |
+|---|---|---|---|
+| B (default) | 11 of 12 | 127,616 | case 7 |
+| H (human tone) | 10 of 12 | 128,420 | case 7; case 9 wrote a summary instead of a customer look-up (a fair alternative) |
+| S (step rules) | 11 of 12 | 160,107 | case 7 |
+| C (compact) | 10 of 12 | 117,774 | case 7; case 12 was a network error (RemoteProtocolError), not a wrong answer |
+
+Case 7, "Validate quote X and then add a note", failed in all four: the model validates first, although validated quotes cannot take a note. Draft S says in words to do the note first and still did not change it. This needs a code check (a rule table), not more prompt text.
+Nothing beat the default. S costs about 25 percent more tokens for no gain; C saves about 8 percent but the 12 cases cannot tell it apart from B. Tone (H) is not measured by these cases. One run per case, so a one-case difference is not a real difference. B stays the default.
