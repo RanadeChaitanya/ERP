@@ -104,6 +104,7 @@ def test_resolver_asks_for_the_minimum_fields_only():
 
 def test_resolver_specs_use_only_allowed_get_endpoints_that_exist():
     import json
+
     from app.registry.map.generate import SPEC
 
     ops = {f"{m.upper()} {p}" for p, v in json.loads(SPEC.read_text(encoding="utf-8"))["paths"].items() for m in v}

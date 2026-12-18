@@ -1,5 +1,6 @@
 from .common import create
 
+
 def test_update_product_price(test_client, data):
     c, path = test_client, f"/products/{data['product_id']}"
     old = float(c.get(path)["price"])

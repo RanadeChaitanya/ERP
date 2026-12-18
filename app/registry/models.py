@@ -84,7 +84,7 @@ class CodeOnlyConfig(Strict):
     notes: str = ""  # for reviewers: verification caveats
 
     @model_validator(mode="after")
-    def _consistent(self) -> "CodeOnlyConfig":
+    def _consistent(self) -> CodeOnlyConfig:
         if self.risk_class is RiskClass.R3:
             raise ValueError("R3 operations can appear in the map but can never be registered as tools")
         if self.status == "planned" and self.enabled:

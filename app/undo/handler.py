@@ -6,8 +6,8 @@ it is inside the time window, and (for documents) Dolibarr still reports it as a
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
-from typing import Callable
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from .. import config
 from ..dolibarr.client import DolibarrClient, DolibarrError
@@ -38,7 +38,7 @@ class UndoHandler:
     def __init__(self, ledger: Ledger, client_for: Callable[[str], DolibarrClient], clock: Callable[[], datetime] | None = None,
                  window_minutes: int | None = None):
         self.ledger, self.client_for = ledger, client_for
-        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.clock = clock or (lambda: datetime.now(UTC))
         self.window = timedelta(minutes=window_minutes if window_minutes is not None else config.UNDO_WINDOW_MINUTES)
 
     def undo(self, user: str, entry_id: int) -> str:

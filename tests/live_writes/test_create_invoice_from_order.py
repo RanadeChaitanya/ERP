@@ -1,6 +1,5 @@
-from datetime import datetime
 
-from .common import create, delete_order, draft_order, extras, undo
+from .common import create, delete_order, draft_order, extras
 
 
 def test_create_invoice_from_order(test_client, data):

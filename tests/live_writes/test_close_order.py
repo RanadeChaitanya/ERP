@@ -1,5 +1,6 @@
 from .common import create, draft_order
 
+
 def test_close_order(test_client, data):
     c = test_client
     _, oid = draft_order(c, data)

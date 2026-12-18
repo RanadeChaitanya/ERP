@@ -1,6 +1,5 @@
-from datetime import datetime
 
-from .common import create, delete_order, draft_order, extras, undo
+from .common import create, draft_order, undo
 
 
 def test_add_note_keeps_earlier_text_on_all_three_draft_types(test_client, data):
@@ -30,6 +29,7 @@ def test_add_note_keeps_earlier_text_on_all_three_draft_types(test_client, data)
 
 def test_add_note_refuses_a_non_draft(test_client, data):
     import pytest
+
     from app.handlers.writes import Refused, prepare
 
     ref = test_client.get("/orders", limit=1, sqlfilters="(t.fk_statut:=:3)")[0]["ref"]

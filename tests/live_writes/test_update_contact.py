@@ -2,6 +2,7 @@ import time
 
 from .common import create
 
+
 def test_update_contact(test_client, data):
     c = test_client
     last = f"Zed{int(time.time())}"

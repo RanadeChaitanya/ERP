@@ -2,6 +2,7 @@ import time
 
 from .common import create
 
+
 def test_reschedule_event(test_client):
     c = test_client
     title = f"Voice visit {int(time.time())}"

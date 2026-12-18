@@ -23,7 +23,7 @@ class RegistryError(Exception):
 def _check_schema(tool: Tool) -> list[str]:
     errs, s = [], tool.model_view.arguments
 
-    def walk(node: dict, path: str, is_root: bool = False) -> None:
+    def walk(node: dict, path: str) -> None:
         t = node.get("type")
         if t not in ALLOWED_SCHEMA_TYPES:
             errs.append(f"{path}: type {t!r} is not allowed")
@@ -48,7 +48,7 @@ def _check_schema(tool: Tool) -> list[str]:
     if s.get("type") != "object":
         errs.append("arguments must be a JSON Schema object")
     else:
-        walk(s, "arguments", True)
+        walk(s, "arguments")
     return errs
 
 

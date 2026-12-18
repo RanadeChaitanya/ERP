@@ -3,6 +3,7 @@
 
 import pytest
 
+
 def rows(c, path, **kw):
     return c.get(path, limit=kw.pop("limit", 3), **kw) or []
 

@@ -1,6 +1,11 @@
 """Read-only calls against the live Dolibarr API. Prints status and response shape; writes docs/endpoint_evidence.json.
 Run: python scripts/verify_endpoints.py   (needs DOLAPIKEY in env, or reads D:/ERP/secrets/dolibarr-admin.txt)"""
-import json, os, re, sys, urllib.parse, urllib.request, urllib.error
+import json
+import os
+import re
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 BASE = os.environ.get("DOLIBARR_BASE_URL", "http://localhost/api/index.php")

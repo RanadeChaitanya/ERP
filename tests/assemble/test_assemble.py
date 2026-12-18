@@ -1,10 +1,12 @@
-import json, os, re, warnings
+import os
+import re
+import warnings
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from app.registry.assemble import SYSTEM_PROMPT, Assembled, Candidate, Turn, User, assemble
+from app.registry.assemble import SYSTEM_PROMPT, Candidate, Turn, User, assemble
 from app.registry.registry import load_registry
 from app.registry.roles import TOOL_GROUP, allowed
 

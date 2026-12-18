@@ -95,9 +95,6 @@ class Settings(BaseSettings):
     feature_orchestrator: bool = False  # phase B
     feature_web_panel: bool = False  # phase C
     feature_policy_gate: bool = False  # phase D
-    feature_audit: bool = False  # phase E
-    feature_sequence_guard: bool = False  # phase F
-    feature_releases: bool = False  # phase G
 
     @field_validator("key_encryption_secret", "key_encryption_secret_previous")
     @classmethod

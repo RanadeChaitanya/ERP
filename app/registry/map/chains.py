@@ -1,5 +1,6 @@
 """Known multi-step sequences, written by hand. Guidance for planning only: every step still goes through the policy gate."""
-from ..models import Chain, ChainStep as S
+from ..models import Chain
+from ..models import ChainStep as S
 
 CHAINS = [
     Chain(name="order_for_customer", when="Create an order for a customer and some products",

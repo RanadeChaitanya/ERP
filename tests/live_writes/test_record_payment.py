@@ -1,8 +1,7 @@
-from datetime import datetime
 
 import pytest
 
-from .common import create, delete_order, draft_order, extras, undo
+from .common import create
 
 
 def test_record_part_payment_then_reverse(test_client, data):
@@ -21,7 +20,6 @@ def test_record_part_payment_then_reverse(test_client, data):
 
 
 def test_record_payment_refuses_overpayment_and_unknown_method(test_client, data):
-    import pytest
     from app.handlers.writes import NeedsAnswer, Refused, prepare
 
     inv = test_client.get("/invoices", status="unpaid", limit=1)[0]

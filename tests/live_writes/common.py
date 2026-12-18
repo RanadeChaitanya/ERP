@@ -5,7 +5,6 @@ from app.registry.registry import load_registry
 from app.undo.handler import UndoHandler
 from app.undo.ledger import Ledger
 
-
 # own-user id for an agenda owner: internal lookup (app/resolver/users.py keeps only the id), never a tool endpoint
 INTERNAL = {("GET", "/users/info")}
 

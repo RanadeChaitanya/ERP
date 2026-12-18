@@ -2,6 +2,7 @@ import time
 
 from .common import create, draft_order
 
+
 def quote(c, data):
     _, out = create(c, "create_draft_quote", {"customer_name": data["customer"], "lines": [{"product": data["product"], "quantity": 2}]})
     return out, c.get(f"/proposals/{out}")["ref"]

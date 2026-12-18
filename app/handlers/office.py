@@ -13,7 +13,7 @@ from .writes import NeedsAnswer, Prepared, Refused, _active_customer, _by_ref, _
 def _pick(rows: list[dict], text: str, what: str, *fields: str) -> dict:
     """The one row whose label contains the spoken words, or a question that lists the choices."""
     want = (text or "").strip().lower()
-    names = lambda r: next((str(r[f]) for f in fields if r.get(f)), "?")  # noqa: E731
+    names = lambda r: next((str(r[f]) for f in fields if r.get(f)), "?")
     hits = [r for r in rows if want and want in " ".join(str(r.get(f) or "") for f in fields).lower()]
     if len(hits) != 1:
         raise NeedsAnswer(f"Which {what}: " + ", ".join(names(r) for r in (hits or rows)[:6]) + "?")

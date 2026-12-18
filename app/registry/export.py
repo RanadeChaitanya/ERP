@@ -1,8 +1,6 @@
 """What leaves the registry. The model-facing list carries ONLY name, description and arguments."""
 from __future__ import annotations
 
-from pathlib import Path
-
 from .map.chains import CHAINS
 from .map.generate import OUT
 from .registry import Registry

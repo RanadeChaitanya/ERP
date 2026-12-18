@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -32,7 +32,7 @@ class Ledger:
 
     def add(self, record_type: str, record_id: str | int, user: str, tool: str, idempotency_key: str, created_at: datetime | None = None, restore: str | None = None) -> int:
         """Called by the write handler right after Dolibarr confirms the create. The same idempotency key cannot be added twice."""
-        at = (created_at or datetime.now(timezone.utc)).isoformat()
+        at = (created_at or datetime.now(UTC)).isoformat()
         cur = self.db.execute("INSERT INTO undo_ledger(record_type,record_id,user,created_at,tool,idempotency_key,restore) VALUES(?,?,?,?,?,?,?)",
                               (record_type, str(record_id), user, at, tool, idempotency_key, restore))
         self.db.commit()

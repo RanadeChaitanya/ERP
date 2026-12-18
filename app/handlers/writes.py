@@ -276,9 +276,8 @@ def same(rec: dict, values: dict) -> bool:
 
 def prepare(client: DolibarrClient, tool: str, args: dict) -> Prepared:
     load_registry().get(tool)  # unknown tool names fail here
-    from .sales import HANDLERS as SALES  # sales.py builds on this module
-
     from .office import HANDLERS as OFFICE
+    from .sales import HANDLERS as SALES  # sales.py builds on this module
 
     return {**HANDLERS, **SALES, **OFFICE}[tool](client, args)
 

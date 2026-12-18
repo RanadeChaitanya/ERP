@@ -43,6 +43,7 @@ def test_inactive_users_are_dropped():
 
 def test_no_tool_touches_users_and_every_users_operation_is_blocked():
     import json
+
     from app.registry.map.generate import SPEC
 
     for t in load_registry().list():

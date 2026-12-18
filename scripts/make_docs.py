@@ -1,6 +1,8 @@
 """Writes docs/api_map.md (tool -> endpoint, with how each was verified) and docs/coverage_and_size.md from generated data."""
-import json, sys
+import json
+import sys
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from app.registry.map.generate import OUT, SPEC

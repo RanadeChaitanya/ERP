@@ -88,7 +88,7 @@ def resolve(client: DolibarrClient, kind: str, text: str, *, role: str = "custom
     if kind == "product" and all(w.isdigit() for w in words):   # "item 42": match the numeric tail of a reference
         num = int(words[0])
         rows = [r for r in _search(client, spec, [f"{num:03d}", str(num)], extra) if re.search(rf"-0*{num}$", r.get("ref", ""))]
-        return _decide(spec, [(("exact", 1.0), r) for r in rows], text, numeric=True)
+        return _decide(spec, [(("exact", 1.0), r) for r in rows], text)
     rows = _search(client, spec, words, extra)
     scored = [(_score(words, r.get(spec.name_field, "")), r) for r in rows]
     if kind == "product":  # a product can also be found by its reference text
@@ -96,7 +96,7 @@ def resolve(client: DolibarrClient, kind: str, text: str, *, role: str = "custom
     return _decide(spec, scored, text)
 
 
-def _decide(spec: ResolverSpec, scored: list, text: str, numeric: bool = False) -> Resolution:
+def _decide(spec: ResolverSpec, scored: list, text: str) -> Resolution:
     exact = [r for (k, _), r in scored if k == "exact"]
     contains = [r for (k, _), r in scored if k == "contains"]
     if len(exact) == 1:

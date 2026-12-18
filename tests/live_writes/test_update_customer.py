@@ -1,5 +1,6 @@
 from .common import create
 
+
 def test_update_customer(test_client, data):
     c, path = test_client, f"/thirdparties/{data['customer_id']}"
     old = c.get(path).get("phone") or ""

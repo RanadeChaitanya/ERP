@@ -1,6 +1,6 @@
-from app.handlers.writes import NeedsAnswer, prepare
-
 import pytest
+
+from app.handlers.writes import NeedsAnswer, prepare
 
 
 def test_update_a_warehouse_needs_something_to_change(test_client, data):

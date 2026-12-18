@@ -2,6 +2,7 @@ import time
 
 from .common import create
 
+
 def test_create_product(test_client):
     name = f"Voice Widget {int(time.time())}"
     _, pid = create(test_client, "create_product", {"name": name, "price": 1500, "tax_percent": 18})

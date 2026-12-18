@@ -18,7 +18,7 @@ from pathlib import Path
 from ..models import MapEntry
 from ..registry import load_registry
 from ..tokens import count_tokens
-from .classify import blocked_reason, resource_of
+from .classify import blocked_reason
 
 HERE = Path(__file__).parent
 OUT = HERE / "generated"

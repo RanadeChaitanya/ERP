@@ -1,10 +1,10 @@
-import json, warnings
+import json
+import warnings
 from pathlib import Path
 
 import pytest
 
-from app.registry import picker
-from app.registry.picker import LOAD_SECTION_TOOL, KEYWORDS, load_section, pick
+from app.registry.picker import KEYWORDS, LOAD_SECTION_TOOL, load_section, pick
 from tests.picker.cases import CASES
 
 warnings.filterwarnings("ignore")
@@ -68,7 +68,9 @@ def test_conversation_window_helps_follow_ups():
 
 
 def test_load_section_tool_is_read_only_and_takes_only_known_names(monkeypatch):
-    import httpx, urllib.request
+    import urllib.request
+
+    import httpx
 
     def boom(*a, **k):
         raise AssertionError("load_section must not touch the network")

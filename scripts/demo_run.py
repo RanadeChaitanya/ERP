@@ -10,11 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.config import load_settings  # noqa: E402
-from app.dolibarr.client import DolibarrClient  # noqa: E402
-from app.llm.providers import build_adapter  # noqa: E402
-from app.orchestrator.orchestrator import Orchestrator  # noqa: E402
-from app.security.sessions import Session  # noqa: E402
+from app.config import load_settings
+from app.dolibarr.client import DolibarrClient
+from app.llm.providers import build_adapter
+from app.orchestrator.orchestrator import Orchestrator
+from app.security.sessions import Session
 
 C = "Sharma Trading Company"
 # (what is said, words the final record of that line must show, the tool the model must ask for; "" = none, handled by code). {quote}, {order}, {invoice} are filled from earlier answers.

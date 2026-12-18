@@ -1,8 +1,7 @@
-from datetime import datetime
-
-from .common import create, delete_order, draft_order, extras, undo
 
 import pytest
+
+from .common import create, extras, undo
 
 pytestmark = pytest.mark.skip(reason="module switched off in the sales-flow MVP")
 

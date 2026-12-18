@@ -12,7 +12,8 @@ from app.registry.registry import load_registry
 from app.registry.roles import allowed
 
 from ..unit.conftest import settings  # noqa: F401
-from ..unit.test_policy import Fake, who as session
+from ..unit.test_policy import Fake
+from ..unit.test_policy import who as session
 
 REG = load_registry()
 WRITES = sorted(t.name for t in REG.list() if t.code.risk_class.value != "R0")

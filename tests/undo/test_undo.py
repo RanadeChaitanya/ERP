@@ -1,14 +1,12 @@
-import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.dolibarr.client import DolibarrClient
 from app.registry.map.classify import DELETABLE, blocked_reason
 from app.undo.handler import UNDOABLE, UndoHandler, UndoRefused
 from app.undo.ledger import Ledger
 
-NOW = datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
 
 
 class FakeClient:
@@ -101,6 +99,7 @@ def test_idempotency_key_cannot_be_ledgered_twice():
 
 def test_the_handler_is_not_in_the_registry_and_is_never_exported_to_the_model():
     from datetime import date
+
     from app.registry.assemble import User, assemble
     from app.registry.export import model_tools
     from app.registry.registry import load_registry
@@ -117,6 +116,7 @@ def test_the_handler_is_not_in_the_registry_and_is_never_exported_to_the_model()
 
 def test_every_undoable_delete_exists_in_the_spec_and_is_blocked_for_the_model():
     import json
+
     from app.registry.map.generate import SPEC
 
     ops = {f"{m.upper()} {p}" for p, v in json.loads(SPEC.read_text(encoding="utf-8"))["paths"].items() for m in v}

@@ -40,13 +40,13 @@ def tool(name: str, description: str, arguments: dict, **code: Any) -> Tool:
     return Tool(model_view=ModelView(name=name, description=description, arguments=arguments), code=CodeOnlyConfig(**code))
 
 
-CUSTOMER = lambda arg="customer_name": Resolver(  # noqa: E731
+CUSTOMER = lambda arg="customer_name": Resolver(
     argument=arg, resource="thirdparties", endpoint=ep("GET", "/thirdparties"),
     match_on=["nom", "name_alias"], yields="socid")
-SUPPLIER = lambda arg="supplier_name": Resolver(  # noqa: E731
+SUPPLIER = lambda arg="supplier_name": Resolver(
     argument=arg, resource="thirdparties", endpoint=ep("GET", "/thirdparties"),
     match_on=["nom", "name_alias"], yields="socid")
-PRODUCT = lambda arg="product": Resolver(  # noqa: E731
+PRODUCT = lambda arg="product": Resolver(
     argument=arg, resource="products", endpoint=ep("GET", "/products"),
     match_on=["ref", "label", "barcode"], yields="fk_product")
 
@@ -66,4 +66,4 @@ def sensitive(**kw: Any) -> dict:
     return {"risk_class": "R2", "idempotent": False, "enabled": False, "introduced_in_phase": 3, "status": "planned", **kw}
 
 
-__all__ = ["ep", "s", "n", "b", "enum", "obj", "lines_arg", "tool", "CUSTOMER", "SUPPLIER", "PRODUCT", "reads", "drafts", "sensitive", "UndoRecipe"]
+__all__ = ["CUSTOMER", "PRODUCT", "SUPPLIER", "UndoRecipe", "b", "drafts", "enum", "ep", "lines_arg", "n", "obj", "reads", "s", "sensitive", "tool"]

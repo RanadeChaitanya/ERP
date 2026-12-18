@@ -2,6 +2,7 @@ import time
 
 from .common import create
 
+
 def test_create_customer(test_client):
     name = f"Voice Test {int(time.time())}"
     _, cid = create(test_client, "create_customer", {"name": name, "town": "Pune"})
