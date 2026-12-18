@@ -6,8 +6,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from ..resolver.resolver import resolve
-
-from .writes import NeedsAnswer, _active_customer, _lines, Prepared, Refused, _by_ref, _customer_name, _money, _not_past, _one, _party, _status, _ts
+from .writes import NeedsAnswer, Prepared, Refused, _active_customer, _by_ref, _customer_name, _lines, _money, _not_past, _one, _party, _status, _ts
 
 # record_type -> (list path, words). Only these can be deleted, and documents only while they are drafts.
 DOCUMENTS = {"order": "/orders", "quote": "/proposals", "invoice": "/invoices"}

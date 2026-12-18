@@ -13,7 +13,6 @@ import httpx
 from ...config import Settings
 from ..adapter import ModelReply, ModelUnavailable, ToolCall
 
-
 DEEPSEEK_URL = "https://api.deepseek.com"
 
 

@@ -47,8 +47,13 @@ class Settings(BaseSettings):
     max_tool_calls_per_request: int = Field(5, ge=1)
     conversation_ttl_seconds: int = Field(600, ge=1)
     speech_language: str = "en-IN"
-    speech_timeout_seconds: int = Field(8, ge=2, le=60)
+    speech_timeout_seconds: int = Field(15, ge=2, le=60)
     speech_stop_phrase: str = "stop listening"
+    stt_model_path: str = "models/whisper-small"  # faster-whisper model folder (Systran/faster-whisper-small)
+    tts_voice_path: str = "models/piper/en_US-lessac-medium.onnx"  # Piper voice (rhasspy/piper-voices)
+    panel_frame_ancestors: str = "http://127.0.0.1:8081 http://localhost:8081"  # who may show the panel in a frame (the Dolibarr module)
+    prompt_names: bool = False  # give the model a short list of this company's customer and product names, as data
+    speech_engine: str = Field("local", pattern="^(local|browser)$")  # which the panel uses
     index_budget_tokens: int = Field(6000, gt=0)
     picker_max_sections: int = Field(3, gt=0)
     conversation_window_turns: int = Field(4, ge=0)

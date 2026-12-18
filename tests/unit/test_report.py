@@ -1,5 +1,5 @@
-from app.handlers.reads import ReadResult
 from app.handlers import report
+from app.handlers.reads import ReadResult
 
 
 def _patch(monkeypatch):

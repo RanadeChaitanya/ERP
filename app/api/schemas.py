@@ -42,6 +42,8 @@ class CommandResponse(BaseModel):
     token: str | None = None
     sensitive: bool = False
     challenge: str | None = None
+    link: str = ""
+    steps: list[str] = []
     trace_id: str
 
 
@@ -49,6 +51,7 @@ class PanelConfig(BaseModel):
     speech_language: str
     speech_timeout_seconds: int
     stop_phrase: str
+    speech_engine: str = "local"
 
 
 class Me(BaseModel):
@@ -69,3 +72,7 @@ class ErrorBody(BaseModel):
     code: str
     message: str
     trace_id: str
+
+
+class SpeakRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=600)

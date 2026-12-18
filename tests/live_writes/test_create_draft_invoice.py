@@ -8,8 +8,9 @@ def test_create_draft_invoice_from_lines_and_from_an_accepted_quote(test_client,
     assert int(inv["status"]) == 0 and str(inv["socid"]) == data["customer_id"] and [float(x["qty"]) for x in inv["lines"]] == [3.0]
     c.request("DELETE", f"/invoices/{out}")
     _, qid = create(c, "create_draft_quote", {"customer_name": data["customer"], "lines": [{"product": data["product"], "quantity": 2}]})
-    from app.handlers.writes import Refused
     import pytest
+
+    from app.handlers.writes import Refused
     with pytest.raises(Refused, match="not accepted"):
         create(c, "create_draft_invoice", {"quote_reference": c.get(f"/proposals/{qid}")["ref"]})
     c.request("POST", f"/proposals/{qid}/validate", {"notrigger": 0})

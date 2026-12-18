@@ -11,15 +11,16 @@ from dataclasses import asdict
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from ..observability.tracing import trace_id
 from ..security.auth import AuthFailed, identity_for
 from ..security.roles import voice_roles
 from ..security.sessions import Session
-from .dependencies import COOKIE, Services, csrf_session, current_session, services
+from .dependencies import COOKIE, Services, csrf_session, current_session, local_speech, services
 from .errors import ApiError
-from .schemas import CancelRequest, CommandRequest, CommandResponse, ConfirmRequest, Health, KeyRequest, LoginRequest, Me, PanelConfig
+from .schemas import CancelRequest, CommandRequest, CommandResponse, ConfirmRequest, Health, KeyRequest, LoginRequest, Me, PanelConfig, SpeakRequest
 
 log = logging.getLogger("api")
 router = APIRouter()
@@ -138,7 +139,37 @@ def command_stream(body: CommandRequest, session: Session = Depends(csrf_session
 @router.get("/config", response_model=PanelConfig)
 def panel_config(sv: Services = Depends(services)) -> PanelConfig:
     s = sv.settings
-    return PanelConfig(speech_language=s.speech_language, speech_timeout_seconds=s.speech_timeout_seconds, stop_phrase=s.speech_stop_phrase)
+    return PanelConfig(speech_language=s.speech_language, speech_timeout_seconds=s.speech_timeout_seconds, stop_phrase=s.speech_stop_phrase, speech_engine=s.speech_engine)
+
+
+MAX_AUDIO = 8_000_000  # bytes; about a minute of compressed speech
+
+
+@router.post("/speech/transcribe")
+async def transcribe(request: Request, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> dict:
+    """One recording in, the words and a 0..1 confidence out. Hints are this user's own customer and product names."""
+    audio = await request.body()
+    if not audio or len(audio) > MAX_AUDIO:
+        raise ApiError(422, "bad_audio", "The recording was empty or too long.")
+    key = sv.keys.get(session.user_id)
+    engine = local_speech(sv)
+    hint = await run_in_threadpool(engine.hint, session.user_id, sv.client(key)) if key else ""
+    try:
+        text, confidence = await run_in_threadpool(engine.transcribe, audio, hint, sv.settings.speech_language[:2])
+    except Exception:
+        log.exception("transcribe failed")
+        raise ApiError(500, "speech_failed", "I could not hear that. Please type it instead.") from None
+    return {"text": text, "confidence": confidence}
+
+
+@router.post("/speech/speak")
+async def speak(body: SpeakRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> Response:
+    try:
+        wav = await run_in_threadpool(local_speech(sv).speak, body.text)
+    except Exception:
+        log.exception("speak failed")
+        raise ApiError(500, "speech_failed", "I could not speak that.") from None
+    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 def _actions(session: Session, sv: Services):

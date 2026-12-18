@@ -11,7 +11,7 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..audit.store import AuditLog
 from ..config import Settings
@@ -42,6 +42,25 @@ class Reply:
     token: str | None = None
     sensitive: bool = False
     challenge: str | None = None
+    link: str = ""  # the Dolibarr page of the record just changed, for the panel's Open button
+
+
+PAGES = {"/orders": "/commande/card.php?id={}", "/proposals": "/comm/propal/card.php?id={}", "/invoices": "/compta/facture/card.php?id={}",
+         "/thirdparties": "/societe/card.php?socid={}", "/products": "/product/card.php?id={}", "/contacts": "/contact/card.php?id={}"}
+
+
+def _page_of(prepared, outcome) -> str:
+    """Where in Dolibarr to look at what was just done: its own record page, never a deleted one."""
+    if prepared.open:
+        return prepared.open
+    if prepared.method == "DELETE":
+        return ""
+    if prepared.tool in CREATES:
+        resource, rid = CREATES[prepared.tool][1], outcome.record_id
+    else:
+        m = re.match(r"(/[a-z]+)/(\d+)", prepared.path)
+        resource, rid = m.groups() if m else ("", "")
+    return PAGES[resource].format(rid) if resource in PAGES and str(rid).isdigit() else ""
 
 
 def _reply(kind: str, text: str, choices: list[str] | None = None) -> Reply:
@@ -177,6 +196,7 @@ class Actions:
             return _reply("done", "Cancelled. Nothing was changed.")
 
     def confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None = None) -> Reply:
+        client.recent = self.recent.setdefault(session.session_id, {})  # the check before doing it resolves "that quote" again
         with self._lock:
             key = idempotency.key_for(token)
             if (stored := self.executed.replay(key, session.user_id, session.session_id)) is not None:
@@ -229,7 +249,8 @@ class Actions:
         if outcome.ok:
             entry = self.ledger.add(outcome.record_type, outcome.record_id, session.user_id, p.tool, key, restore=outcome.restore)
         self.executed.add(key, session.user_id, session.session_id, idempotency.args_hash(p.tool, p.args), outcome.message, entry)
-        return _reply("done" if outcome.ok else "error", outcome.message)
+        done = _reply("done" if outcome.ok else "error", outcome.message)
+        return replace(done, link=_page_of(prepared, outcome)) if outcome.ok else done
 
     def _remember(self, session_id: str, prepared: writes.Prepared, outcome) -> None:
         if prepared.tool in CREATES:

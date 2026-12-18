@@ -19,8 +19,8 @@ export function classifyReply(text, confidence = 1) {
 
 /** One listening turn: interim text is shown, only the final text is delivered, silence times out. */
 export class Listener {
-  constructor(engine, { lang, timeoutMs, onInterim = () => {}, onFinal, onError = () => {}, onState = () => {} }) {
-    Object.assign(this, { engine, lang, timeoutMs, onInterim, onFinal, onError, onState });
+  constructor(engine, { lang, timeoutMs, onInterim = () => {}, onFinal, onError = () => {}, onState = () => {}, onLevel = () => {} }) {
+    Object.assign(this, { engine, lang, timeoutMs, onInterim, onFinal, onError, onState, onLevel });
     this.turn = 0;
     this.active = false;
   }
@@ -39,6 +39,7 @@ export class Listener {
     wait();
     this.engine.start({
       lang: this.lang,
+      onLevel: (level) => { if (current()) this.onLevel(level); },
       onInterim: (text) => { if (current()) { wait(); this.onInterim(text); } },
       onFinal: (text, confidence) => { if (current()) { this.done(); this.onFinal(text, confidence); } },
       onError: (code) => { if (current()) { this.done(); this.onError(code); } },
@@ -54,7 +55,7 @@ export class Listener {
   abort() {
     if (!this.active) return;
     this.done();
-    this.engine.stop();
+    (this.engine.abort || this.engine.stop).call(this.engine); // a timeout or a cancel must not send the recording away
   }
 
   done() {
@@ -110,4 +111,108 @@ export class StreamingEngine {
   stop() {}
   speak(_text, onDone = () => {}) { onDone(); }
   cancelSpeech() {}
+}
+
+/** Hears with the server's own model (Whisper) and speaks with its voice (Piper): the browser only records and plays. */
+export class LocalEngine {
+  constructor({ csrf, win = window }) {
+    this.csrf = csrf; // () => the current CSRF token
+    this.win = win;
+    this.heardSpeech = false;
+  }
+
+  get available() { return Boolean(this.win.navigator?.mediaDevices?.getUserMedia && this.win.MediaRecorder && this.win.AudioContext); }
+
+  async start({ onInterim, onFinal, onError, onLevel = () => {} }) {
+    this.cancelled = false;
+    this.heardSpeech = false;
+    let stream;
+    try {
+      stream = await this.win.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      return onError(e?.name === "NotFoundError" ? "audio-capture" : "not-allowed");
+    }
+    if (this.cancelled) return stream.getTracks().forEach((t) => t.stop());
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find((t) => this.win.MediaRecorder.isTypeSupported(t)) || "";
+    const recorder = new this.win.MediaRecorder(stream, mime ? { mimeType: mime } : {});
+    const chunks = [];
+    const context = new this.win.AudioContext();
+    context.resume?.();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 1024;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    let floor = 0, calibrating = 0, lastTick = 0, quietSince = performance.now();
+    const began = quietSince;
+    Object.assign(this, { stream, recorder, context });
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => this.upload(chunks, recorder.mimeType || mime, { onInterim, onFinal, onError });
+    recorder.start();
+    this.meter = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      const rms = Math.sqrt(samples.reduce((s, v) => s + v * v, 0) / samples.length);
+      onLevel(Math.min(1, rms * 8));
+      const now = performance.now();
+      if (now - began < 400) { floor = Math.max(floor, rms); calibrating += 1; return; } // the room's own noise, measured before anyone speaks
+      if (rms > Math.max(floor * 3, 0.02)) {
+        this.heardSpeech = true;
+        quietSince = now;
+        if (now - lastTick > 1000) { lastTick = now; onInterim("Listening..."); } // keeps the silence timeout from ending a long sentence
+      }
+      if ((this.heardSpeech && now - quietSince > 1000) || now - began > 30000) this.stop();
+    }, 50);
+  }
+
+  release() {
+    clearInterval(this.meter);
+    this.context?.close?.();
+    this.stream?.getTracks().forEach((t) => t.stop());
+  }
+
+  /** Done talking (silence, or push-to-talk released): send what was recorded. */
+  stop() {
+    if (this.recorder?.state === "recording") this.recorder.stop();
+    this.release();
+  }
+
+  abort() {
+    this.cancelled = true;
+    if (this.recorder?.state === "recording") this.recorder.stop();
+    this.release();
+  }
+
+  async upload(chunks, mime, { onInterim, onFinal, onError }) {
+    if (this.cancelled) return;
+    if (!this.heardSpeech) return onError("no-speech");
+    onInterim("Understanding...");
+    try {
+      const response = await fetch("/speech/transcribe", { method: "POST", headers: { "Content-Type": mime || "audio/webm", "X-CSRF-Token": this.csrf() }, body: new Blob(chunks, { type: mime }) });
+      if (!response.ok) return onError("network");
+      const { text, confidence } = await response.json();
+      if (this.cancelled) return;
+      if (!text) onError("no-speech");
+      else onFinal(text, confidence);
+    } catch {
+      onError("network");
+    }
+  }
+
+  speak(text, onDone = () => {}) {
+    this.cancelSpeech();
+    const control = (this.control = new AbortController());
+    fetch("/speech/speak", { method: "POST", signal: control.signal, headers: { "Content-Type": "application/json", "X-CSRF-Token": this.csrf() }, body: JSON.stringify({ text: text.slice(0, 500) }) })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("speak"))))
+      .then((blob) => {
+        const audio = (this.audio = new Audio(URL.createObjectURL(blob)));
+        audio.onended = audio.onerror = () => { URL.revokeObjectURL(audio.src); onDone(); };
+        return audio.play();
+      })
+      .catch(() => { if (!control.signal.aborted) onDone(); });
+  }
+
+  cancelSpeech() {
+    this.control?.abort();
+    this.audio?.pause();
+    this.audio = null;
+  }
 }

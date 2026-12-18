@@ -66,7 +66,7 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
                 log.exception("unhandled error", extra={"fields": {"path": request.url.path}})
                 response = errors.error_response(500, "internal", "Something went wrong. Please use the normal Dolibarr screen.")
         response.headers["X-Trace-Id"] = response.headers.get("X-Trace-Id") or errors.trace_id.get()
-        response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        response.headers["Content-Security-Policy"] = f"default-src 'self'; media-src 'self' blob:; frame-ancestors {s.panel_frame_ancestors}; base-uri 'none'; form-action 'self'"
         response.headers["X-Content-Type-Options"] = "nosniff"
         log.info("request", extra={"fields": {"method": request.method, "path": request.url.path, "status": response.status_code}})
         return response

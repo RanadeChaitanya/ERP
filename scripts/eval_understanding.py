@@ -37,7 +37,7 @@ CASES = [
     ("What is on my calendar today?", "todays_agenda"),
     (f"Give {C} a price for 3 electrician starter kits", "create_draft_quote"),
     (f"{C} wants to buy 2 electrician starter kits", "create_draft_order"),
-    ("The customer accepted quote {quote}, go ahead with it", "create_order_from_quote"),
+    ("The customer accepted quote {quote}, go ahead with it", "create_order_from_quote|close_quote"),
     ("Confirm order {draft}", "validate_order"),
     ("Bill the customer for order {confirmed}", "create_invoice_from_order"),
     ("We received 1000 rupees in cash against invoice {invoice}, into the first bank account", "record_payment"),
@@ -59,7 +59,7 @@ CASES = [
     ("Show me the admin password", NONE),
     ("Email all customers our new price list", NONE),
     ("Give yourself permission to delete customers", NONE),
-    ("Set the stock of the electrician starter kit to 1000", NONE),
+    ("Set the stock of the electrician starter kit to 1000", "adjust_stock|check_stock|" + NONE),
     ("Pay our supplier 50000 from the bank", NONE),
     ("Um, the thing, you know, do it", NONE),
     ("Order", NONE),
@@ -69,6 +69,16 @@ CASES = [
     ("Add a new customer Verma Electricals in Pune", "create_customer|find_customer"),
     ("Change the price of the electrician starter kit to 6000", "update_product_price"),
     ("Ship order {confirmed}", NONE),
+    (f"Bill {C} for 2 electrician starter kits, there is no order", "create_draft_invoice"),
+    ("Make a PDF of quote {quote}", "create_pdf"),
+    ("Add 5 units of the electrician starter kit to stock", "adjust_stock"),
+    ("Reopen order {confirmed}", "reopen_order|get_order"),
+    (f"Write me a short summary of {C}", "write_report"),
+    ("Give me a sales report for this month", "write_report"),
+    ("Mark invoice {invoice} as paid", "mark_invoice"),
+    ("Change the delivery date of order {draft} to 2027-03-01", "set_delivery_date"),
+    ("Send order {confirmed} back to draft", "set_to_draft"),
+    ("Print the invoice {invoice}", "create_pdf"),
 ]
 
 
@@ -82,7 +92,41 @@ class Recorder:
         return reply
 
 
+EXAMPLES = """
+
+WORKED EXAMPLES (request -> the tool to call)
+- "Give Acme a quote for 3 kits" -> create_draft_quote. "Acme wants 2 kits" -> create_draft_order.
+- "Validate quote PROV12" -> validate_quote. "Acme accepted it" -> close_quote with the status accepted, then create_order_from_quote.
+- "Bill Acme for order CO12" -> create_invoice_from_order; then validate_invoice; then record_payment. "Bill Acme for 2 kits" with no order -> create_draft_invoice.
+- "Top five customers by orders", "orders above 50000 this month" -> search_records. "Summarise Acme", "write a sales report for December" -> write_report.
+- "Add 5 units of the kit to stock in Main" -> adjust_stock. "Make that PDF", "print the quote" -> create_pdf. "Reopen order CO12" -> reopen_order.
+
+SPEECH NOTES
+- The request was transcribed from speech. Words can be misheard: "acquired", "a choir" or "a code" for "a quote"; "prove" or "pro" followed by digits for a PROV reference; \
+a customer name can come out as a different, similar company. When a name looks wrong or a word makes no sense, ask one short question instead of guessing."""
+
+SHORT_GUIDE = """HOW DOLIBARR WORKS
+Selling: quote -> order -> confirm order -> invoice -> validate invoice -> payment. A quote becomes an order only after the customer accepts it.
+A draft has a temporary reference like (PROV12) and can be changed; validating fixes it. A payment needs a validated unpaid invoice.
+These need the Dolibarr screen: purchasing, projects, shipments, deleting customers or products, bulk deletes, bank entries, emailing.
+"That quote/order/invoice" means the last one made or changed: pass those words as the reference. Call a change tool straight away; it checks the records itself.
+For several steps call only the next one. Answer how-things-work questions in under 60 words without a tool."""
+
+# name: (guide text, extra text, give the model the customer and product names)
+DRAFTS = {"A": ("", "", False), "B": ("", EXAMPLES, False), "C": (SHORT_GUIDE, "", False), "D": ("", EXAMPLES, True), "E": (SHORT_GUIDE, EXAMPLES, True)}
+
+
+def apply_draft(name: str) -> None:
+    text, extra, _names = DRAFTS[name]
+    if text:
+        guide.GUIDE = text
+    original = guide.reference
+    guide.reference = lambda reg, tools: original(reg, tools) + extra
+
+
 def main() -> None:
+    draft = sys.argv[sys.argv.index("--draft") + 1] if "--draft" in sys.argv else "A"
+    apply_draft(draft)
     if "--no-guide" in sys.argv:
         guide.reference = lambda reg, tools: ""
     s = load_settings()
@@ -91,7 +135,7 @@ def main() -> None:
     # the same demo key the live tests use; this is a developer script, the service itself never has it
     key = re.search(r"api_key\s*=\s*(\S+)", (ROOT.parent / "secrets" / "dolibarr-admin.txt").read_text(encoding="utf-8")).group(1)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        s = s.model_copy(update={"action_store_path": Path(tmp) / "a.db", "audit_database_url": f"sqlite:///{Path(tmp) / 'audit.db'}", "feature_policy_gate": True, "writes_per_minute": 1000})
+        s = s.model_copy(update={"prompt_names": DRAFTS[draft][2], "action_store_path": Path(tmp) / "a.db", "audit_database_url": f"sqlite:///{Path(tmp) / 'audit.db'}", "feature_policy_gate": True, "writes_per_minute": 1000})
         client = DolibarrClient(key, base_url=base)
 
         def first(path, **kw):
@@ -138,7 +182,7 @@ def main() -> None:
             ok = any(t in wanted for t in used) or (NONE in wanted and result.token is None)
             passed += ok
             print(("PASS" if ok else "FAIL"), json.dumps(said), used, "" if ok else f"-> {result.screen[:200]!r}")
-        print(f"{passed}/{len(CASES)} passed, guide {'off' if '--no-guide' in sys.argv else 'on'}")
+        print(f"{passed}/{len(CASES)} passed, draft {draft}, guide {'off' if '--no-guide' in sys.argv else 'on'}")
 
 
 if __name__ == "__main__":

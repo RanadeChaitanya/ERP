@@ -15,7 +15,7 @@ BLOCKED_RESOURCES = {
 }
 # Paths that touch accounting closure, bulk work, or raw files. None of these exist in the 24.0.4 spec today
 # (checked), but the rule stays so a future spec cannot slip one in.
-BLOCKED_PATH_PATTERN = re.compile(r"bulk|mass|closure|fiscalyear|accountancy|lockdate|period", re.I)
+BLOCKED_PATH_PATTERN = re.compile(r"bulk|mass|closure|fiscalyear|accountancy|lockdate|period", re.IGNORECASE)
 # Uploading or deleting files is not something a person can safely confirm by voice.
 BLOCKED_METHOD_RESOURCE = {("POST", "documents"): "file upload", ("PUT", "documents"): "file change"}
 

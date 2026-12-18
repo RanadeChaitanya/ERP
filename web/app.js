@@ -1,8 +1,12 @@
 // The panel. It shows what the server says, word for word, and only ever inserts it as text (never as HTML).
-import { BrowserEngine, Listener, classifyReply, clean } from "./speech.js";
+import { BrowserEngine, Listener, LocalEngine, classifyReply, clean } from "./speech.js";
 
 const $ = (id) => document.getElementById(id);
-const engine = window.voiceEngine || new BrowserEngine(); // tests may supply their own
+let engine = window.voiceEngine || new BrowserEngine(); // tests may supply their own; the server's own models replace it below when configured
+const embedded = window.parent !== window; // shown inside the Dolibarr drawer
+const parentOrigin = location.ancestorOrigins?.[0] || (document.referrer ? new URL(document.referrer).origin : "");
+if (embedded) document.body.classList.add("embedded");
+const remembered = JSON.parse(sessionStorage.getItem("voice-log") || "[]"); // survives Dolibarr moving to another page
 const NOT_HEARD = {
   "not-allowed": "The microphone is blocked. Allow it in the browser, or type instead.",
   "service-not-allowed": "Speech recognition is not allowed here. Please type instead.",
@@ -27,11 +31,25 @@ function notice(text) {
   $("notice").hidden = !text;
 }
 
-function logLine(text, mine = false) {
+function logLine(text, mine = false, steps = [], keep = true) {
   const li = document.createElement("li");
   li.textContent = text;
   if (mine) li.className = "me";
+  if (steps.length) {
+    const small = document.createElement("small");
+    small.textContent = steps.join(" > ");
+    li.append(small);
+  }
   $("log").append(li);
+  if (keep) {
+    remembered.push({ text, mine, steps });
+    sessionStorage.setItem("voice-log", JSON.stringify(remembered.slice(-40)));
+  }
+}
+
+/** Asks the Dolibarr page around us (if any) to show a record. The page checks who is asking and where to. */
+function openInDolibarr(path) {
+  if (embedded && path) window.parent.postMessage({ type: "voice-open", path }, parentOrigin || "*");
 }
 
 async function api(path, body) {
@@ -54,12 +72,15 @@ function signedIn(me) {
   $("login").hidden = Boolean(me);
   $("panel").hidden = !me;
   $("who").hidden = !me;
+  $("dock").hidden = !me;
   if (me && !engine.available) notice(NO_SPEECH);
   $("who-name").textContent = me ? `${me.display_name || me.login} (${me.roles.join(", ") || "no voice role"})` : "";
   if (!me) {
     pending = null;
     $("preview").hidden = $("result").hidden = true;
     $("log").replaceChildren();
+    remembered.length = 0;
+    sessionStorage.removeItem("voice-log");
     listener?.abort();
     engine.cancelSpeech();
   }
@@ -74,7 +95,11 @@ function show(result) {
   pending = null;
   $("preview").hidden = $("result").hidden = true;
   $("choices").replaceChildren();
-  logLine(result.screen);
+  logLine(result.screen, false, result.steps || []);
+  $("steps").hidden = !(result.steps || []).length;
+  $("steps").textContent = (result.steps || []).join(" > ");
+  $("open").hidden = !(embedded && result.link);
+  $("open").onclick = () => openInDolibarr(result.link);
   if (result.kind === "confirm" && result.token) {
     pending = { token: result.token, sensitive: result.sensitive };
     $("preview-text").textContent = result.screen;
@@ -97,7 +122,12 @@ function show(result) {
     $("result").hidden = false;
     status("Done");
   }
-  speak(result.spoken, listenAgain);
+  // after a change, Dolibarr shows the record once the reply has been spoken (the page reloads and would cut it off)
+  const follow = $("follow").checked && result.kind === "done" && result.link;
+  let moved = false;
+  const next = () => { if (moved) return; moved = true; if (follow) openInDolibarr(result.link); listenAgain(); };
+  setTimeout(next, 6000); // a reply that never finishes playing must not keep Dolibarr from showing the record
+  speak(result.spoken, next);
 }
 
 function parseEvent(block) {
@@ -216,7 +246,7 @@ function notHeard(code) {
 function setUpSpeech() {
   if (!engine.available) {
     $("mic").disabled = $("handsfree").disabled = true;
-    $("mic").textContent = "No microphone";
+    $("mic-label").textContent = "No microphone";
     return;
   }
   listener = new Listener(engine, {
@@ -225,9 +255,12 @@ function setUpSpeech() {
     onInterim: (text) => { $("transcript").textContent = text; },
     onFinal: heard,
     onError: notHeard,
+    onLevel: (level) => { document.documentElement.style.setProperty("--level", level.toFixed(2)); $("mic").style.setProperty("--level", level.toFixed(2)); },
     onState: (on) => {
       $("mic").setAttribute("aria-pressed", String(on));
-      $("mic").textContent = on ? "Listening... tap to stop" : "Tap to talk";
+      $("mic-label").textContent = on ? "Listening... tap to stop" : "Tap to talk";
+      document.body.classList.toggle("listening", on);
+      if (!on) { document.documentElement.style.setProperty("--level", "0"); $("mic").style.setProperty("--level", "0"); }
       if (on) status("Listening");
     },
   });
@@ -277,6 +310,12 @@ $("challenge-read").addEventListener("click", () => engine.speak([...$("challeng
 $("mute").addEventListener("change", () => engine.cancelSpeech());
 
 config = await (await api("/config")).json();
+if (!window.voiceEngine && config.speech_engine === "local") {
+  const local = new LocalEngine({ csrf: () => csrf || "" });
+  if (local.available) engine = local;
+}
+$("engine-tag").textContent = window.voiceEngine ? "" : engine instanceof LocalEngine ? "Hearing: Whisper (on this computer)" : "Hearing: browser";
+for (const line of remembered) logLine(line.text, line.mine, line.steps, false);
 setUpSpeech();
 const me = await api("/me");
 signedIn(me.ok ? await me.json() : null);

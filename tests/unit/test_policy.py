@@ -291,3 +291,19 @@ def test_that_quote_means_the_last_record_made_in_this_session(made):
     actions._remember("s1", writes.Prepared("validate_quote", "x", "POST", "/proposals/9/validate"), None)
     erp.recent = actions.recent["s1"]
     assert _by_ref(erp, "/proposals", "that quote")["ref"] == "PR1"
+
+
+def test_that_quote_still_means_the_same_record_when_the_action_is_confirmed(made, monkeypatch):
+    """The check made before doing it resolves the words again, with a client of its own: it must know the last record too."""
+    actions, erp, _, _ = made
+    seen = []
+
+    def prepare(client, tool, args):
+        seen.append(getattr(client, "recent", None))
+        return writes.Prepared(tool, "Do it.", "POST", "/contacts", {"lastname": "x"})
+
+    monkeypatch.setattr(writes, "prepare", prepare)
+    actions.recent["s1"] = {"/proposals": "5"}
+    proposed = actions.propose(who(), erp, "create_contact", ARGS)
+    actions.confirm(who(), Fake(), proposed.token)
+    assert seen[-1] == {"/proposals": "5"}

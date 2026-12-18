@@ -29,6 +29,7 @@ class Services:
     authenticator: Authenticator
     role_map: dict
     orchestrator: Orchestrator
+    speech: object = None  # app.speech.engine.LocalSpeech, made on first use
 
     def client(self, api_key: str | None) -> DolibarrClient:
         return DolibarrClient(api_key, base_url=str(self.settings.dolibarr_base_url), http=self.http, retries=self.settings.dolibarr_read_retries)
@@ -36,6 +37,14 @@ class Services:
 
 def services(request: Request) -> Services:
     return request.app.state.services
+
+
+def local_speech(sv: Services):
+    if sv.speech is None:
+        from ..speech.engine import LocalSpeech
+
+        sv.speech = LocalSpeech(sv.settings)
+    return sv.speech
 
 
 def current_session(request: Request) -> Session:

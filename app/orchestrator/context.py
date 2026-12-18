@@ -18,9 +18,9 @@ def normalise(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
-def build(reg: Registry, text: str, name: str, roles: tuple[str, ...], history: list[Turn], candidates: list[Candidate], sections: Pick | None = None, disabled: list[str] | tuple = ()) -> Assembled:
+def build(reg: Registry, text: str, name: str, roles: tuple[str, ...], history: list[Turn], candidates: list[Candidate], sections: Pick | None = None, disabled: list[str] | tuple = (), extra: str = "") -> Assembled:
     ctx = assemble(text, User(name, roles), history, candidates, today=date.today(), reg=reg, sections=sections)
     system = re.sub(r"\b(?:callable|planned):(\w+)", lambda m: "switched off here" if m.group(1) in disabled else m.group(0), ctx.system)
     tools = [t for t in ctx.tools if t["function"]["name"] not in disabled]
     names = [n for n in ctx.tool_names if n not in disabled]
-    return replace(ctx, system=system + "\n\n" + guide.reference(reg, names), tools=tools, tool_names=names)
+    return replace(ctx, system=system + "\n\n" + guide.reference(reg, names) + (("\n\n" + extra) if extra else ""), tools=tools, tool_names=names)

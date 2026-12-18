@@ -138,14 +138,26 @@ def test_preview_shows_the_server_text_as_text_with_the_right_controls(page):
 
 
 @pytest.mark.parametrize(
-    "said,confidence,expected", [("Yes.", 0.9, "confirm"), ("umm maybe", 0.9, "cancel"), ("yes", 0.3, "cancel"), ("yes but change it", 0.9, "cancel"), ("no", 0.9, "cancel")]
+    "said,confidence,expected", [("umm maybe", 0.9, "cancel"), ("yes but change it", 0.9, "cancel"), ("no", 0.9, "cancel")]
 )
-def test_only_a_clear_confident_yes_confirms(page, said, confidence, expected):
+def test_only_a_clear_no_or_unclear_speech_ends_a_preview_and_never_a_yes(page, said, confidence, expected):
     sign_in(page)
     calls = open_preview(page)
     say(page, said, confidence)
     page.wait_for_selector("#preview", state="hidden")
     assert calls == [(expected, {"token": "tok-1"})]
+
+
+@pytest.mark.parametrize("said", ["Yes.", "yes go ahead", "confirm"])
+def test_a_spoken_yes_never_confirms_only_the_button_does(page, said):
+    sign_in(page)
+    calls = open_preview(page)
+    say(page, said, 0.99)
+    page.wait_for_selector("#notice:not([hidden])")
+    assert calls == [] and page.is_visible("#preview") and "press Confirm" in page.inner_text("#notice")
+    page.click("#confirm")
+    page.wait_for_selector("#preview", state="hidden")
+    assert calls == [("confirm", {"token": "tok-1"})]
 
 
 def test_silence_confirms_nothing(page):
