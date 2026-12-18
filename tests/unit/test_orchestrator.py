@@ -179,3 +179,13 @@ def test_no_credential_reaches_the_prompt_through_the_api(settings):
 def test_a_copied_history_line_is_turned_into_a_real_call(settings):
     o, model = make(settings, ModelReply(text="proposed find_customer; (the checker showed the preview)"), call("find_customer", customer_name="Sharma"))
     assert o.handle("find Sharma", session(), Erp()).kind == "done" and len(model.requests) == 3  # copy, real call, follow-up
+
+
+def test_a_correction_sees_the_preview_that_is_still_waiting(settings):
+    from types import SimpleNamespace
+
+    o, model = make(settings.model_copy(update={"feature_policy_gate": True}), ModelReply(text="ok"))
+    o.actions.pending["sid"] = SimpleNamespace(tool="create_draft_quote", args={"lines": [{"product": "kit", "quantity": 3}]})
+    o.handle("make it 4", session(), Erp())
+    sent = model.requests[0]["messages"][-1]["content"]
+    assert "make it 4" in sent and "create_draft_quote" in sent and "NOT done" in sent

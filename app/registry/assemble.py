@@ -80,6 +80,28 @@ def _filter_index(text: str, tools_ok: set[str], all_tools: set[str]) -> str:
     return re.sub(r"; tools: ([a-z_, ]+)", tools_clause, text)
 
 
+def _tools_of_sections(overview: str, picked: list[str]) -> tuple[set[str], set[str]]:
+    """(tools of the picked areas, every tool some area lists). A tool no area lists is a look-up that works across areas."""
+    listed, keep = set(), set()
+    for line in overview.splitlines():
+        m = re.match(r"- (\w+): .*?tools: (.+)$", line)
+        if m:
+            names = {n.strip() for n in m.group(2).split(",")}
+            listed |= names
+            if m.group(1) in picked:
+                keep |= names
+    return keep, listed
+
+
+def _lean(tool: dict) -> dict:
+    """The copy sent to the model: example values cost tokens on every request and the descriptions already say what a value looks like."""
+    def strip(n):
+        if isinstance(n, dict):
+            return {k: strip(v) for k, v in n.items() if k != "examples"}
+        return [strip(x) for x in n] if isinstance(n, list) else n
+    return strip(tool)
+
+
 def assemble(request: str, user: User, history: list[Turn] | None = None, candidates: list[Candidate] | None = None, *,
              today: date, reg: Registry | None = None, include_planned: bool = False, sections: Pick | None = None) -> Assembled:
     reg = reg or load_registry()
@@ -87,10 +109,15 @@ def assemble(request: str, user: User, history: list[Turn] | None = None, candid
     candidates = candidates or []
     all_tools = {t.name for t in reg.list()}
     tools_ok = {t.name for t in reg.list() if any(allowed(r, t.name) for r in user.roles)}
-    tool_list = [x for x in model_tools(reg, include_planned=include_planned) if x["function"]["name"] in tools_ok]
-    tool_list.append(LOAD_SECTION_TOOL)
     picked = sections or pick(request, [t.text for t in history if t.role == "user"])
     overview = (OUT / "overview.txt").read_text(encoding="utf-8")
+    tool_list = [x for x in model_tools(reg, include_planned=include_planned) if x["function"]["name"] in tools_ok]
+    unsure = picked.low_confidence or set(picked.sections) <= {"third_parties"}  # a name alone says nothing about the action: send everything
+    if not (include_planned or unsure):  # only the tools of the areas in play; load_section adds an area (and its tools) on the next call
+        keep, listed = _tools_of_sections(overview, picked.sections)
+        tool_list = [x for x in tool_list if x["function"]["name"] in keep or x["function"]["name"] not in listed]
+    tool_list = [_lean(x) for x in tool_list] + [LOAD_SECTION_TOOL]
+    tools_ok = {x["function"]["name"] for x in tool_list} & tools_ok
     secs = [(OUT / "sections" / f"{s}.txt").read_text(encoding="utf-8") for s in picked.sections]
     index = _filter_index("\n\n".join([overview, *secs]), tools_ok, all_tools)
     chains = [c for c in CHAINS if all(s.tool in tools_ok for s in c.steps)]  # only plans this role can carry out

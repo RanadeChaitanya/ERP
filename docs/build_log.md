@@ -184,3 +184,9 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Removed the early planning-eval harness (tests/planning, tests/evals/planning_*, scripts/build_planning_prompt.py) and scripts/smoke_llm.py (check_model.py replaces it); three unused feature flags and two unused parameters; ruff safe fixes (128 -> 23 warnings left). Rewrote README.
 - Not reformatted: `ruff format` would touch 39 files, so it was left out to keep the diff small.
 - Results after cleanup: 814 offline tests passed, 6 of 6 browser-script tests.
+
+## Second pass: smaller prompt, corrections, read-back, start script
+- assemble.py: tools narrowed by picked area (picker keywords added for bank, merge, discount, PDF, buy); `unsure` = low confidence or only third_parties picked -> all tools. First try broke 3 cases (PDF x2 and "wants to buy": create_draft_order is listed under orders, which was not picked); fixed by keywords and the unsure rule, then re-measured.
+- Results with the real model: eval draft B 50/52 before the fix, 52/52 after; typed demo 10/14 before the fix, 14/14 after. Average prompt estimate 9.9k tokens (character-based estimate, not the provider's count); real count before the change was 21,273 for an all-tools request.
+- Tests changed on purpose: browser tests said unclear speech of any length cancels a preview; now only 1-2 word noise cancels and longer phrases are corrections (tests updated and one added); overview size test unchanged.
+- Balance: $1.82 -> $1.70 for this pass (three eval/demo runs).

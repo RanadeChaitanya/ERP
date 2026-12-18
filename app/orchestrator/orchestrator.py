@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
@@ -173,7 +174,11 @@ class Orchestrator:
             return _result(self.actions.review(session, client, m.group(1)))
         memory = self.conversations.get(session.session_id)
         utterance = clarify.expand_answer(said, memory.choices)
-        result, note = self._run(utterance, session, client, memory, on_status)
+        waiting = self.actions.pending.get(session.session_id) if self.actions else None
+        ask = utterance if not waiting else (  # a correction such as "make it 4": the model must see what is waiting, which is not in Dolibarr yet
+            f"{utterance}\n\n(An earlier request is still waiting for the person's click and is NOT done: {waiting.tool} {json.dumps(waiting.args, ensure_ascii=False)}. "
+            "If this request changes it, call the same tool again with the whole corrected request. If it is unrelated, treat it as new.)")
+        result, note = self._run(ask, session, client, memory, on_status)
         if result.kind != "error":
             heard = said if utterance == said else f"{said} ({utterance})"
             self.conversations.add(session.session_id, heard, note, result.choices)

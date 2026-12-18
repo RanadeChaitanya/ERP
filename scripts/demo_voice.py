@@ -18,8 +18,9 @@ import time
 from pathlib import Path
 
 from demo_run import ROOT, SCRIPT, DolibarrClient, load_settings
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as Timeout
-from playwright.sync_api import Error as PlaywrightError, sync_playwright
+from playwright.sync_api import sync_playwright
 
 DOLIBARR = "http://127.0.0.1:8081/"
 SHOTS = ROOT / "var" / "shots"

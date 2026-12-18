@@ -16,14 +16,14 @@ from .tokens import count_tokens
 # Demo vocabulary (product nouns) is at the end of products_stock: replace it per customer.
 KEYWORDS: dict[str, list[tuple[str, float]]] = {
     "third_parties": [("customer", 2), ("client", 2), ("third party", 2), ("company", 1), ("contact", 2), ("phone", 1.5), ("email address", 2),
-                      ("prospect", 2), ("town", 1), ("address", 1.5), ("account manager", 1.5), ("who is", 0.5), ("find", 1.5), ("look up", 1.5)],
+                      ("prospect", 2), ("town", 1), ("address", 1.5), ("account manager", 1.5), ("sales rep", 2.5), ("merge", 2.5), ("duplicate", 1.5), ("discount", 1.5), ("who is", 0.5), ("find", 1.5), ("look up", 1.5)],
     "products_stock": [("stock", 3), ("inventory", 3), ("warehouse", 2.5), ("product", 2), ("item", 2), ("sku", 2), ("on hand", 2), ("in stock", 3),
                        ("units", 1), ("left", 0.7), ("price", 1.5), ("unit price", 2), ("barcode", 2), ("steel", 1), ("bolt", 1.5), ("nut", 0.7), ("gasket", 1.5),
                        ("pump", 1.5), ("valve", 1.5), ("hose", 1.5), ("bearing", 1.5), ("component", 1.5), ("material", 1), ("arrived", 0.8), ("shortage", 2)],
     "proposals": [("quote", 3), ("quotation", 3), ("proposal", 3), ("estimate", 2), ("price offer", 3), ("accepted", 0.7)],
-    "orders": [("sales order", 3), ("order", 2.2), ("shipment", 2), ("ship", 1), ("delivery", 1.5), ("deliver", 1.5), ("dispatch", 1.5), ("confirm", 1.2), ("draft", 0.6)],
+    "orders": [("sales order", 3), ("order", 2.2), ("shipment", 2), ("ship", 1), ("delivery", 1.5), ("deliver", 1.5), ("dispatch", 1.5), ("confirm", 1.2), ("draft", 0.6), ("billed", 1.5), ("wants to buy", 3), ("buy", 2)],
     "invoices_payments": [("invoice", 3), ("bill", 2), ("payment", 3), ("paid", 1.5), ("unpaid", 3), ("overdue", 3), ("outstanding", 2), ("receivable", 3),
-                          ("bank", 2), ("credit note", 3), ("receipt", 1.5), ("owe", 2), ("cheque", 2), ("remittance", 2)],
+                          ("bank", 2), ("transfer", 1.5), ("petty cash", 2), ("account balance", 1.5), ("bank fee", 2), ("credit note", 3), ("receipt", 1.5), ("owe", 2), ("cheque", 2), ("remittance", 2)],
     "purchasing": [("purchase order", 4), ("supplier", 3), ("vendor", 3), ("purchase", 2), ("procurement", 3), ("reorder", 2), ("supplier invoice", 4), ("raise a po", 3), ("steel supplier", 1)],
     "agenda": [("agenda", 3), ("calendar", 3), ("meeting", 3), ("appointment", 3), ("call", 1.5), ("schedule", 2), ("follow-up", 2), ("follow up", 2),
                ("visit", 2), ("reminder", 2), ("event", 2), ("book a", 1.5), ("kickoff", 2), ("today", 0.8), ("tomorrow", 0.5)],
@@ -33,7 +33,7 @@ KEYWORDS: dict[str, list[tuple[str, float]]] = {
                   ("subscription", 3), ("recruit", 3), ("candidate", 3), ("hiring", 3), ("employee", 2), ("timesheet", 3)],
     "manufacturing": [("manufacturing", 4), ("bill of materials", 4), ("bom", 3), ("production", 3), ("work order", 3), ("batch", 2), ("assembly", 2), ("workstation", 3)],
     "system_and_other": [("permission", 4), ("user", 1.5), ("setting", 3), ("configuration", 3), ("admin", 2), ("password", 3), ("login", 3), ("email template", 4),
-                         ("upload", 2), ("exchange rate", 3), ("currency", 2), ("attachment", 2)],
+                         ("pdf", 3), ("print", 2), ("upload", 2), ("exchange rate", 3), ("currency", 2), ("attachment", 2)],
 }
 # Common speech-recognition confusions for the words above. WRITTEN WHILE THE TEST SET WAS KNOWN, so accuracy is reported with and without it.
 ASR_CONFUSIONS: dict[str, list[tuple[str, float]]] = {

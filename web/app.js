@@ -1,5 +1,5 @@
 // The panel. It shows what the server says, word for word, and only ever inserts it as text (never as HTML).
-import { BrowserEngine, Listener, LocalEngine, classifyReply, clean } from "./speech.js";
+import { BrowserEngine, Listener, LocalEngine, classifyReply, clean, isCorrection } from "./speech.js";
 
 const $ = (id) => document.getElementById(id);
 let engine = window.voiceEngine || new BrowserEngine(); // tests may supply their own; the server's own models replace it below when configured
@@ -139,7 +139,7 @@ function parseEvent(block) {
 /** Sends a request once. If the connection drops we say so and do NOT send it again. */
 async function send(text) {
   if (busy || !text.trim()) return;
-  if (pending) return answer(classifyReply(text), "typed");
+  if (pending) return answer(classifyReply(text), "typed", text);
   busy = true;
   notice("");
   logLine(text, true);
@@ -174,12 +174,17 @@ async function send(text) {
 }
 
 /** yes | no | unclear, from voice or keyboard. Only a clear yes can confirm, and never a sensitive action. */
-async function answer(reply, how) {
+async function answer(reply, how, lastText = "") {
   if (!pending) return;
   if (reply === "yes") { // a spoken or typed yes never confirms: only the button does
     const message = "To go ahead, press Confirm. Saying yes does not confirm.";
     notice(message);
     return speak(message);
+  }
+  if (reply === "unclear" && isCorrection(lastText)) { // a correction: a new request that replaces this preview
+    pending = null;
+    $("preview").hidden = true;
+    return send(lastText);
   }
   if (reply === "unclear" && how === "typed") return notice("Please answer yes or no, or use the buttons. Nothing has been done.");
   return decide("/cancel");
@@ -227,7 +232,7 @@ function heard(text, confidence) {
     engine.cancelSpeech();
     return status("Stopped listening");
   }
-  if (pending) return answer(classifyReply(text, confidence), "voice");
+  if (pending) return answer(classifyReply(text, confidence), "voice", text);
   send(text);
 }
 

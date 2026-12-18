@@ -32,7 +32,8 @@ def create_warehouse(c, a):
     name = a["name"].strip()
     if any(name.lower() == str(w.get("label") or w.get("ref")).lower() for w in c.get("/warehouses", limit=100) or []):
         raise Refused(f"There is already a warehouse called {name}.")
-    return Prepared("create_warehouse", f"CREATE warehouse {name}.", "POST", "/warehouses", {"label": name, "ref": name, "statut": 1}, done="The warehouse was created.")
+    return Prepared("create_warehouse", f"CREATE warehouse {name}.", "POST", "/warehouses", {"label": name, "ref": name, "statut": 1}, done="The warehouse was created.",
+                    check=lambda c, out: (c.get(f"/warehouses/{out}") or {}).get("label") == name)
 
 
 def update_warehouse(c, a):
@@ -41,7 +42,7 @@ def update_warehouse(c, a):
     if not body:
         raise NeedsAnswer("What should change: its name or its description?")
     body = {("label" if k == "new_name" else k): v for k, v in body.items()}
-    return Prepared("update_warehouse", f"CHANGE warehouse {w.get('label') or w['ref']}: " + ", ".join(f"{k} to '{v}'" for k, v in body.items()) + ".", "PUT", f"/warehouses/{w['id']}", body,
+    return Prepared("update_warehouse", f"CHANGE warehouse {w.get('label') or w['ref']}: " + ", ".join(f"{k} to '{v}'" for k, v in body.items()) + ".", "PUT", f"/warehouses/{w['id']}", body, expect=body,
                     done="The warehouse was changed.")
 
 
@@ -54,7 +55,7 @@ def create_bank_account(c, a):
     ref = re.sub(r"[^A-Z0-9]", "", name.upper())[:12] or "ACCOUNT"
     return Prepared("create_bank_account", f"CREATE bank account {name} in {like.get('currency_code') or 'INR'}.", "POST", "/bankaccounts",
                     {"ref": ref, "label": name, "currency_code": like.get("currency_code") or "INR", "country_id": int(like.get("country_id") or 117), "type": 1},
-                    done="The bank account was created.")
+                    done="The bank account was created.", check=lambda c, out: (c.get(f"/bankaccounts/{out}") or {}).get("label") == name)
 
 
 def transfer_between_accounts(c, a):
@@ -67,7 +68,8 @@ def transfer_between_accounts(c, a):
     day = a.get("date")
     return Prepared("transfer_between_accounts", f"MOVE {_money(amount)} from {src['label']} to {dst['label']}" + (f" on {day}" if day else "") + ". This cannot be undone by voice.", "POST", "/bankaccounts/transfer",
                     {"bankaccount_from_id": int(src["id"]), "bankaccount_to_id": int(dst["id"]), "date": _ts(day), "description": (a.get("description") or "Transfer").strip()[:100],
-                     "amount": amount, "amount_to": amount}, value=amount, done="The money was moved.")
+                     "amount": amount, "amount_to": amount}, value=amount, done="The money was moved.",
+                    check=lambda c, out: any(abs(float(x["amount"]) - amount) < 0.01 for x in c.get(f"/bankaccounts/{dst['id']}/lines") or []))
 
 
 def add_bank_entry(c, a):
@@ -77,7 +79,8 @@ def add_bank_entry(c, a):
     day, label = a.get("date"), a["label"].strip()[:100]
     verb = "Money IN" if amount > 0 else "Money OUT"
     return Prepared("add_bank_entry", f"ADD to {acc['label']}: {verb} {_money(abs(amount))}, '{label}'" + (f" on {day}" if day else "") + ".", "POST", f"/bankaccounts/{acc['id']}/lines",
-                    {"date": _ts(day), "type": "VIR", "label": label, "amount": amount}, value=abs(amount), done="The entry was added.")
+                    {"date": _ts(day), "type": "VIR", "label": label, "amount": amount}, value=abs(amount), done="The entry was added.",
+                    check=lambda c, out: any(str(x.get("id")) == str(out) for x in c.get(f"/bankaccounts/{acc['id']}/lines") or []))
 
 
 def remove_bank_entry(c, a):
@@ -91,13 +94,15 @@ def remove_bank_entry(c, a):
     if str(line.get("rappro") or "0") not in ("0", "") or line.get("num_releve"):
         raise Refused("That entry is already reconciled with a statement, so it must be changed in Dolibarr.")
     return Prepared("remove_bank_entry", f"DELETE the entry '{line['label']}' ({_money(line['amount'])}) from {acc['label']}. This cannot be undone.", "DELETE", f"/bankaccounts/{acc['id']}/lines/{line['id']}",
-                    value=abs(float(line["amount"])), done="The entry was deleted.")
+                    value=abs(float(line["amount"])), done="The entry was deleted.",
+                    check=lambda c, out: not any(str(x.get("id")) == str(line["id"]) for x in c.get(f"/bankaccounts/{acc['id']}/lines") or []))
 
 
 def set_sales_rep(c, a):
     cust = _active_customer(c, a["customer_name"])
     me = current_user_id(c)
-    return Prepared("set_sales_rep", f"MAKE YOU the sales representative of {cust['name']}.", "POST", f"/thirdparties/{cust['id']}/representative/{me}", None, done="You are now the sales representative.")
+    return Prepared("set_sales_rep", f"MAKE YOU the sales representative of {cust['name']}.", "POST", f"/thirdparties/{cust['id']}/representative/{me}", None, done="You are now the sales representative.",
+                    check=lambda c, out: any(str(x.get("id")) == str(me) for x in c.get(f"/thirdparties/{cust['id']}/representatives") or []))
 
 
 def add_customer_discount(c, a):
@@ -107,7 +112,8 @@ def add_customer_discount(c, a):
     why = (a.get("reason") or "Discount").strip()[:100]
     tax = 18.0  # shortcut: the demo company's 18 percent rate; read it from the tax setup when that is exposed to voice
     return Prepared("add_customer_discount", f"GIVE {cust['name']} a fixed discount credit of {_money(amount)} before tax ({why}). It can be used on a later invoice.", "POST", f"/thirdparties/{cust['id']}/fixedamountdiscounts",
-                    {"amount": amount, "description": why, "tva_tx": tax, "price_base_type": "HT"}, value=amount * (1 + tax / 100), done="The discount credit was added.")
+                    {"amount": amount, "description": why, "tva_tx": tax, "price_base_type": "HT"}, value=amount * (1 + tax / 100), done="The discount credit was added.",
+                    check=lambda c, out: any(abs(float(x["amount_ht"]) - amount) < 0.01 for x in c.get(f"/thirdparties/{cust['id']}/fixedamountdiscounts") or []))
 
 
 def merge_customers(c, a):
@@ -115,7 +121,8 @@ def merge_customers(c, a):
     if keep["id"] == drop["id"]:
         raise Refused("That is the same customer twice.")
     return Prepared("merge_customers", f"MERGE {drop['name']} into {keep['name']}: their orders, invoices and contacts move to {keep['name']} and {drop['name']} is deleted. This cannot be undone.", "PUT",
-                    f"/thirdparties/{keep['id']}/merge/{drop['id']}", None, done="The customers were merged.")
+                    f"/thirdparties/{keep['id']}/merge/{drop['id']}", None, done="The customers were merged.",
+                    check=lambda c, out: not c.get("/thirdparties", sqlfilters=f"(t.rowid:=:{drop['id']})"))
 
 
 def mark_order_billed(c, a):
@@ -124,7 +131,8 @@ def mark_order_billed(c, a):
         raise Refused(f"{o['ref']} is not confirmed yet.")
     if str(o.get("billed") or o.get("facturee") or "0") == "1":
         raise Refused(f"{o['ref']} is already marked as billed.")
-    return Prepared("mark_order_billed", f"MARK order {o['ref']} for {_customer_name(c, o)} as BILLED (no invoice is made).", "POST", f"/orders/{o['id']}/setinvoiced", None, done="The order is marked as billed.")
+    return Prepared("mark_order_billed", f"MARK order {o['ref']} for {_customer_name(c, o)} as BILLED (no invoice is made).", "POST", f"/orders/{o['id']}/setinvoiced", None, done="The order is marked as billed.",
+                    check=lambda c, out: str((lambda r: r.get("billed") or r.get("facturee"))(c.get(f"/orders/{o['id']}") or {})) in ("1", "True"))
 
 
 ROLES = {"customer": "CUSTOMER", "billing": "BILLING", "shipping": "SHIPPING"}
@@ -137,7 +145,8 @@ def assign_contact(c, a):
         raise Refused(f"{person.get('firstname') or ''} {person.get('lastname')} works for a different company than the one on {o['ref']}.".replace("  ", " "))
     role = a.get("role") or "customer"
     return Prepared("assign_contact", f"ADD {(person.get('firstname') or '')} {person.get('lastname')} as the {role} contact on order {o['ref']}.".replace("  ", " "), "POST",
-                    f"/orders/{o['id']}/contact/{person['id']}/{ROLES[role]}", {"source": "external"}, done="The contact was added to the order.")
+                    f"/orders/{o['id']}/contact/{person['id']}/{ROLES[role]}", {"source": "external"}, done="The contact was added to the order.",
+                    check=lambda c, out: bool(c.get(f"/orders/{o['id']}/contacts")))
 
 
 def update_product(c, a):
@@ -146,7 +155,7 @@ def update_product(c, a):
     if not body:
         raise NeedsAnswer("What should change: its name or its description?")
     body = {("label" if k == "new_name" else k): v for k, v in body.items()}
-    return Prepared("update_product", f"CHANGE {p['label']} ({p['ref']}): " + ", ".join(f"{k} to '{v}'" for k, v in body.items()) + ".", "PUT", f"/products/{p['id']}", body, done="The product was changed.")
+    return Prepared("update_product", f"CHANGE {p['label']} ({p['ref']}): " + ", ".join(f"{k} to '{v}'" for k, v in body.items()) + ".", "PUT", f"/products/{p['id']}", body, expect=body, done="The product was changed.")
 
 
 HANDLERS = {f.__name__: f for f in (create_warehouse, update_warehouse, create_bank_account, transfer_between_accounts, add_bank_entry, remove_bank_entry, set_sales_rep,

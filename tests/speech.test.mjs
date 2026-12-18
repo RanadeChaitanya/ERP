@@ -76,3 +76,13 @@ test("the time limit counts silence, not a long sentence", async () => {
   assert.deepEqual(got.errors, []);
   listener.abort();
 });
+
+test("a longer unclear phrase during a preview is a correction, a single word or yes/no is not", async () => {
+  const { isCorrection } = await import("../web/speech.js");
+  assert.equal(isCorrection("make it 4"), true);
+  assert.equal(isCorrection("no for Verma Electricals"), true);
+  assert.equal(isCorrection("hmm"), false);
+  assert.equal(isCorrection("umm maybe"), false);
+  assert.equal(isCorrection("yes"), false);
+  assert.equal(isCorrection("no"), false);
+});

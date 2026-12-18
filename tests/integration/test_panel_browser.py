@@ -138,7 +138,7 @@ def test_preview_shows_the_server_text_as_text_with_the_right_controls(page):
 
 
 @pytest.mark.parametrize(
-    "said,confidence,expected", [("umm maybe", 0.9, "cancel"), ("yes but change it", 0.9, "cancel"), ("no", 0.9, "cancel")]
+    "said,confidence,expected", [("umm maybe", 0.9, "cancel"), ("no", 0.9, "cancel")]
 )
 def test_only_a_clear_no_or_unclear_speech_ends_a_preview_and_never_a_yes(page, said, confidence, expected):
     sign_in(page)
@@ -146,6 +146,17 @@ def test_only_a_clear_no_or_unclear_speech_ends_a_preview_and_never_a_yes(page, 
     say(page, said, confidence)
     page.wait_for_selector("#preview", state="hidden")
     assert calls == [(expected, {"token": "tok-1"})]
+
+
+@pytest.mark.parametrize("said", ["make it 4", "yes but change it"])
+def test_a_longer_unclear_phrase_is_a_correction_sent_as_a_new_request_and_never_a_yes(page, said):
+    sign_in(page)
+    calls = open_preview(page)
+    sent = []
+    page.route("**/command/stream", lambda r: (sent.append(r.request.post_data_json["text"]), preview_response(r)))
+    say(page, said)
+    page.wait_for_timeout(1500)
+    assert sent == [said] and calls == []  # a new request went out; nothing was confirmed and no cancel was needed
 
 
 @pytest.mark.parametrize("said", ["Yes.", "yes go ahead", "confirm"])

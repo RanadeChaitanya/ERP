@@ -161,7 +161,8 @@ def main() -> None:
         model = Recorder(build_adapter(s))
         o = Orchestrator(s, model)
         passed = 0
-        for i, (text, want) in enumerate(CASES):
+        only = sys.argv[sys.argv.index("--only") + 1].lower() if "--only" in sys.argv else ""  # run just the cases containing this text: saves model tokens
+        for i, (text, want) in enumerate(c for c in CASES if only in c[0].lower()):
             session = Session(f"eval{i}", str(me["id"]), me["login"], "Demo Admin", ("admin",), o.actions.rights.get(str(me["id"]), client), "c",
                               datetime.now(UTC) + timedelta(hours=1))
             model.calls = []
@@ -172,7 +173,7 @@ def main() -> None:
             ok = any(t in wanted for t in used) or (NONE in wanted and result.token is None)
             passed += ok
             print(("PASS" if ok else "FAIL"), json.dumps(said), used, "" if ok else f"-> {result.screen[:200]!r}")
-        print(f"{passed}/{len(CASES)} passed, draft {draft}, guide {'off' if '--no-guide' in sys.argv else 'on'}")
+        print(f"{passed}/{len([c for c in CASES if only in c[0].lower()])} passed, draft {draft}, guide {'off' if '--no-guide' in sys.argv else 'on'}")
 
 
 if __name__ == "__main__":

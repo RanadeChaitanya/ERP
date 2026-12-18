@@ -3,6 +3,7 @@ Not the policy gate: app/policy/gate.py decides whether commit() may be called."
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -42,6 +43,7 @@ class Prepared:
     verify: tuple[str, str] | None = None  # (record path, line id) when the values live on a line
     undo: dict | None = None  # what "undo that" needs for a change that is not a new record
     done: str = ""  # the message after success
+    check: Callable | None = None  # (client, answer) -> True when reading the result back shows it was saved
     open: str = ""  # a Dolibarr page to show after success (relative to its address)
 
 
@@ -288,6 +290,8 @@ def commit(client: DolibarrClient, p: Prepared):
         saved = client.get(p.path).get("note_private") or ""
         if saved.replace("\r\n", "\n") != p.body["note_private"]:
             raise Refused("Dolibarr did not save the note as expected. Nothing else was changed; check the record.")
+    if p.check and not p.check(client, out):
+        raise Refused("Dolibarr did not save the change as expected. Check the record.")
     if p.expect and not same(read_back(client, *(p.verify or (p.path, None))), p.expect):
         raise Refused("Dolibarr did not save the change as expected. Check the record.")
     return out

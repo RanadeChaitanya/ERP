@@ -69,3 +69,10 @@ All the other screen-only actions. **NOT built, except where marked** (every cha
 [DONE except repo push] Delete unnecessary files, shorten and compact code, remove dead code, keep a tidy folder structure, write a proper README. Then ask for the repo link, push, and beep when done.
 
 [DONE 2026-12-18] Real-model checks: drafts A-E measured (A,B,D 52/52; C,E 51/52), typed demo 14/14, voice demo 14/14. B stays the default.
+
+## Second pass (2026-12-18)
+[DONE] Smaller request: only the tools of the areas the request is about are sent (load_section adds an area; unclear requests or a bare customer name get all tools); example values dropped from the copy sent. About half the tokens on typical requests (estimate).
+[DONE] Correct a preview by voice or typing: a phrase of 3+ unclear words ("make it 4") becomes a new request that sees the waiting preview and replaces it. One word or noise still cancels.
+[DONE] Read-back check on the 12 new tools (the older ones already had it): a change Dolibarr did not save is reported, not called done.
+[DONE] One command to start everything: scripts/start_all.ps1.
+[NOT DONE] One sign-in with Dolibarr (needs a token bridge between the Dolibarr module and the panel: a security design, left for you to decide). Streaming the reply while it is written. A decision on the 5-changes-a-minute limit (WRITES_PER_MINUTE in .env).

@@ -40,6 +40,8 @@ The model only proposes tool calls. It never runs anything, never sees keys, and
 
 ## Run it
 
+Already set up? One command starts the database, Dolibarr, the demo instance and the panel, and checks each one: `powershell -File scripts\start_all.ps1`.
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock

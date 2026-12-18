@@ -17,6 +17,12 @@ export function classifyReply(text, confidence = 1) {
   return "unclear";
 }
 
+/** While a preview waits, a longer unclear phrase ("make it 4", "no, for Verma") is a correction: it goes to the assistant as a new request,
+ * which replaces the old preview. One word or noise still just cancels (voice) or asks for yes/no (typed). */
+export function isCorrection(text) {
+  return classifyReply(text) === "unclear" && clean(text).split(" ").filter(Boolean).length >= 3;
+}
+
 /** One listening turn: interim text is shown, only the final text is delivered, silence times out. */
 export class Listener {
   constructor(engine, { lang, timeoutMs, onInterim = () => {}, onFinal, onError = () => {}, onState = () => {}, onLevel = () => {} }) {
