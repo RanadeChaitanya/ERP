@@ -32,6 +32,7 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
             "find_customer",
             "search_records",
             "write_report",
+            "open_screen",
             "get_customer_summary",
             "check_stock",
             "get_product_info",
@@ -254,7 +255,7 @@ def test_tools_map_to_index_entries_with_the_right_status():
     by_key = {f"{e['method']} {e['path']}": e for e in INDEX}
     for t in REG.list():
         e = by_key[t.code.dolibarr_endpoint.key]
-        if t.name in ("search_records", "write_report", "set_delivery_date", "update_product"):  # share an endpoint with a narrower tool (add_note_to_record has PUT /orders/{id})
+        if t.name in ("search_records", "write_report", "set_delivery_date", "update_product", "open_screen"):  # share an endpoint with a narrower tool (add_note_to_record has PUT /orders/{id})
             continue
         assert e["tool"] == t.name, (t.name, e["tool"])
         assert e["status"] == ("callable" if t.code.status == "callable" else "planned"), t.name

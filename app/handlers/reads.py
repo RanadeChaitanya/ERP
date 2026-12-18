@@ -26,6 +26,7 @@ class ReadResult:
     screen: str
     spoken: str
     data: str = ""
+    link: str = ""  # a Dolibarr page the panel should open (navigation only)
 
     def __post_init__(self):
         if not self.data:
@@ -253,6 +254,7 @@ HANDLERS = {
 
 def run_read(client: DolibarrClient, tool: str, args: dict) -> ReadResult:
     from .lookup import HANDLERS as LOOKUP  # lookup.py and report.py build on this module
+    from .navigate import HANDLERS as NAVIGATE
     from .report import HANDLERS as REPORT
 
-    return {**HANDLERS, **LOOKUP, **REPORT}[tool](client, args)
+    return {**HANDLERS, **LOOKUP, **REPORT, **NAVIGATE}[tool](client, args)

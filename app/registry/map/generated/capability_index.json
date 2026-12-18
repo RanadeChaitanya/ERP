@@ -152,8 +152,8 @@
    "bankaccounts.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_bank_account",
   "reason": null
  },
  {
@@ -4142,8 +4142,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "assign_contact",
   "reason": null
  },
  {
@@ -8772,8 +8772,8 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "set_sales_rep",
   "reason": null
  },
  {
@@ -8790,8 +8790,8 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "add_customer_discount",
   "reason": null
  },
  {
@@ -9782,8 +9782,8 @@
    "warehouses.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_warehouse",
   "reason": null
  },
  {

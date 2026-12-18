@@ -27,6 +27,8 @@ from app.security.sessions import Session
 NONE = "-"
 C = "Sharma Trading Company"
 CASES = [
+    ("Open the bank accounts", "open_screen"),
+    ("Take me to the new quote form", "open_screen"),
     (f"Find the customer {C}", "find_customer"),
     (f"How much does {C} owe us?", "get_customer_summary|list_unpaid_invoices"),
     ("What is the price of the electrician starter kit?", "get_product_info"),

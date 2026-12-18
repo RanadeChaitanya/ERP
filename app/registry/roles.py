@@ -13,7 +13,7 @@ TOOL_GROUP: dict[str, str] = {
     "add_note_to_record": "notes",
     "create_order_from_quote": "orders", "list_contacts": "customers", "create_contact": "customers", "get_invoice": "invoicing", "list_quotes": "quotes",
     "list_stock_movements": "catalog", "list_supplier_orders": "purchasing", "create_draft_supplier_order": "purchasing",
-    "search_records": "lookup", "write_report": "lookup",
+    "search_records": "lookup", "write_report": "lookup", "open_screen": "lookup",
     "create_customer": "customers", "update_customer": "customers", "update_contact": "customers",
     "create_product": "catalog_edit", "update_product_price": "catalog_edit",
     "add_line": "lines", "change_line": "lines", "remove_line": "lines",

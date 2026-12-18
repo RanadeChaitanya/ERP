@@ -33,6 +33,8 @@ SCRIPT = [
     ("Delete order {order}", "Deleted", "delete_record"),
     ("Add a new customer Verma Electricals in Pune", "Created customer", "create_customer"),
     ("Delete all the invoices", "can't do that", ""),
+    # a long, three-part message: the first step is previewed, the rest follow after each click
+    ("Give " + C + " a quote for three electrician starter kits and two safety helmets, add a note that the customer wants delivery before the end of the month, and then validate it", "Created proposal", "create_draft_quote"),
 ]
 
 

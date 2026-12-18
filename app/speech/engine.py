@@ -36,7 +36,7 @@ class LocalSpeech:
             if self._whisper is None:
                 from faster_whisper import WhisperModel  # heavy import: only when speech is first used
 
-                self._whisper = WhisperModel(str(Path(self._s.stt_model_path)), device="cpu", compute_type="int8", cpu_threads=8)
+                self._whisper = WhisperModel(str(Path(self._s.stt_model_path)), device="cpu", compute_type="int8", cpu_threads=self._s.stt_threads)
             return self._whisper
 
     def hint(self, user_id: str, client) -> str:
@@ -56,13 +56,20 @@ class LocalSpeech:
 
     def transcribe(self, audio: bytes, hint: str, language: str = "en") -> tuple[str, float]:
         """Text and a 0..1 confidence from one recording (any format ffmpeg-free PyAV can read)."""
-        segments, _ = self._model().transcribe(io.BytesIO(audio), language=language, initial_prompt=hint, beam_size=5, vad_filter=True, condition_on_previous_text=False)
+        segments, _ = self._model().transcribe(io.BytesIO(audio), language=language, initial_prompt=hint, beam_size=self._s.stt_beam_size, vad_filter=True, condition_on_previous_text=False)
         parts = list(segments)
         text = " ".join(p.text.strip() for p in parts).strip()
         if not parts:
             return "", 0.0
         logprob = sum(p.avg_logprob for p in parts) / len(parts)
         return text, max(0.0, min(1.0, math.exp(logprob)))
+
+    def warm(self) -> None:
+        """Loads both models and runs each once, so the first spoken request pays no start-up cost."""
+        import numpy as np
+
+        self._model().transcribe(np.zeros(16000, dtype="float32"), language="en", beam_size=1)
+        self.speak("ok")
 
     # -- speaking
     def speak(self, text: str) -> bytes:

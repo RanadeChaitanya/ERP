@@ -27,7 +27,7 @@ def first(erp, path, **params):
 
 def test_every_enabled_read_tool_has_a_handler():
     reads = {t.name for t in load_registry().list() if t.code.risk_class.value == "R0" and t.code.enabled}
-    assert reads - {"write_report"} == set(HANDLERS) | set(LOOKUP)  # write_report has its own handler (app/handlers/report.py), tested in tests/unit/test_report.py
+    assert reads - {"write_report", "open_screen"} == set(HANDLERS) | set(LOOKUP)  # write_report has its own handler (app/handlers/report.py), tested in tests/unit/test_report.py
 
 
 def test_each_handler_answers_from_live_data(erp):

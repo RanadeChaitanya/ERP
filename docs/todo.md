@@ -76,3 +76,10 @@ All the other screen-only actions. **NOT built, except where marked** (every cha
 [DONE] Read-back check on the 12 new tools (the older ones already had it): a change Dolibarr did not save is reported, not called done.
 [DONE] One command to start everything: scripts/start_all.ps1.
 [NOT DONE] One sign-in with Dolibarr (needs a token bridge between the Dolibarr module and the panel: a security design, left for you to decide). Streaming the reply while it is written. A decision on the 5-changes-a-minute limit (WRITES_PER_MINUTE in .env).
+
+## Third pass: latency, long messages, navigation (2026-12-18)
+[DONE] Latency measured: Whisper small with beam 5 took 20 s for a 14 s sentence (3.8 s for a 4 s one); beam 1 takes about 3 s for both. Now STT_BEAM_SIZE=1, STT_THREADS=6, and both speech models are loaded at start (STT_WARMUP=true) so the first request is not slow. Spoken replies are cut to the first sentences (the screen shows all of it). The model is quick (0.4-0.9 s) when its prompt start repeats; a follow-up step now keeps the first request's tools so it hits the provider's cache.
+[DONE] Long messages: the 15 s listening timeout also ended the wait while Whisper was still working, so any long sentence failed. The wait after the recording now has its own 120 s limit, a pause up to 1.5 s no longer ends the recording, and the longest message is 60 s. Test added.
+[DONE] Multi-step requests: the follow-up step no longer adds steps nobody asked for (it used to propose validating an invoice nobody mentioned) and says "that quote" instead of a number that changes on validation.
+[DONE] Navigation: new tool open_screen (16 Dolibarr screens: lists, stock, bank, agenda, new-record forms) plus a short "where things are" map in the guide. The Dolibarr module only accepts these exact pages.
+[NOT DONE] One sign-in, streaming replies, the 5-changes-a-minute limit, credit notes/variants/kits/customer bank details (unchanged).

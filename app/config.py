@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     speech_timeout_seconds: int = Field(15, ge=2, le=60)
     speech_stop_phrase: str = "stop listening"
     stt_model_path: str = "models/whisper-small"  # faster-whisper model folder (Systran/faster-whisper-small)
+    stt_beam_size: int = Field(1, ge=1, le=5)  # 1 is about six times faster than 5 on long sentences
+    stt_threads: int = Field(6, ge=1, le=16)
+    stt_warmup: bool = False  # load both speech models at start so the first request is not slow
     tts_voice_path: str = "models/piper/en_US-lessac-medium.onnx"  # Piper voice (rhasspy/piper-voices)
     panel_frame_ancestors: str = "http://127.0.0.1:8081 http://localhost:8081"  # who may show the panel in a frame (the Dolibarr module)
     prompt_names: bool = False  # give the model a short list of this company's customer and product names, as data

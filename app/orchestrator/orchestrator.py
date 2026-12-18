@@ -100,6 +100,7 @@ class Orchestrator:
         self.audit = AuditLog(ROOT / settings.audit_database_url.removeprefix("sqlite:///"))
         self.actions = Actions(settings, audit=self.audit) if settings.feature_policy_gate else None
         self.plans: dict[str, Plan] = {}
+        self.picks: dict[str, object] = {}  # the sections chosen for each session's latest request
 
     def _is_write(self, tool: str) -> bool:
         return tool in self.registry and self.registry.get(tool).code.risk_class is not RiskClass.R0
@@ -211,7 +212,7 @@ class Orchestrator:
         memory = self.conversations.get(sid)
         follow = (
             f"{plan.text}\n\nAlready done and confirmed: {' '.join(plan.done)} "
-            "Call the tool for the next step of this request that is still missing. If nothing is missing, reply: done."
+            "Call the tool for the next step that the person ASKED for and that is still missing. Never add a step they did not ask for, such as validating, paying, sending or closing. If nothing they asked for is missing, reply: done. Refer to records made or changed in this request as \"that quote\", \"that order\" or \"that invoice\": their reference numbers change when validated, so never reuse a number from above."
         )
         following, _ = self._run(follow, session, client, memory, lambda _: None, continuing=True)
         if not following.token:
@@ -232,7 +233,10 @@ class Orchestrator:
         def build(sections=None):
             return context.build(self.registry, text, session.display_name, session.roles, memory.turns, candidates, sections, self.s.disabled_tools, self._known_names(session, client))
 
-        ctx = build()
+        # a follow-up step keeps the first request's tools and index: an identical start lets the model provider reuse its cache (about 5x faster)
+        ctx = build(self.picks.get(session.session_id) if continuing else None)
+        if not continuing:
+            self.picks[session.session_id] = ctx.picked
         messages = list(ctx.messages)
         shown: list = []  # ReadResults so far
         ran: list[str] = []
@@ -249,7 +253,7 @@ class Orchestrator:
                 # a preview must not enter the model's memory as its own words: it then "previews" in text instead of calling the tool
                 note.append("(the checker showed the preview)" if last.token else last.screen)
             kind, choices = (last.kind, last.choices) if last else ("done", [])
-            out = CommandResult(kind, "\n\n".join(screen), " ".join(spoken), choices, steps=list(ran))
+            out = CommandResult(kind, "\n\n".join(screen), " ".join(spoken), choices, steps=list(ran), link=next((r.link for r in reversed(shown) if getattr(r, "link", "")), ""))
             if last and last.token:
                 out = replace(out, token=last.token, sensitive=last.sensitive, challenge=last.challenge)
             return out, "; ".join(note)

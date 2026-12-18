@@ -24,6 +24,8 @@ export function isCorrection(text) {
 }
 
 /** One listening turn: interim text is shown, only the final text is delivered, silence times out. */
+const PROCESSING_MS = 120000;
+
 export class Listener {
   constructor(engine, { lang, timeoutMs, onInterim = () => {}, onFinal, onError = () => {}, onState = () => {}, onLevel = () => {} }) {
     Object.assign(this, { engine, lang, timeoutMs, onInterim, onFinal, onError, onState, onLevel });
@@ -47,6 +49,13 @@ export class Listener {
       lang: this.lang,
       onLevel: (level) => { if (current()) this.onLevel(level); },
       onInterim: (text) => { if (current()) { wait(); this.onInterim(text); } },
+      // the recording is over and the computer is working it out: that takes longer for a longer message, so the listening timeout must not cut it off
+      onProcessing: (text) => {
+        if (!current()) return;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => { if (current()) { this.abort(); this.onError("timeout"); } }, PROCESSING_MS);
+        this.onInterim(text);
+      },
       onFinal: (text, confidence) => { if (current()) { this.done(); this.onFinal(text, confidence); } },
       onError: (code) => { if (current()) { this.done(); this.onError(code); } },
       onEnd: () => { if (current()) { this.done(); this.onError("silence"); } },
@@ -120,6 +129,14 @@ export class StreamingEngine {
 }
 
 /** Hears with the server's own model (Whisper) and speaks with its voice (Piper): the browser only records and plays. */
+/** Reading a whole long answer aloud is slow: say the first sentences (the screen shows all of it). */
+export function spoken(text, max = 300) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("\n"));
+  return (end > 80 ? cut.slice(0, end + 1) : cut).trim();
+}
+
 export class LocalEngine {
   constructor({ csrf, win = window }) {
     this.csrf = csrf; // () => the current CSRF token
@@ -129,7 +146,7 @@ export class LocalEngine {
 
   get available() { return Boolean(this.win.navigator?.mediaDevices?.getUserMedia && this.win.MediaRecorder && this.win.AudioContext); }
 
-  async start({ onInterim, onFinal, onError, onLevel = () => {} }) {
+  async start({ onInterim, onFinal, onError, onLevel = () => {}, onProcessing = onInterim }) {
     this.cancelled = false;
     this.heardSpeech = false;
     let stream;
@@ -152,7 +169,7 @@ export class LocalEngine {
     const began = quietSince;
     Object.assign(this, { stream, recorder, context });
     recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    recorder.onstop = () => this.upload(chunks, recorder.mimeType || mime, { onInterim, onFinal, onError });
+    recorder.onstop = () => this.upload(chunks, recorder.mimeType || mime, { onProcessing, onFinal, onError });
     recorder.start();
     this.meter = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
@@ -165,7 +182,7 @@ export class LocalEngine {
         quietSince = now;
         if (now - lastTick > 1000) { lastTick = now; onInterim("Listening..."); } // keeps the silence timeout from ending a long sentence
       }
-      if ((this.heardSpeech && now - quietSince > 1000) || now - began > 30000) this.stop();
+      if ((this.heardSpeech && now - quietSince > 1500) || now - began > 60000) this.stop(); // a pause to think is not the end; one minute is the longest message
     }, 50);
   }
 
@@ -187,10 +204,10 @@ export class LocalEngine {
     this.release();
   }
 
-  async upload(chunks, mime, { onInterim, onFinal, onError }) {
+  async upload(chunks, mime, { onProcessing, onFinal, onError }) {
     if (this.cancelled) return;
     if (!this.heardSpeech) return onError("no-speech");
-    onInterim("Understanding...");
+    onProcessing("Understanding...");
     try {
       const response = await fetch("/speech/transcribe", { method: "POST", headers: { "Content-Type": mime || "audio/webm", "X-CSRF-Token": this.csrf() }, body: new Blob(chunks, { type: mime }) });
       if (!response.ok) return onError("network");
@@ -206,7 +223,7 @@ export class LocalEngine {
   speak(text, onDone = () => {}) {
     this.cancelSpeech();
     const control = (this.control = new AbortController());
-    fetch("/speech/speak", { method: "POST", signal: control.signal, headers: { "Content-Type": "application/json", "X-CSRF-Token": this.csrf() }, body: JSON.stringify({ text: text.slice(0, 500) }) })
+    fetch("/speech/speak", { method: "POST", signal: control.signal, headers: { "Content-Type": "application/json", "X-CSRF-Token": this.csrf() }, body: JSON.stringify({ text: spoken(text) }) })
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("speak"))))
       .then((blob) => {
         const audio = (this.audio = new Audio(URL.createObjectURL(blob)));

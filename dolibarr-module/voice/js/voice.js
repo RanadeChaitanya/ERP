@@ -7,6 +7,8 @@
   var panel = location.protocol + '//' + location.hostname + ':8000/';
   var panelOrigin = new URL(panel).origin;
   var ALLOWED = /^\/(commande|comm\/propal|compta\/facture|societe|product|contact)\/card\.php\?(id|socid)=\d+(&action=presend&mode=init)?$/;
+  // screens the assistant may open: lists and new-record forms, no record ids and no actions
+  var SCREENS = /^\/(index\.php|societe\/list\.php\?type=c|societe\/card\.php\?action=create&type=c|product\/list\.php|product\/stock\/(list|movement_list)\.php|comm\/propal\/(list\.php|card\.php\?action=create)|commande\/(list\.php|card\.php\?action=create)|compta\/facture\/(list\.php(\?search_status=1)?|card\.php\?action=create)|compta\/bank\/(list|transfer)\.php|comm\/action\/index\.php)$/;
   var fab, drawer, frame;
 
   function setOpen(open) {
@@ -45,7 +47,7 @@
   window.addEventListener('message', function (e) {
     if (!frame || e.origin !== panelOrigin || e.source !== frame.contentWindow) return;
     var d = e.data || {};
-    if (d.type !== 'voice-open' || typeof d.path !== 'string' || !ALLOWED.test(d.path)) return;
+    if (d.type !== 'voice-open' || typeof d.path !== 'string' || !(ALLOWED.test(d.path) || SCREENS.test(d.path))) return;
     var target = root + d.path;
     if (location.pathname + location.search === target) location.reload();
     else location.href = target;

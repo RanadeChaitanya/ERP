@@ -136,22 +136,31 @@ def main() -> int:
                 page.wait_for_timeout(2000)  # Dolibarr then shows the record, and the panel reloads inside that page
                 page.wait_for_load_state("load")
                 page.wait_for_timeout(1500)
-                for _ in range(6):  # the real model answers slowly, so Dolibarr may move to the record page at any moment
+                for _ in range(30):  # the real model answers slowly (the follow-up step takes 1-6 s), and Dolibarr may move to the record page at any moment
                     try:
                         wait_panel(page)
                         panel(page).locator("#history summary").click(timeout=8000)
-                        shown.append(panel(page).locator("#log li:not(.me)").last.text_content() or "")
-                        break
+                        latest = panel(page).locator("#log li:not(.me)").last.text_content() or ""
+                        if latest != shown[-1] and "PREVIEW" not in latest[:12]:
+                            shown.append(latest)
+                            break
+                        if latest != shown[-1] and _ > 20:  # a second preview (the next step) is also a result
+                            shown.append(latest)
+                            break
                     except PlaywrightError:
-                        page.wait_for_timeout(2000)
+                        pass
+                    page.wait_for_timeout(1500)
             out = "\n".join(shown)
             ok = want.lower() in out.lower() and ("Verma" not in template or "verma" in out.lower())
             failed += not ok
             print(f"{'PASS' if ok else 'FAIL'} said:  {text}\n     heard: {heard}\n     tool:  {tool or '(none)'}   Dolibarr is showing: {page.url.split('8081')[-1]}", flush=True)
             if not ok:
                 print("     got:   " + out[:600].replace("\n", "\n            "), flush=True)
-                if panel(page).locator("#preview").is_visible():
-                    panel(page).click("#cancel")
+                try:  # the page may have moved to the record at this very moment
+                    if panel(page).locator("#preview").is_visible():
+                        panel(page).click("#cancel", timeout=5000)
+                except PlaywrightError:
+                    pass
             for kind, path, word in (("quote", "/proposals", "Created proposal"), ("order", "/orders", "Created order"), ("invoice", "/invoices", "Created invoice")):
                 if word in out:
                     newest = client.get(path, sortfield="t.rowid", sortorder="DESC", limit=1)[0]

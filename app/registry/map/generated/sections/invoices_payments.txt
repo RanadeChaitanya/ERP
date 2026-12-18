@@ -1,6 +1,7 @@
 ## invoices_payments
 bankaccounts.list | callable:record_payment | needs nothing | returns list of bankaccounts
 bankaccounts.create | callable:create_bank_account | needs details to save | returns new bank account id
+bankaccounts.get | callable:create_bank_account | needs bank account record | returns one bank account | first bankaccounts.list
 bankaccounts.transfer | callable:transfer_between_accounts | needs details to save | returns updated bank account
 bankaccounts.get_lines | callable:create_bank_account | needs bank account record | returns lines of one bank account | first bankaccounts.list
 bankaccounts.add_lines | callable:add_bank_entry | needs bank account record, details to save | returns updated bank account | first bankaccounts.list
@@ -20,7 +21,7 @@ invoices.settopaid | callable:mark_invoice | needs invoice record, details to sa
 invoices.settounpaid | callable:mark_invoice | needs invoice record | returns updated invoice | first invoices.list
 invoices.paymentsdistributed | callable:record_payment | needs details to save | returns updated invoice
 planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  bankaccounts: get, update, add_lines_links_by_line_id, get_lines_links_by_line_id, get_lines_get2, update_lines_by_line_id, balance
+  bankaccounts: update, add_lines_links_by_line_id, get_lines_links_by_line_id, get_lines_get2, update_lines_by_line_id, balance
   invoices: get_by_ref, get_by_ref_ext, createfromcontract, get_lines, contact_by_type, get_contacts, add_contacts, discount, markAsCreditAvailable, usediscount_by_discountid, usecreditnote_by_discountid, get_payments, add_payments, update_payments, get_templates, get_templates_get2
   paiements: get, update, list
   salaries: list, create, get, update, get_payments, get_payments_get2, add_payments, update_payments

@@ -8,6 +8,7 @@ products.create | callable:create_product | needs details to save | returns new 
 products.stock | callable:check_stock | needs product record | returns stock of one product | first products.list, products.get_by_ref | then orders.create, proposals.create
 stockmovements.list | callable:list_stock_movements | needs nothing | returns list of stockmovements
 stockmovements.create | callable:adjust_stock | needs details to save | returns new stockmovement id
+warehouses.get | callable:create_warehouse | needs warehouse record | returns one warehouse | first warehouses.list
 warehouses.update | callable:update_warehouse | needs warehouse record, details to save | returns updated warehouse | first warehouses.list
 warehouses.list | callable:check_stock | needs nothing | returns list of warehouses
 warehouses.create | callable:create_warehouse | needs details to save | returns new warehouse id
@@ -16,5 +17,5 @@ planned, no voice tool yet (point the person to the normal Dolibarr screen):
   productlots: get, update, list, create
   products: get_by_ref_ext, get_by_barcode, subproducts, subproducts_add, categories, selling_multiprices_per_segment, selling_multiprices_per_customer, selling_multiprices_per_quantity, add_purchase_prices, get_purchase_prices, get_purchase_prices_get2, purchase_prices_logs, get_attributes, add_attributes, get_attributes_get2, update_attributes, attributes_ref, attributes_ref_ext, get_attributes_values, update_attributes_values, attributes_values_ref_by_ref, get_attributes_values_get2, add_attributes_values, attributes_ref_values, get_variants, add_variants, get_ref_variants, add_ref_variants, update_variants, contacts, contact_by_type
   stockmovements: get
-  warehouses: get, products
+  warehouses: products
 blocked (never by voice): categories.delete, categories.delete_objects_by_object_id, categories.delete_objects_ref_by_object_ref, productlots.delete, products.delete_subproducts_remove_by_subproduct_id, products.delete_purchase_prices_by_priceid, products.delete_attributes, products.delete_attributes_values, products.delete_attributes_values_ref_by_ref, products.delete_variants, products.delete_contact_by_type, warehouses.delete

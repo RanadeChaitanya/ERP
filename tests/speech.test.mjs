@@ -86,3 +86,21 @@ test("a longer unclear phrase during a preview is a correction, a single word or
   assert.equal(isCorrection("yes"), false);
   assert.equal(isCorrection("no"), false);
 });
+
+test("a long transcription is not cut off by the listening timeout", async () => {
+  const engine = new FakeEngine();
+  const events = [];
+  const listener = new Listener(engine, { lang: "en", timeoutMs: 50, onFinal: (t) => events.push(["final", t]), onError: (c) => events.push(["error", c]), onInterim: () => {} });
+  listener.start();
+  engine.h.onProcessing("Understanding..."); // recording is over; Whisper needs longer than the listening timeout
+  await new Promise((r) => setTimeout(r, 200));
+  engine.h.onFinal("a long message", 0.9);
+  assert.deepEqual(events, [["final", "a long message"]]);
+});
+
+test("spoken() keeps short text and cuts long text at a sentence", async () => {
+  const { spoken } = await import("../web/speech.js");
+  assert.equal(spoken("Done."), "Done.");
+  const long = "First sentence here. ".repeat(40);
+  assert.ok(spoken(long).length <= 300 && spoken(long).endsWith("."));
+});

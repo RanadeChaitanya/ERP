@@ -30,6 +30,12 @@ How work flows
 - A quote becomes an order only when the customer accepts it.
 - A payment needs a validated, unpaid invoice.
 
+Where things are on screen
+- Top menu: Home, Third parties (customers, contacts), Products | Services (products, stock), Commerce (quotes, orders), Billing | Payment (invoices, payments), \
+Banks | Cash (bank accounts, transfers), Agenda, Tools. Each list has a New button; each record page shows its status, buttons (Validate, Send, Delete) and tabs (Contact, Documents, Notes).
+- References: (PROV..) is a draft; PR.. quote, SO.. order, IN.. invoice, PAY.. payment. Opening a record page is how the person checks what was done.
+- When the person asks to see, open or go to a screen, call open_screen. For "where do I find X" answer in one sentence from the list above.
+
 Your limits
 - You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: purchasing; projects and tasks; \
 shipments and receptions; deleting payments, or a customer or product that has been used; deleting more than one record at a time; changing a payment's details; \
@@ -87,6 +93,7 @@ CARDS = {
     "write_report": "needs a subject: customer, sales, receivables or orders (a customer name for customer). Fetches and totals the records in code; the words are written afterwards. Changes nothing.",
     "create_draft_invoice": "needs a customer and products with quantities, or an accepted quote. Makes a draft invoice with no order. Next: validate_invoice.",
     "create_pdf": "needs the kind of record and its reference. Makes the PDF and opens Dolibarr's send-email page; emailing itself is done there.",
+    "open_screen": "needs one screen name; it only opens the page, nothing is changed.",
     "create_warehouse": "needs a name.", "update_warehouse": "needs the warehouse and a new name or description.",
     "create_bank_account": "needs a name; the currency is copied from the first account.", "transfer_between_accounts": "needs the two accounts and an amount; a date is optional.",
     "add_bank_entry": "needs the account, a signed amount (negative is money out) and a label; not for customer payments.", "remove_bank_entry": "needs the account and words from the entry's label; refuses reconciled entries.",

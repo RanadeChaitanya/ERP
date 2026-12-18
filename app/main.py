@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+
 import logging
 
 import httpx
@@ -47,6 +49,10 @@ def create_app(settings: Settings | None = None, transport: httpx.BaseTransport 
     )
     services.authenticator = DolibarrPasswordAuthenticator(services.client)
     app.state.services = services
+    if s.stt_warmup and s.speech_engine == "local":
+        from .api.dependencies import local_speech
+
+        threading.Thread(target=lambda: local_speech(services).warm(), daemon=True).start()
     errors.install(app)
     app.include_router(routes.router)
     if s.feature_web_panel:

@@ -5,12 +5,12 @@ Blocked (bulk, most deletes, users, settings) is done on the Dolibarr screen.
 Sections (ask for one when the request needs it):
 - system_and_other: 102 ops (1 callable, 18 planned, 83 blocked); tools: create_pdf
 - agenda: 5 ops (5 callable, 0 planned, 0 blocked); tools: create_agenda_event, delete_record, reschedule_event, todays_agenda
-- invoices_payments: 57 ops (20 callable, 34 planned, 3 blocked); tools: add_bank_entry, add_line, add_note_to_record, change_line, create_bank_account, create_draft_invoice, create_invoice_from_order, delete_record, get_invoice, list_unpaid_invoices, mark_invoice, record_payment, remove_bank_entry, remove_line, set_to_draft, transfer_between_accounts, validate_invoice
+- invoices_payments: 57 ops (21 callable, 33 planned, 3 blocked); tools: add_bank_entry, add_line, add_note_to_record, change_line, create_bank_account, create_draft_invoice, create_invoice_from_order, delete_record, get_invoice, list_unpaid_invoices, mark_invoice, record_payment, remove_bank_entry, remove_line, set_to_draft, transfer_between_accounts, validate_invoice
 - manufacturing: 30 ops (0 callable, 26 planned, 4 blocked)
-- products_stock: 71 ops (12 callable, 47 planned, 12 blocked); tools: adjust_stock, check_stock, create_draft_order, create_product, create_warehouse, delete_record, get_product_info, list_stock_movements, update_product_price, update_warehouse
-- third_parties: 53 ops (14 callable, 31 planned, 8 blocked); tools: add_customer_discount, create_contact, create_customer, delete_record, find_customer, get_customer_summary, list_contacts, merge_customers, set_sales_rep, update_contact, update_customer
+- products_stock: 71 ops (13 callable, 46 planned, 12 blocked); tools: adjust_stock, check_stock, create_draft_order, create_product, create_warehouse, delete_record, get_product_info, list_stock_movements, update_product_price, update_warehouse
+- third_parties: 53 ops (16 callable, 29 planned, 8 blocked); tools: add_customer_discount, create_contact, create_customer, delete_record, find_customer, get_customer_summary, list_contacts, merge_customers, set_sales_rep, update_contact, update_customer
 - projects_service: 67 ops (5 callable, 50 planned, 12 blocked); tools: create_task, list_projects, list_tasks
 - people_hr: 76 ops (0 callable, 66 planned, 10 blocked)
-- orders: 39 ops (15 callable, 19 planned, 5 blocked); tools: add_line, add_note_to_record, assign_contact, change_line, close_order, create_draft_order, create_order_from_quote, delete_record, get_order, list_open_orders, mark_order_billed, remove_line, reopen_order, set_to_draft, validate_order
+- orders: 39 ops (16 callable, 18 planned, 5 blocked); tools: add_line, add_note_to_record, assign_contact, change_line, close_order, create_draft_order, create_order_from_quote, delete_record, get_order, list_open_orders, mark_order_billed, remove_line, reopen_order, set_to_draft, validate_order
 - proposals: 24 ops (11 callable, 11 planned, 2 blocked); tools: add_line, add_note_to_record, change_line, close_quote, create_draft_quote, delete_record, list_quotes, remove_line, set_to_draft, validate_quote
 - purchasing: 28 ops (3 callable, 21 planned, 4 blocked); tools: create_draft_supplier_order, list_supplier_orders

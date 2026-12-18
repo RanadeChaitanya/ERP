@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import contextvars
 import json
 import logging
@@ -155,7 +157,9 @@ async def transcribe(request: Request, session: Session = Depends(csrf_session),
     engine = local_speech(sv)
     hint = await run_in_threadpool(engine.hint, session.user_id, sv.client(key)) if key else ""
     try:
+        began = time.monotonic()
         text, confidence = await run_in_threadpool(engine.transcribe, audio, hint, sv.settings.speech_language[:2])
+        log.info("transcribe", extra={"fields": {"audio_kb": len(audio) // 1024, "ms": int((time.monotonic() - began) * 1000), "chars": len(text)}})
     except Exception:
         log.exception("transcribe failed")
         raise ApiError(500, "speech_failed", "I could not hear that. Please type it instead.") from None
