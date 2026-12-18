@@ -11,6 +11,7 @@
 
   function setOpen(open) {
     drawer.classList.toggle('open', open);
+    document.body.classList.toggle('voice-open', open); // pushes the page left so nothing sits under the drawer
     fab.hidden = open;
     sessionStorage.setItem('voice-open', open ? '1' : '0');
     if (open && !frame.getAttribute('src')) frame.setAttribute('src', panel);

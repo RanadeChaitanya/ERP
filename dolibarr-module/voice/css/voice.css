@@ -5,4 +5,6 @@
 #voice-drawer header { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #111; color: #fff; font: 600 14px system-ui, sans-serif; }
 #voice-drawer header button { background: none; border: 1px solid #aaa; color: #fff; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
 #voice-drawer iframe { flex: 1; width: 100%; border: 0; }
+body.voice-open { margin-right: 432px; transition: margin-right .18s; }
+@media (max-width: 760px) { body.voice-open { margin-right: 0; } }
 @media print { #voice-fab, #voice-drawer { display: none !important; } }
