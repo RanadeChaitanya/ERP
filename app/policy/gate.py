@@ -39,7 +39,7 @@ RECORD_RIGHTS = {
                        "orders": "commande.lire", "invoices": "facture.lire"},
     "write_report": {"customer": "societe.lire", "sales": "facture.lire", "receivables": "facture.lire", "orders": "commande.lire"},
     "delete_record": {"order": "commande.supprimer", "quote": "propal.supprimer", "invoice": "facture.supprimer",
-                      "contact": "societe.contact.supprimer", "calendar entry": "agenda.myactions.delete"},
+                      "contact": "societe.contact.supprimer", "calendar entry": "agenda.myactions.delete", "customer": "societe.supprimer", "product": "produit.supprimer"},
 }
 
 

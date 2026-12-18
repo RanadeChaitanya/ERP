@@ -32,8 +32,8 @@ How work flows
 
 Your limits
 - You act only through the tools below. These cannot be done by voice and need the Dolibarr screen: purchasing; projects and tasks; \
-shipments and receptions; deleting customers, products or payments; deleting more than one record at a time; bank entries and transfers; \
-emailing (create_pdf opens the email page).
+shipments and receptions; deleting payments, or a customer or product that has been used; deleting more than one record at a time; changing a payment's details; \
+credit notes, price levels, variants and kits; emailing (create_pdf opens the email page).
 - If a later step of a request is one of those, do the earlier steps and then say which step the person must do on screen.
 - "X wants to buy N of Y" or "X needs N of Y" means make a draft order now: call create_draft_order, do not check stock first.
 - "That quote", "that order" or "that invoice" (the last one made or changed): pass those words as the reference. Never invent or reuse an old number.
@@ -87,6 +87,12 @@ CARDS = {
     "write_report": "needs a subject: customer, sales, receivables or orders (a customer name for customer). Fetches and totals the records in code; the words are written afterwards. Changes nothing.",
     "create_draft_invoice": "needs a customer and products with quantities, or an accepted quote. Makes a draft invoice with no order. Next: validate_invoice.",
     "create_pdf": "needs the kind of record and its reference. Makes the PDF and opens Dolibarr's send-email page; emailing itself is done there.",
+    "create_warehouse": "needs a name.", "update_warehouse": "needs the warehouse and a new name or description.",
+    "create_bank_account": "needs a name; the currency is copied from the first account.", "transfer_between_accounts": "needs the two accounts and an amount; a date is optional.",
+    "add_bank_entry": "needs the account, a signed amount (negative is money out) and a label; not for customer payments.", "remove_bank_entry": "needs the account and words from the entry's label; refuses reconciled entries.",
+    "set_sales_rep": "makes the speaker the customer's sales representative.", "add_customer_discount": "needs the customer and an amount before tax.",
+    "merge_customers": "needs the customer to keep and the duplicate; the duplicate is deleted.", "mark_order_billed": "marks a confirmed order billed without an invoice.",
+    "assign_contact": "needs the order, the contact's name and a role: customer, billing or shipping.", "update_product": "needs the product and a new name or description.",
     "adjust_stock": "needs a product and a signed quantity (negative removes), and the warehouse if there are several. Changes stock.",
     "reopen_order": "needs a closed or cancelled order. Opens it again.",
     "set_to_draft": "needs a validated quote, order or invoice. Sends it back to draft so lines can change.",

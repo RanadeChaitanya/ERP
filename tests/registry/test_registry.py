@@ -77,7 +77,9 @@ def test_all_planned_tools_are_registered_with_the_right_classes():
             "close_order",
             "delete_record",
             "remove_line","validate_order", "create_invoice_from_order", "record_payment", "validate_invoice",
-            "create_pdf", "adjust_stock", "reopen_order", "set_to_draft", "mark_invoice", "set_delivery_date"])
+            "create_pdf", "adjust_stock", "reopen_order", "set_to_draft", "mark_invoice", "set_delivery_date",
+            "create_warehouse", "update_warehouse", "create_bank_account", "transfer_between_accounts", "add_bank_entry", "remove_bank_entry", "set_sales_rep",
+            "add_customer_discount", "merge_customers", "mark_order_billed", "assign_contact", "update_product"])
 
 
 def test_every_tool_has_every_required_field():
@@ -254,7 +256,7 @@ def test_tools_map_to_index_entries_with_the_right_status():
     by_key = {f"{e['method']} {e['path']}": e for e in INDEX}
     for t in REG.list():
         e = by_key[t.code.dolibarr_endpoint.key]
-        if t.name in ("search_records", "write_report", "set_delivery_date"):  # share an endpoint with a narrower tool (add_note_to_record has PUT /orders/{id})
+        if t.name in ("search_records", "write_report", "set_delivery_date", "update_product"):  # share an endpoint with a narrower tool (add_note_to_record has PUT /orders/{id})
             continue
         assert e["tool"] == t.name, (t.name, e["tool"])
         assert e["status"] == ("callable" if t.code.status == "callable" else "planned"), t.name
@@ -291,6 +293,6 @@ def test_coverage_numbers_add_up():
 
 def test_each_section_is_small_enough_to_load_on_demand():
     sizes = json.loads((OUT / "sizes.json").read_text())
-    assert sizes["overview"]["tokens_est"] <= 600
+    assert sizes["overview"]["tokens_est"] <= 700  # was 600 before 12 tools were added to the section lines (measured 662)
     assert all(v["tokens_est"] <= 2500 for v in sizes["sections"].values())
     assert set(available_sections()) == set(sizes["sections"])

@@ -58,3 +58,9 @@ All the other screen-only actions. **NOT built, except where marked** (every cha
 
 ## On request only
 - A short guide to finding things in Dolibarr (not to be written until asked).
+
+
+## Leftover screen-only actions (built 2026-12-18)
+[DONE] create/rename warehouse, create bank account, transfer between accounts, add/remove bank entry, make me sales rep, customer discount credit, merge customers, mark order billed, add contact to order, rename product/description, delete unused customer or product. All click-confirm, live-tested on dolibarr_test.
+[NOT POSSIBLE] edit/delete a payment (Dolibarr's API hides the payment id and has no delete), emailing a PDF itself (create_pdf opens Dolibarr's send page).
+[NOT BUILT] credit notes, price levels (Dolibarr API error 500), purchase prices (API rejects), variants/kits, customer bank details.

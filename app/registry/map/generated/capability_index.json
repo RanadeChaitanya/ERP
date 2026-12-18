@@ -134,8 +134,8 @@
   "returns": "new bank account id",
   "before": [],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_bank_account",
   "reason": null
  },
  {
@@ -205,8 +205,8 @@
   "returns": "updated bank account",
   "before": [],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "transfer_between_accounts",
   "reason": null
  },
  {
@@ -223,8 +223,8 @@
    "bankaccounts.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_bank_account",
   "reason": null
  },
  {
@@ -242,8 +242,8 @@
    "bankaccounts.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "add_bank_entry",
   "reason": null
  },
  {
@@ -338,9 +338,9 @@
    "bankaccounts.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "remove_bank_entry",
+  "reason": null
  },
  {
   "op": "bankaccounts.balance",
@@ -4163,8 +4163,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "assign_contact",
   "reason": null
  },
  {
@@ -4241,8 +4241,8 @@
    "orders.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "mark_order_billed",
   "reason": null
  },
  {
@@ -4548,9 +4548,9 @@
    "products.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "products.get_by_ref",
@@ -8440,9 +8440,9 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "blocked",
-  "tool": null,
-  "reason": "delete operations are never available by voice"
+  "status": "callable",
+  "tool": "delete_record",
+  "reason": null
  },
  {
   "op": "thirdparties.get_by_email",
@@ -8531,8 +8531,8 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "merge_customers",
   "reason": null
  },
  {
@@ -8569,8 +8569,8 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "set_sales_rep",
   "reason": null
  },
  {
@@ -8809,8 +8809,8 @@
    "thirdparties.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "add_customer_discount",
   "reason": null
  },
  {
@@ -9801,8 +9801,8 @@
    "warehouses.list"
   ],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "update_warehouse",
   "reason": null
  },
  {
@@ -9851,8 +9851,8 @@
   "returns": "new warehouse id",
   "before": [],
   "after": [],
-  "status": "planned",
-  "tool": null,
+  "status": "callable",
+  "tool": "create_warehouse",
   "reason": null
  },
  {

@@ -278,7 +278,9 @@ def prepare(client: DolibarrClient, tool: str, args: dict) -> Prepared:
     load_registry().get(tool)  # unknown tool names fail here
     from .sales import HANDLERS as SALES  # sales.py builds on this module
 
-    return {**HANDLERS, **SALES}[tool](client, args)
+    from .office import HANDLERS as OFFICE
+
+    return {**HANDLERS, **SALES, **OFFICE}[tool](client, args)
 
 
 def commit(client: DolibarrClient, p: Prepared):

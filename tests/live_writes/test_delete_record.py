@@ -19,3 +19,13 @@ def test_delete_record(test_client, data):
     _, cid = create(c, "create_contact", {"customer_name": data["customer"], "last_name": last})
     create(c, "delete_record", {"record_type": "contact", "record_reference": last})
     assert c.get(f"/contacts/{cid}") is None
+
+
+def test_delete_an_unused_customer_and_product(test_client, data):
+    c = test_client
+    cid = create(c, "create_customer", {"name": "Test Delete Customer"})[1]
+    pid = create(c, "create_product", {"name": "Test Delete Item", "price": 10, "tax_percent": 18})[1]
+    create(c, "delete_record", {"record_type": "customer", "record_reference": "Test Delete Customer"})
+    create(c, "delete_record", {"record_type": "product", "record_reference": "Test Delete Item"})
+    assert not c.get("/thirdparties", sqlfilters=f"(t.rowid:=:{cid})")
+    assert not c.get("/products", sqlfilters=f"(t.rowid:=:{pid})")

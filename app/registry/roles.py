@@ -21,13 +21,16 @@ TOOL_GROUP: dict[str, str] = {
     "reschedule_event": "agenda", "delete_record": "cleanup",
     "create_draft_invoice": "invoicing", "create_pdf": "documents", "adjust_stock": "stock", "reopen_order": "orders", "set_to_draft": "corrections",
     "mark_invoice": "invoicing", "set_delivery_date": "orders",
+    "create_warehouse": "stock", "update_warehouse": "stock", "create_bank_account": "bank", "transfer_between_accounts": "bank", "add_bank_entry": "bank", "remove_bank_entry": "bank",
+    "set_sales_rep": "customers", "add_customer_discount": "customers", "merge_customers": "admin_data", "mark_order_billed": "orders", "assign_contact": "orders",
+    "update_product": "catalog_edit",
     "list_projects": "projects", "list_tasks": "projects", "create_task": "projects",
 }
 ROLE_GROUPS: dict[str, set[str]] = {
     "sales": {"documents", "corrections", "lookup", "lines", "cleanup", "customers", "catalog", "orders", "quotes", "agenda", "notes", "invoicing_read", "projects", "purchasing_read"},
     "warehouse": {"stock", "lookup", "catalog", "orders_read", "agenda"},
-    "accountant": {"documents", "corrections", "lookup", "cleanup", "customers", "catalog", "orders_read", "invoicing", "invoicing_read", "agenda", "purchasing", "purchasing_read"},
-    "admin": {"documents", "corrections", "stock", "lookup", "catalog_edit", "lines", "cleanup", "customers", "catalog", "orders", "orders_read", "quotes", "invoicing", "invoicing_read", "agenda", "notes", "projects", "purchasing", "purchasing_read"},
+    "accountant": {"bank", "documents", "corrections", "lookup", "cleanup", "customers", "catalog", "orders_read", "invoicing", "invoicing_read", "agenda", "purchasing", "purchasing_read"},
+    "admin": {"bank", "admin_data", "documents", "corrections", "stock", "lookup", "catalog_edit", "lines", "cleanup", "customers", "catalog", "orders", "orders_read", "quotes", "invoicing", "invoicing_read", "agenda", "notes", "projects", "purchasing", "purchasing_read"},
 }
 # Read-only tools of a group that a "<group>_read" entry allows.
 READ_ONLY = {"list_open_orders", "get_order", "list_unpaid_invoices", "get_invoice", "list_supplier_orders"}

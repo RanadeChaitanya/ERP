@@ -24,7 +24,7 @@ BLOCKED_METHOD_RESOURCE = {("POST", "documents"): "file upload", ("PUT", "docume
 BUILD_PDF = "/documents/builddoc"
 
 # The only deletes voice may do, always with the on-screen code: drafts, contacts, calendar entries and draft lines.
-DELETABLE = {"/orders/{id}", "/proposals/{id}", "/invoices/{id}", "/contacts/{id}", "/agendaevents/{id}", "/orders/{id}/lines/{lineid}", "/proposals/{id}/lines/{lineid}", "/invoices/{id}/lines/{lineid}"}
+DELETABLE = {"/orders/{id}", "/proposals/{id}", "/invoices/{id}", "/contacts/{id}", "/agendaevents/{id}", "/thirdparties/{id}", "/products/{id}", "/bankaccounts/{id}/lines/{line_id}", "/orders/{id}/lines/{lineid}", "/proposals/{id}/lines/{lineid}", "/invoices/{id}/lines/{lineid}"}
 
 
 def resource_of(path: str) -> str:

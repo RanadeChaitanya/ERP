@@ -218,8 +218,14 @@ def delete_record(c, a):
     elif kind == "calendar entry":
         rec = _matching(c, "/agendaevents", "label", ref, "calendar entry")
         words, path, value = f"calendar entry '{rec['label']}' on {datetime.fromtimestamp(int(rec['datep'])):%Y-%m-%d %H:%M}", f"/agendaevents/{rec['id']}", 0.0
+    elif kind == "customer":
+        rec = c.get(f"/thirdparties/{_one(c, 'thirdparty', ref)['id']}")
+        words, path, value = f"customer {rec['name']} ({rec.get('town') or 'no town'}); Dolibarr refuses if it has orders or invoices", f"/thirdparties/{rec['id']}", 0.0
+    elif kind == "product":
+        rec = c.get(f"/products/{_one(c, 'product', ref)['id']}")
+        words, path, value = f"product {rec['label']} ({rec['ref']}); Dolibarr refuses if it is on a document", f"/products/{rec['id']}", 0.0
     else:
-        raise Refused("By voice I can delete only draft orders, quotes and invoices, contacts and calendar entries.")
+        raise Refused("By voice I can delete only draft orders, quotes and invoices, contacts, calendar entries, and a customer or product nobody has used.")
     return Prepared("delete_record", f"DELETE {words}. This cannot be undone.", "DELETE", path, value=value, done="Deleted.")
 
 

@@ -1,11 +1,11 @@
 {
  "full_index": {
-  "chars": 21702,
-  "tokens_est": 6028
+  "chars": 23577,
+  "tokens_est": 6549
  },
  "overview": {
-  "chars": 2158,
-  "tokens_est": 599
+  "chars": 2383,
+  "tokens_est": 662
  },
  "sections": {
   "system_and_other": {
@@ -17,20 +17,20 @@
    "tokens_est": 180
   },
   "invoices_payments": {
-   "chars": 2828,
-   "tokens_est": 786
+   "chars": 3416,
+   "tokens_est": 949
   },
   "manufacturing": {
    "chars": 606,
    "tokens_est": 168
   },
   "products_stock": {
-   "chars": 2506,
-   "tokens_est": 696
+   "chars": 2819,
+   "tokens_est": 783
   },
   "third_parties": {
-   "chars": 2584,
-   "tokens_est": 718
+   "chars": 3102,
+   "tokens_est": 862
   },
   "projects_service": {
    "chars": 1559,
@@ -41,8 +41,8 @@
    "tokens_est": 348
   },
   "orders": {
-   "chars": 2223,
-   "tokens_est": 618
+   "chars": 2454,
+   "tokens_est": 682
   },
   "proposals": {
    "chars": 1826,
