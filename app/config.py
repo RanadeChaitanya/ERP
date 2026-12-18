@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     speech_timeout_seconds: int = Field(15, ge=2, le=60)
     speech_stop_phrase: str = "stop listening"
     stt_model_path: str = "models/whisper-small"  # faster-whisper model folder (Systran/faster-whisper-small)
+    context_picker: str = Field("keyword", pattern="^(off|keyword|laya)$")  # long detailed chunks: off, chosen by words, or chosen by Laya
+    laya_url: str = "http://127.0.0.1:8100"
+    laya_threshold: float = Field(0.3, gt=0, lt=1)
     stt_beam_size: int = Field(1, ge=1, le=5)  # 1 is about six times faster than 5 on long sentences
     stt_threads: int = Field(6, ge=1, le=16)
     stt_warmup: bool = False  # load both speech models at start so the first request is not slow

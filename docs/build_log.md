@@ -198,3 +198,10 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Follow-up steps reuse the first request's picked sections (Orchestrator.picks) so system prompt and tools are identical and the provider's prefix cache hits (model calls 0.6 s warm against about 3 s cold).
 - open_screen: no Dolibarr call; the result's link goes to the panel, which asks the Dolibarr page to go there; dolibarr-module/voice/js/voice.js accepts only the SCREENS pages (lists and new-record forms, no record ids). Eval: 2 new navigation requests pass with draft B.
 - Not verified: a real microphone with real accents; 1024 px layout; the latency a user feels end to end on their own machine (measured pieces only); the cold-cache first call of each area stays about 3 s.
+
+## Fourth pass: context chunks and Laya
+- Built: 12 detailed chunks (`app/context/chunks/*.md`, about 9,000 tokens in all) + `index.json`, a selector (`app/context/select.py`), and a code-written orchestration chunk (`app/context/orchestration.py`: links between areas, order rules such as note before validate, last records made). Setting `CONTEXT_PICKER=keyword|laya|off` (default keyword).
+- Measured, keyword picker on 49 hand-labelled requests: 95% of needed chunks found, 4.2 chunks sent on average. Labels and word rules were written by the same person, so treat this as optimistic.
+- Measured, Laya (english checkpoint, CPU, untuned, threshold 0.3): 89% found, 4.4 chunks. 12 yes/no questions take 7 to 11 s per request (1 question 1.9 s), memory about 1.5 GB, 3.9 GB of model files. Far over the 400 ms gate, so Laya is NOT in the request path. Code stays behind the switch; the server must be started separately from `.venv-laya`.
+- Real model, 12 hard cases with chunks: 12 of 12 (was 11 of 12; the validate-then-note case now passes). Tokens 177,812 vs 127,616 (+39%), about $0.054.
+- Not done: Kokoro voice, current-screen context from the module, fine-tuning Laya (not needed for recall; latency is the blocker, and the training code is not published).

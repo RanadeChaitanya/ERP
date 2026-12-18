@@ -13,6 +13,7 @@ from typing import Literal
 
 from ..audit.store import AuditLog
 from ..config import ROOT, Settings
+from ..context import orchestration, select as chunks
 from ..dolibarr.client import DolibarrClient, DolibarrError
 from ..handlers.reads import run_read
 from ..handlers.writes import NeedsAnswer, Refused
@@ -106,6 +107,7 @@ class Orchestrator:
         self.audit = AuditLog(ROOT / settings.audit_database_url.removeprefix("sqlite:///"))
         self.actions = Actions(settings, audit=self.audit) if settings.feature_policy_gate else None
         self.plans: dict[str, Plan] = {}
+        self.chunk_ids: dict[str, list[str]] = {}  # the context chunks chosen for each session's latest request
         self.picks: dict[str, object] = {}  # the sections chosen for each session's latest request
 
     def _is_write(self, tool: str) -> bool:
@@ -233,8 +235,20 @@ class Orchestrator:
         if self.actions:
             client.recent = self.actions.recent.setdefault(session.session_id, {})  # lets "that quote" mean the last one made or changed
 
+        def chunk_text() -> str:
+            if self.s.context_picker == "off":
+                return ""
+            sid = session.session_id
+            if not (continuing and sid in self.chunk_ids):  # a follow-up step keeps the first request's chunks, for the model's cache
+                sel = chunks.select(text, [t.text for t in memory.turns if t.role == "user"], self.s.context_picker, self.s.laya_url, self.s.laya_threshold)
+                self.chunk_ids[sid] = sel.ids
+                log.info("context chunks", extra={"ids": sel.ids, "backend": sel.backend, "note": sel.note})
+            ids = self.chunk_ids[sid]
+            return "\n\n".join(["DETAILED NOTES ON THE AREAS THIS REQUEST TOUCHES", *(chunks.text(i) for i in ids), orchestration.build(ids, getattr(client, "recent", None) or None)])
+
         def build(sections=None):
-            return context.build(self.registry, text, session.display_name, session.roles, memory.turns, candidates, sections, self.s.disabled_tools, self._known_names(session, client))
+            known = self._known_names(session, client)
+            return context.build(self.registry, text, session.display_name, session.roles, memory.turns, candidates, sections, self.s.disabled_tools, "\n\n".join(x for x in (chunk_text(), known) if x))
 
         # a follow-up step keeps the first request's tools and index: an identical start lets the model provider reuse its cache (about 5x faster)
         ctx = build(self.picks.get(session.session_id) if continuing else None)
