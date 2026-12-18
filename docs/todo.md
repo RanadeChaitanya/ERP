@@ -52,7 +52,7 @@ All the other screen-only actions. **NOT built, except where marked** (every cha
 22. [DONE] Treat such requests as their own kind: no preview or confirmation, still role-checked and logged.
 
 ## DeepSeek prompt and context
-24. [PART (drafts written; not measured, see docs/prompt_drafts.md)] Try several prompt drafts and compare them on the same test requests.
+24. [PART (A 51/52, B 52/52 measured, B is the default; C, D, E blocked by model credit, see docs/prompt_drafts.md)] Try several prompt drafts and compare them on the same test requests.
 25. [PART (names list built, off)] Candidates to add: active customer and product names; worked tool sequences; the record last discussed; common mishearings; status rules as hard facts. Cut the removed modules from the index.
 26. [PART (measured speech only; the prompt side is blocked by the model balance)] Check how much of item 25 a better voice model solves by itself, so it is not also built into the prompt.
 

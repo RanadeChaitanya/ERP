@@ -5,7 +5,7 @@ from ..adapter import ModelAdapter
 
 
 def build_adapter(s: Settings) -> ModelAdapter:
-    if s.llm_provider in ("local", "deepseek"):
+    if s.llm_provider in ("local", "deepseek", "openrouter"):
         from .local import OpenAICompatibleAdapter
 
         return OpenAICompatibleAdapter(s)

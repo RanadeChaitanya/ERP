@@ -169,3 +169,5 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Verified: see the result lines in the final report of this session.
 - Not verified / not built: a real microphone and a real accent; Piper's voice by ear; the DeepSeek prompt drafts (account balance ran out, see `docs/prompt_drafts.md`); the screen-only actions beyond the 7 tools (bank, payment edit and delete, warehouses, product delete and variants, customer delete and merge, discounts, credit notes).
 - Honest note on a changed test: expected cases in `scripts/eval_understanding.py` were extended for the new tools and two were widened (`close_quote` is also a valid first step for "accepted"; "set the stock" may now call `adjust_stock`).
+
+- Model: `LLM_PROVIDER=openrouter` added (same adapter as DeepSeek); `.env` uses `~deepseek/deepseek-flash-latest`. Adapter waits and retries on OpenRouter's 'in-flight credit' 402. Prompt draft B (examples and speech notes) is now the default guide. Voice demo through Chrome: 14 of 14 with the stand-in model; with the real model the typed demo got 5 of 14 because of 402 (credit), not tool errors.

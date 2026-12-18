@@ -98,6 +98,20 @@ CARDS = {
     "add_note_to_record": "needs a draft order, quote or invoice reference and the note. Adds a private note.",
 }
 
+EXAMPLES = """
+
+WORKED EXAMPLES (request -> the tool to call)
+- "Give Acme a quote for 3 kits" -> create_draft_quote. "Acme wants 2 kits" -> create_draft_order.
+- "Validate quote PROV12" -> validate_quote. "Acme accepted it" -> close_quote with the status accepted, then create_order_from_quote.
+- "Bill Acme for order CO12" -> create_invoice_from_order; then validate_invoice; then record_payment. "Bill Acme for 2 kits" with no order -> create_draft_invoice.
+- "Top five customers by orders", "orders above 50000 this month" -> search_records. "Summarise Acme", "write a sales report for December" -> write_report.
+- "Add 5 units of the kit to stock in Main" -> adjust_stock. "Make that PDF", "print the quote" -> create_pdf. "Reopen order CO12" -> reopen_order.
+
+SPEECH NOTES
+- The request was transcribed from speech. Words can be misheard: "acquired", "a choir" or "a code" for "a quote"; "prove" or "pro" followed by digits for a PROV reference; \
+a customer name can come out as a different, similar company. When a name looks wrong or a word makes no sense, ask one short question instead of guessing."""  # prompt draft B: 52 of 52 on the understanding test (draft A: 51), see docs/prompt_drafts.md
+USE_EXAMPLES = True
+
 _KIND = {RiskClass.R0: "reads only", RiskClass.R1: "changes data, shown as a preview the person confirms with a button, can be undone"}
 
 
@@ -110,4 +124,4 @@ def reference(reg: Registry, tools: list[str]) -> str:
         code = reg.get(name).code
         kind = _KIND.get(code.risk_class, "changes data, shown as a preview the person confirms with a button, cannot be undone")
         cards.append(f"- {name} [{code.dolibarr_endpoint.method} {code.dolibarr_endpoint.path}; {kind}]: {CARDS[name]}")
-    return GUIDE + "\n\nWHAT EACH TOOL DOES\n" + "\n".join(cards)
+    return GUIDE + "\n\nWHAT EACH TOOL DOES\n" + "\n".join(cards) + (EXAMPLES if USE_EXAMPLES else "")

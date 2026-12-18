@@ -10,10 +10,16 @@ Five drafts of what the model is told, run with `python scripts/eval_understandi
 | D | B + a list of this company's customer and product names (`PROMPT_NAMES=true`) |
 | E | C + the examples and the names |
 
-## Result: no valid comparison yet
-- First run (five at once): A 38, B 40, C 36, D 41, E 39 of 52. In every draft 10 to 13 requests failed because the model service stopped answering, and which ones differ per draft, so these numbers cannot be compared.
-- Second run (one after another): 17 or 18 of 52 in every draft, all the rest failed the same way. The DeepSeek account answered **402 Insufficient Balance**, so nothing more can be measured until it is topped up.
-- Of the requests the model did answer in the first run, nearly all picked the right tool (A 38 of 39, B 40 of 41, C 36 of 39, D 41 of 42, E 39 of 40). That is not enough to prefer any draft.
+## Result (model: `~deepseek/deepseek-flash-latest` on OpenRouter, temperature 0, 52 requests)
+| Draft | Clean run | Notes |
+|---|---|---|
+| A (current guide) | 51 of 52 | |
+| B (A + worked examples + speech notes) | **52 of 52** | the only draft that ran without model errors |
+| C, D, E | not measured | 16 to 34 of the 52 requests got no answer from the model service (HTTP 402), so the scores say nothing about the prompts |
+
+- The 402 comes from the OpenRouter account: its own credit balance is 0 and the "$100" is only a limit on the key, so requests are refused whenever OpenRouter holds credit for others still being settled. Waiting and retrying, and shortening replies, reduced but did not remove it. A top-up of a few dollars on OpenRouter would fix it.
+- A (51) and B (52) differ by one request, which is not a real difference. **B is now the default guide** because it also tells the model that speech can be misheard. The names list (D, E) stays off: it was never measured.
+- The typed demo through the real model reached 5 of 14 steps for the same reason (402), not because of wrong tool choices: every request that was answered chose the right tool.
 
 ## What was changed anyway (no model needed)
 - The guide now says changes are confirmed by a button and lists the new tools; the unneeded "yes or code" wording is gone.
@@ -21,4 +27,4 @@ Five drafts of what the model is told, run with `python scripts/eval_understandi
 - Not done: trimming the capability index of removed modules (manufacturing, HR). The index must stay within its 600-token limit and would need the same measurement.
 
 ## To finish
-Top up the DeepSeek balance, then run the five drafts one after another (about 4 minutes each, never in parallel), pick the best on the same requests, and apply it to `app/orchestrator/guide.py`.
+Add credit on OpenRouter (or top up DeepSeek), then rerun C, D and E one after another (`python scripts/eval_understanding.py --draft C`), and the typed demo `scripts/demo_run.py`.

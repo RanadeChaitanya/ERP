@@ -92,18 +92,7 @@ class Recorder:
         return reply
 
 
-EXAMPLES = """
-
-WORKED EXAMPLES (request -> the tool to call)
-- "Give Acme a quote for 3 kits" -> create_draft_quote. "Acme wants 2 kits" -> create_draft_order.
-- "Validate quote PROV12" -> validate_quote. "Acme accepted it" -> close_quote with the status accepted, then create_order_from_quote.
-- "Bill Acme for order CO12" -> create_invoice_from_order; then validate_invoice; then record_payment. "Bill Acme for 2 kits" with no order -> create_draft_invoice.
-- "Top five customers by orders", "orders above 50000 this month" -> search_records. "Summarise Acme", "write a sales report for December" -> write_report.
-- "Add 5 units of the kit to stock in Main" -> adjust_stock. "Make that PDF", "print the quote" -> create_pdf. "Reopen order CO12" -> reopen_order.
-
-SPEECH NOTES
-- The request was transcribed from speech. Words can be misheard: "acquired", "a choir" or "a code" for "a quote"; "prove" or "pro" followed by digits for a PROV reference; \
-a customer name can come out as a different, similar company. When a name looks wrong or a word makes no sense, ask one short question instead of guessing."""
+EXAMPLES = guide.EXAMPLES
 
 SHORT_GUIDE = """HOW DOLIBARR WORKS
 Selling: quote -> order -> confirm order -> invoice -> validate invoice -> payment. A quote becomes an order only after the customer accepts it.
@@ -118,6 +107,7 @@ DRAFTS = {"A": ("", "", False), "B": ("", EXAMPLES, False), "C": (SHORT_GUIDE, "
 
 def apply_draft(name: str) -> None:
     text, extra, _names = DRAFTS[name]
+    guide.USE_EXAMPLES = False  # the guide now carries the examples (draft B); each draft here says for itself whether it adds them
     if text:
         guide.GUIDE = text
     original = guide.reference
