@@ -1,3 +1,5 @@
+"""Tool definitions for customer orders."""
+
 from ._base import CUSTOMER, PRODUCT, UndoRecipe, drafts, ep, lines_arg, obj, reads, s, sensitive, tool
 
 list_open_orders = tool(

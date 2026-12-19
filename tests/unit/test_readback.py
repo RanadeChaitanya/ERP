@@ -1,3 +1,5 @@
+"""After a change, the record is read back and compared before saying it happened."""
+
 import pytest
 
 from app.handlers.writes import Prepared, Refused, commit

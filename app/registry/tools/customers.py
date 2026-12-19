@@ -1,3 +1,5 @@
+"""Tool definitions for finding and summarising customers."""
+
 from ._base import CUSTOMER, ep, n, obj, reads, s, tool
 
 find_customer = tool(

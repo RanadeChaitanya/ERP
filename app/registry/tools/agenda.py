@@ -1,3 +1,5 @@
+"""Tool definitions for the calendar: list, book and move events."""
+
 from ._base import CUSTOMER, UndoRecipe, drafts, enum, ep, n, obj, reads, s, tool
 
 todays_agenda = tool(

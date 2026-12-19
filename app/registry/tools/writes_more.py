@@ -1,3 +1,5 @@
+"""Further tools that change something: purchasing drafts, contacts, tasks and stock."""
+
 from ._base import CUSTOMER, PRODUCT, SUPPLIER, UndoRecipe, drafts, ep, lines_arg, obj, s, tool
 
 create_contact = tool(

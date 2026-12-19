@@ -1,3 +1,5 @@
+"""Live test of the add_note_to_record tool on the throwaway demo instance: preview, do it, check the record."""
+
 
 from .common import create, draft_order, undo
 

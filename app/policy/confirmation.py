@@ -32,6 +32,15 @@ log = logging.getLogger("actions")
 GONE = "That confirmation is no longer valid. Nothing was done. Please ask again."
 LOCK_SECONDS = 900
 
+# One Confirm covers the whole request. After that first click, a later step runs on its own only when it can be
+# put right afterwards: every R1 tool (each has an undo), plus these R2 ones that move no money, delete nothing and
+# send nothing. Anything not listed here (payments, stock, bank, deletes, merges, validating an invoice, which
+# cannot be removed again) still shows its own Confirm button. A tool added later asks until someone lists it.
+FOLLOWS_ON = frozenset({
+    "validate_quote", "close_quote", "validate_order", "close_order", "create_invoice_from_order", "create_pdf",
+    "set_delivery_date", "set_sales_rep", "assign_contact", "update_product", "create_warehouse", "update_warehouse",
+})
+
 
 @dataclass(frozen=True)
 class Reply:
@@ -87,6 +96,7 @@ class Pending:
     approved_by: str | None = None
     value: float = 0.0
     approves: str | None = None  # set on the approver's card: the token being approved
+    warned: bool = False  # the preview carries a warning, so the person has to see it before it happens
 
 
 class _Recording:
@@ -171,12 +181,21 @@ class Actions:
                 code=challenge.new_code() if strong else None,
                 needs_approval=decision.needs_approval,
                 value=prepared.value,
+                warned=bool(prepared.warnings or extra),
             )
             self.pending[session.session_id] = pending
             return self._card(pending, pending.text, preview.spoken(prepared, extra, strong))
 
     def _card(self, p: Pending, text: str, spoken: str | None = None) -> Reply:
         return Reply("confirm", text, spoken or text, token=p.token, sensitive=p.code is not None, challenge=p.code)
+
+    def may_follow(self, session_id: str, token: str) -> bool:
+        """May this waiting step run on the person's earlier click? No if it is risky, needs a code or a second
+        person, or has a warning (which includes "you did exactly this a moment ago", so a repeat cannot run away)."""
+        p = self.pending.get(session_id)
+        if p is None or p.token != token or p.code is not None or p.needs_approval or p.warned:
+            return False
+        return p.risk == "R1" or p.tool in FOLLOWS_ON
 
     # ---- answering
 
@@ -195,6 +214,9 @@ class Actions:
                 del self.pending[session.session_id]
             return _reply("done", "Cancelled. Nothing was changed.")
 
+    # The order of checks below matters: an already answered token returns the old answer (a double click cannot make a
+    # second record); then the token, the code and the approver; then the gate runs AGAIN on fresh data, and if the
+    # records changed since the preview was shown, nothing is done.
     def confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None = None) -> Reply:
         client.recent = self.recent.setdefault(session.session_id, {})  # the check before doing it resolves "that quote" again
         with self._lock:

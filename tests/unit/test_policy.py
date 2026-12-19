@@ -249,16 +249,25 @@ def test_the_preview_never_contains_model_text_and_undo_skips_the_model(made, se
     assert not model.script and dataclasses.is_dataclass(out)
 
 
-def test_the_next_step_is_proposed_after_each_yes(made):
+def test_one_yes_runs_every_safe_step_of_the_request(made):
     actions, fake, _, _ = made
     two = [ModelReply(calls=[ToolCall("create_contact", dict(ARGS))]), ModelReply(calls=[ToolCall("create_contact", {**ARGS, "last_name": "Iyer"})])]
     model = FakeAdapter(*two, ModelReply(text="done"))
     o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), model)
     first = o.handle("save contacts Rao and Iyer at Acme", who(), fake)
-    second = o.confirm(who(), fake, first.token)
-    assert second.kind == "confirm" and second.token != first.token and "Next step" in second.screen and len(fake.writes) == 1
-    last = o.confirm(who(), fake, second.token)
+    assert first.kind == "confirm" and not fake.writes  # nothing before the first click
+    last = o.confirm(who(), fake, first.token)
     assert last.kind == "done" and last.token is None and len(fake.writes) == 2 and not model.script
+    assert last.screen.count("Done.") == 2  # both changes are reported
+
+
+def test_a_risky_later_step_still_asks(made):
+    actions, fake, _, _ = made
+    steps = [ModelReply(calls=[ToolCall("create_contact", dict(ARGS))]), ModelReply(calls=[ToolCall("record_payment", dict(PAY))])]
+    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), FakeAdapter(*steps))
+    first = o.handle("save contact Rao at Acme and record 10 in cash on IN1", who(), fake)
+    second = o.confirm(who(), fake, first.token)
+    assert second.kind == "confirm" and second.token != first.token and "needs your OK" in second.screen and len(fake.writes) == 1
 
 
 def test_every_enabled_tool_has_a_card():
@@ -321,11 +330,20 @@ def test_twelve_steps_and_a_question_in_the_middle(made):
     o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True, "writes_per_minute": 20}), model)
     essay = "Please save these contacts at Acme: " + ", ".join(names) + ". " + "They all joined this week. " * 15
     card = o.handle(essay, who(), fake)
-    for _ in range(5):
-        card = o.confirm(who(), fake, card.token)
-    asked = o.confirm(who(), fake, card.token)
-    assert len(fake.writes) == 6 and not asked.token and "Which company" in asked.screen
-    card = o.handle("Acme again", who(), fake)  # the rest of the long request must not be forgotten
-    while card.token:
-        card = o.confirm(who(), fake, card.token)
-    assert len(fake.writes) == 12 and not model.script
+    asked = o.confirm(who(), fake, card.token)  # one click: six saves, then the model's question
+    assert len(fake.writes) == 6 and asked.kind == "clarify" and "Which company" in asked.screen
+    last = o.handle("Acme again", who(), fake)  # the rest of the long request: not forgotten, and already agreed to
+    assert last.kind == "done" and not last.token and len(fake.writes) == 12 and not model.script
+
+
+def test_one_click_covers_the_safe_steps_and_risky_ones_ask_again(made):
+    actions, fake = made[0], made[1]
+    for tool, level, follows in (("create_contact", "R1", True), ("validate_quote", "R2", True), ("validate_invoice", "R2", False),
+                                ("record_payment", "R2", False), ("delete_record", "R2", False)):
+        card = actions.propose(who(), fake, "create_contact", ARGS)
+        pending = actions.pending["s1"]
+        pending.tool, pending.risk, pending.code, pending.warned = tool, level, None, False
+        assert actions.may_follow("s1", card.token) is follows, tool
+    pending.tool, pending.risk, pending.warned = "create_contact", "R1", True  # a warning must be seen first
+    assert not actions.may_follow("s1", card.token)
+    assert not actions.may_follow("s1", "another token")

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- The voice panel: sign in, the Confirm card, results, and the microphone bar. Logic is in app.js, looks in styles.css. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -35,7 +36,7 @@
           <label for="challenge">Code</label>
           <input id="challenge" inputmode="numeric" autocomplete="off" maxlength="20">
         </div>
-        <p class="hint">Only the Confirm button does it. Saying yes will not.</p>
+        <p class="hint">One Confirm covers your whole request. Deleting, money and other risky steps ask again. Saying yes will not confirm.</p>
         <div class="row">
           <button type="button" id="confirm" class="primary">Confirm</button>
           <button type="button" id="cancel">Cancel</button>

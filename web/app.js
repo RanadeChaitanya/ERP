@@ -24,6 +24,8 @@ let busy = false;
 let config = { speech_language: "en-IN", speech_timeout_seconds: 8, stop_phrase: "stop listening" };
 let listener = null;
 
+// ---- small helpers for the parts of the page
+
 function status(text) { $("status").textContent = text; }
 
 function notice(text) {
@@ -58,6 +60,7 @@ async function api(path, body) {
   return fetch(path, { method: body === undefined ? "GET" : "POST", headers, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 
+// Read a reply aloud (unless muted), then call `then`, which decides what happens next.
 function speak(text, then = () => {}) {
   if ($("mute").checked || !text) return then();
   engine.speak(text, then);
@@ -67,6 +70,7 @@ function listenAgain() {
   if ($("handsfree").checked && listener && !busy) listener.start();
 }
 
+// Show the sign-in form or the panel. Signing out also wipes the conversation kept in this tab.
 function signedIn(me) {
   csrf = me?.csrf_token || null;
   $("login").hidden = Boolean(me);
@@ -91,6 +95,8 @@ function sessionEnded() {
   notice("Your session ended. Please sign in again.");
 }
 
+// Draw one answer from the server. kind "confirm" opens the Confirm card; anything else is a result, a question
+// (with numbered buttons) or a problem.
 function show(result) {
   pending = null;
   $("preview").hidden = $("result").hidden = true;
@@ -130,6 +136,7 @@ function show(result) {
   speak(result.spoken, next);
 }
 
+// The server streams "status" lines while it works and one "result" at the end (server-sent events).
 function parseEvent(block) {
   const name = /^event: (.*)$/m.exec(block)?.[1];
   const data = /^data: (.*)$/m.exec(block)?.[1];
@@ -225,6 +232,7 @@ async function decide(path) {
   show({ kind: "done", screen: message, spoken: message });
 }
 
+// What the microphone heard. While a preview is waiting it can only be an answer or a correction.
 function heard(text, confidence) {
   $("transcript").textContent = text;
   if (clean(text) === clean(config.stop_phrase) || (!pending && clean(text) === "stop")) {
@@ -236,6 +244,7 @@ function heard(text, confidence) {
   send(text);
 }
 
+// The microphone failed or heard nothing: say why, and never treat silence as an answer.
 function notHeard(code) {
   if (code === "timeout" || code === "silence" || code === "no-speech" || code === "aborted") {
     $("handsfree").checked = false; // silence ends hands-free; it never answers a preview with yes
@@ -248,6 +257,7 @@ function notHeard(code) {
   status("Ready");
 }
 
+// Wire the microphone button (tap to talk, or hold and release) and the hands-free box.
 function setUpSpeech() {
   if (!engine.available) {
     $("mic").disabled = $("handsfree").disabled = true;
@@ -314,12 +324,13 @@ $("cancel").addEventListener("click", () => decide("/cancel"));
 $("challenge-read").addEventListener("click", () => engine.speak([...$("challenge-code").textContent].join(" ")));
 $("mute").addEventListener("change", () => engine.cancelSpeech());
 
+// ---- start: read the settings, pick the speech engine, restore the conversation, and see if we are signed in
 config = await (await api("/config")).json();
 if (!window.voiceEngine && config.speech_engine === "local") {
   const local = new LocalEngine({ csrf: () => csrf || "" });
   if (local.available) engine = local;
 }
-$("engine-tag").textContent = window.voiceEngine ? "" : engine instanceof LocalEngine ? "Hearing: Whisper (on this computer)" : "Hearing: browser";
+$("engine-tag").textContent = window.voiceEngine ? "" : engine instanceof LocalEngine ? "Hearing: on this computer" : "Hearing: browser";
 for (const line of remembered) logLine(line.text, line.mine, line.steps, false);
 setUpSpeech();
 const me = await api("/me");

@@ -1,3 +1,5 @@
+"""Tool definitions for product and stock look-ups."""
+
 from ._base import PRODUCT, ep, obj, reads, s, tool
 
 get_product_info = tool(

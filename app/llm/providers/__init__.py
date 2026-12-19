@@ -1,3 +1,5 @@
+"""Picks which model provider to use from the settings (Anthropic, an OpenAI-compatible one, or a fake for tests)."""
+
 from __future__ import annotations
 
 from ...config import Settings

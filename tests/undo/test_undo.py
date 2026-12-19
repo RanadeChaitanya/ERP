@@ -1,3 +1,5 @@
+"""Undo takes back only what this service made, only for its owner, and only in time."""
+
 from datetime import UTC, datetime, timedelta
 
 import pytest

@@ -1,3 +1,5 @@
+"""Voice roles are worked out from Dolibarr groups and rights, and only ever narrow."""
+
 from app.config import Settings
 from app.dolibarr import mappers
 from app.security.roles import load_role_map, voice_roles

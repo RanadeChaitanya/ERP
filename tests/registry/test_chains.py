@@ -1,3 +1,5 @@
+"""Every known multi-step sequence uses tools that exist."""
+
 import pytest
 
 from app.registry.map.chains import CHAINS

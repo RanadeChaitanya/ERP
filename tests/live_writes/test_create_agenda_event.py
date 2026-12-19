@@ -1,3 +1,5 @@
+"""Live test of the create_agenda_event tool on the throwaway demo instance: preview, do it, check the record."""
+
 from datetime import datetime
 
 from .common import create, extras, undo

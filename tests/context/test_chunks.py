@@ -1,3 +1,5 @@
+"""The right context chunks are picked for each labelled request."""
+
 import json
 from pathlib import Path
 

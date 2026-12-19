@@ -1,3 +1,5 @@
+"""Tool definition for adding a note to an order, quote or invoice."""
+
 from ._base import UndoRecipe, drafts, enum, ep, obj, s, tool
 
 add_note_to_record = tool(

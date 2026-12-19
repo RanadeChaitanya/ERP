@@ -1,3 +1,5 @@
+"""Settings load, fail loudly when wrong, and never print secrets."""
+
 import json
 import subprocess
 import sys

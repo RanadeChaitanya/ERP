@@ -1,3 +1,5 @@
+"""Live test of the set_to_draft tool on the throwaway demo instance: preview, do it, check the record."""
+
 from .common import create, delete_order, draft_order
 
 

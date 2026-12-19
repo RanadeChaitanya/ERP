@@ -1,3 +1,5 @@
+"""Live test of the transfer_between_accounts tool on the throwaway demo instance: preview, do it, check the record."""
+
 import pytest
 
 from app.handlers.writes import Refused

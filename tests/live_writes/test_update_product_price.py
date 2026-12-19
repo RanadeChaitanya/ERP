@@ -1,3 +1,5 @@
+"""Live test of the update_product_price tool on the throwaway demo instance: preview, do it, check the record."""
+
 from .common import create
 
 

@@ -1,4 +1,12 @@
-"""The Phase A API. /command, /confirm and /cancel check everything they can and then say they are not built yet."""
+"""The web routes the voice panel calls.
+
+    /login, /logout, /me      who is using the panel (the Dolibarr password is checked once and never stored)
+    /command, /command/stream one request, typed or heard; answers with a reply or a preview to confirm
+    /confirm, /cancel         the person's click on a preview
+    /speech/...               hearing and speaking with the models on this computer
+    /admin/audit              who asked for what (admins and auditors only)
+
+Every route that changes something needs the session cookie and the CSRF token."""
 
 from __future__ import annotations
 
@@ -32,6 +40,8 @@ def _me(s: Session) -> Me:
     return Me(user_id=s.user_id, login=s.login, display_name=s.display_name, roles=list(s.roles), csrf_token=s.csrf, expires_at=s.expires_at)
 
 
+# Order matters: refuse a locked-out name first, then check the password with Dolibarr, then keep the person's API key
+# encrypted on this computer. The browser only ever gets a random session cookie, never the key.
 @router.post("/login", response_model=Me)
 def login(body: LoginRequest, request: Request, response: Response, sv: Services = Depends(services)) -> Me:
     address = request.client.host if request.client else "unknown"
@@ -185,6 +195,8 @@ def _actions(session: Session, sv: Services):
     return sv.orchestrator.actions, sv.client(key)
 
 
+# The click on a preview. This one call may carry out several safe steps of the same request (see
+# Orchestrator._carry_on), so it can take a while; the reply lists everything that was done.
 @router.post("/confirm", response_model=CommandResponse)
 def confirm(body: ConfirmRequest, session: Session = Depends(csrf_session), sv: Services = Depends(services)) -> CommandResponse:
     _, client = _actions(session, sv)

@@ -1,3 +1,5 @@
+"""Live test of the set_sales_rep tool on the throwaway demo instance: preview, do it, check the record."""
+
 from .common import create
 
 

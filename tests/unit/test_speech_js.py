@@ -1,3 +1,5 @@
+"""Runs the browser speech tests with Node."""
+
 import shutil
 import subprocess
 

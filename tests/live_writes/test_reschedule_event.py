@@ -1,3 +1,5 @@
+"""Live test of the reschedule_event tool on the throwaway demo instance: preview, do it, check the record."""
+
 import time
 
 from .common import create

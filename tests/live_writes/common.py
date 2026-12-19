@@ -1,3 +1,5 @@
+"""Helpers shared by the live write tests: prepare a change, send it, make a draft to work on."""
+
 import re
 
 from app.handlers.writes import commit, prepare

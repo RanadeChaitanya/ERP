@@ -1,3 +1,5 @@
+"""Every path a request can take, with a scripted model."""
+
 import json
 from datetime import UTC, datetime, timedelta
 

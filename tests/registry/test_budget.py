@@ -1,3 +1,5 @@
+"""The model context stays within its token budget."""
+
 import json
 import warnings
 

@@ -26,9 +26,11 @@ class NeedsAnswer(Exception):
 
 
 class Refused(Exception):
-    pass
+    """This must not be done (for example the record is in the wrong state). The message tells the person why."""
 
 
+# A change that has been worked out but NOT sent. `preview` is the sentence the person reads; `method`, `path` and `body`
+# are exactly what will be sent if they agree, so what they read and what happens cannot drift apart.
 @dataclass
 class Prepared:
     tool: str
@@ -47,10 +49,15 @@ class Prepared:
     open: str = ""  # a Dolibarr page to show after success (relative to its address)
 
 
+# Small helpers used by every write handler below (and by sales.py and office.py).
+
+
+# Dolibarr wants dates as Unix timestamps; no day given means today, at noon so a time zone cannot shift the date.
 def _ts(day: str | None, hhmm: str = "12:00") -> int:
     return int(datetime.fromisoformat(f"{day or date.today().isoformat()}T{hhmm}").timestamp())
 
 
+# A spoken name to exactly one record; anything else becomes a question to the person.
 def _one(c, kind, text, role="customer") -> dict:
     r = resolve(c, kind, text, role=role)
     if r.status != "ok":

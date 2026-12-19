@@ -1,3 +1,4 @@
+# The Python project: its dependencies and the settings for linting and tests.
 [project]
 name = "voice-layer"
 version = "0.1.0"

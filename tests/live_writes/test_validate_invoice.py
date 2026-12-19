@@ -1,3 +1,5 @@
+"""Live test of the validate_invoice tool on the throwaway demo instance: preview, do it, check the record."""
+
 import ast
 
 from .common import create, draft_order

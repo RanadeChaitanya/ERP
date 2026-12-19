@@ -1,3 +1,5 @@
+"""Live test of the remove_bank_entry tool on the throwaway demo instance: preview, do it, check the record."""
+
 import pytest
 
 from app.handlers.writes import NeedsAnswer, prepare

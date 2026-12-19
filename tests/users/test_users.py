@@ -1,3 +1,5 @@
+"""Looking up colleagues returns only what is needed."""
+
 import httpx
 
 from app.dolibarr.client import DolibarrClient

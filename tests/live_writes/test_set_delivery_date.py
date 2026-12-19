@@ -1,3 +1,5 @@
+"""Live test of the set_delivery_date tool on the throwaway demo instance: preview, do it, check the record."""
+
 from datetime import datetime
 
 from .common import create, delete_order, draft_order

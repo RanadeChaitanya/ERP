@@ -1,3 +1,5 @@
+"""Tool definitions for quotes (Dolibarr calls them proposals)."""
+
 from ._base import CUSTOMER, PRODUCT, UndoRecipe, drafts, ep, lines_arg, obj, s, tool
 
 create_draft_quote = tool(

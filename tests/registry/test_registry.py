@@ -1,3 +1,5 @@
+"""The registry's own rules: names, risk classes, rights and what the model is allowed to see."""
+
 import json
 import re
 

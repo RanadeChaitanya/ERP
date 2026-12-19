@@ -1,3 +1,4 @@
+/* Plain table styling for the audit viewer. */
 table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
 th, td { border: 1px solid #999; padding: 0.3rem; text-align: left; vertical-align: top; }
 td:last-child { word-break: break-word; }

@@ -1,3 +1,5 @@
+"""Live test of the reopen_order tool on the throwaway demo instance: preview, do it, check the record."""
+
 import pytest
 
 from app.handlers.writes import Refused

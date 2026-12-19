@@ -1,3 +1,5 @@
+"""Live test of the delete_record tool on the throwaway demo instance: preview, do it, check the record."""
+
 import time
 
 from .common import create, draft_order

@@ -1,3 +1,5 @@
+"""Live test of the add_bank_entry tool on the throwaway demo instance: preview, do it, check the record."""
+
 from .common import create
 
 

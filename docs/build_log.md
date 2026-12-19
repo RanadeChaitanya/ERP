@@ -213,3 +213,11 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Long requests: up to 15 steps (was 5), 20 changes a minute (was 5), 4,000 characters (was 1,000), 2 minutes of speech (was 1). Over 300 characters no area is dropped from the context. A question the model asks half way is now shown and the remaining steps continue after the answer (before, both were lost silently). The 15-step cap is now announced. Tested with the fake model only (12 steps and one question); NOT yet tested with the real model. 114 s of synthetic speech: all 396 words, 33 s to transcribe.
 
 - Real model, one typed essay of 10 changes (new customer, quote, note, validate, accept, order, confirm, invoice, validate invoice, visit), demo database, confirms clicked by script: 10 of 10 in the right order, 231,909 tokens, $0.070 by the .env prices, 34 s in all.
+
+## One Confirm per request, Dolibarr blue, comments (2026-12-19)
+
+- One click now covers a request. Later R1 steps, and the R2 steps listed in FOLLOWS_ON (app/policy/confirmation.py), run on it; money, stock, bank, delete, merge, invoice validation, a warning, a code or a second approver still ask. Asked for by the user.
+- Consequence: those later steps are not previewed before they happen; they are listed afterwards. "Undo that" takes back only the last one.
+- Panel and Dolibarr drawer use Dolibarr's top-menu blue. Headers on code files, more comments on the main path.
+- Changed tests: the two that expected a click per step now expect one. 798 offline tests and 9 speech tests passed.
+- Not run: live integration and write tests, and a real-model run with the new flow.

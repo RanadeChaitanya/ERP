@@ -1,4 +1,13 @@
-"""One request from text to answer. The model proposes; this code validates, asks the gate and runs reads."""
+"""One request from text to answer. The model proposes; this code validates, asks the gate and runs reads.
+
+The path of a request:
+  1. handle()    cleans the text, refuses forbidden requests, deals with "undo" and "approve" without the model.
+  2. _run()      builds the context (tools, notes about the areas involved, known names) and asks the model.
+                 Reads run at once. The first change stops the loop and becomes a preview.
+  3. confirm()   the person's click. The change is made, then _carry_on() asks for the next step.
+  4. _carry_on() safe steps run on that same click; risky ones (money, deleting, anything that cannot be put
+                 right) stop with their own Confirm. See FOLLOWS_ON in app/policy/confirmation.py.
+"""
 
 from __future__ import annotations
 
@@ -165,11 +174,14 @@ class Orchestrator:
         self.audit.append("answer", session.user_id, session.login, result=out.kind, screen=out.screen[:600])
         return out
 
+    # ---- what the web routes call: handle (a new request), confirm and cancel (a click)
+
     def handle(self, text: str, session: Session, client: DolibarrClient, on_status: Callable[[str], None] = lambda _: None) -> CommandResult:
         self.audit.append("request", session.user_id, session.login, said=context.normalise(text)[:600])
         return self._noted(session, self._handle(text, session, client, on_status))
 
     def _handle(self, text: str, session: Session, client: DolibarrClient, on_status: Callable[[str], None]) -> CommandResult:
+        # everything down to the model call is decided by our own code, so it works even when the model is down
         said = context.normalise(text)
         if not said:
             return _say("clarify", "I did not catch that. What would you like?")
@@ -182,6 +194,7 @@ class Orchestrator:
             return _result(self.actions.undo(session, client))
         if self.actions and (m := APPROVE.fullmatch(said.lower())):
             return _result(self.actions.review(session, client, m.group(1)))
+        # a bare number answers the last "which one?" question; a pending preview is described so it can be corrected
         memory = self.conversations.get(session.session_id)
         utterance = clarify.expand_answer(said, memory.choices)
         waiting = self.actions.pending.get(session.session_id) if self.actions else None
@@ -196,6 +209,11 @@ class Orchestrator:
         if result.kind != "error":
             heard = said if utterance == said else f"{said} ({utterance})"
             self.conversations.add(session.session_id, heard, note, result.choices)
+        # the answer to a question asked half way through: the click for this request was already given
+        if result.token and stalled and stalled.done and not waiting and self.actions.may_follow(session.session_id, result.token):
+            self.audit.append("auto_yes", session.user_id, session.login)
+            step = _result(self.actions.confirm(session, client, result.token))
+            return self._carry_on(session, client, Plan("", utterance, list(stalled.done)), step) if step.kind == "done" else step
         if result.token:
             self.plans[session.session_id] = Plan(result.token, utterance, list(stalled.done) if stalled else [])
         else:
@@ -213,30 +231,41 @@ class Orchestrator:
         return self._noted(session, _result(self.actions.cancel(session, token)))
 
     def _confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None) -> CommandResult:
-        """Confirm the waiting change, then propose the next step of the same request, if there is one."""
-        sid = session.session_id
+        """Do the change the person clicked for, then carry on with the rest of the same request."""
         out = _result(self.actions.confirm(session, client, token, code))
-        plan = self.plans.get(sid)
+        plan = self.plans.get(session.session_id)
         if plan is None or plan.token != token or out.kind != "done":
             return out  # still waiting (same token), refused, or nothing planned
-        del self.plans[sid]
-        plan.done.append(out.screen)
-        self.conversations.add(sid, "yes", out.screen)
-        if len(plan.done) >= MAX_STEPS:
-            more = f"I stop after {MAX_STEPS} steps. If something is still missing, ask for it now."
-            return replace(out, screen=f"{out.screen}\n\n{more}", spoken=f"{out.spoken} {more}")
-        memory = self.conversations.get(sid)
-        follow = follow_text(plan.text, plan.done)
-        following, _ = self._run(follow, session, client, memory, lambda _: None, continuing=True)
-        if not following.token:
-            if following.kind == "done":
-                return out
-            if following.kind == "clarify":
-                self.stalled[sid] = Plan("", plan.text, plan.done)
-            text = f"{out.screen}\n\n{following.screen}"
-            return replace(following, screen=text, spoken=f"{out.spoken} {following.spoken}", link=out.link or following.link)
-        self.plans[sid] = Plan(following.token, plan.text, plan.done)
-        return replace(following, screen=f"{out.screen}\n\nNext step:\n{following.screen}", spoken=f"{out.spoken} Next: {following.spoken}", link=out.link or following.link)
+        del self.plans[session.session_id]
+        return self._carry_on(session, client, plan, out)
+
+    def _carry_on(self, session: Session, client: DolibarrClient, plan: Plan, out: CommandResult) -> CommandResult:
+        """`out` is the step just done. Ask the model for the next one and keep going for as long as each step may
+        run on the click already given (Actions.may_follow). Stop at a risky step (it gets its own Confirm), a
+        question, a refusal, or when nothing the person asked for is missing. Everything done is reported together."""
+        sid = session.session_id
+        step = out  # the latest step alone; `out` collects the text of all of them
+        while True:
+            plan.done.append(step.screen)
+            self.conversations.add(sid, "yes", step.screen)
+            if len(plan.done) >= MAX_STEPS:
+                return _then(out, _say("done", f"I stop after {MAX_STEPS} steps. If something is still missing, ask for it now."))
+            memory = self.conversations.get(sid)
+            following, _ = self._run(follow_text(plan.text, plan.done), session, client, memory, lambda _: None, continuing=True)
+            if not following.token:
+                if following.kind == "done":
+                    return out  # nothing left to do
+                if following.kind == "clarify":
+                    self.stalled[sid] = Plan("", plan.text, plan.done)
+                return _then(out, following)
+            if not self.actions.may_follow(sid, following.token):
+                self.plans[sid] = Plan(following.token, plan.text, plan.done)
+                return _then(out, following, "Next step needs your OK:\n")
+            self.audit.append("auto_yes", session.user_id, session.login)  # the trail shows which changes had no click of their own
+            step = _result(self.actions.confirm(session, client, following.token))
+            if step.kind != "done":
+                return _then(out, step)  # Dolibarr or the gate said no: say so, and do not try the steps after it
+            out = _then(out, step)
 
     def _run(self, text: str, session: Session, client: DolibarrClient, memory, on_status, continuing: bool = False) -> tuple[CommandResult, str]:
         """(result, one line for the conversation memory)."""
@@ -245,6 +274,7 @@ class Orchestrator:
         if self.actions:
             client.recent = self.actions.recent.setdefault(session.session_id, {})  # lets "that quote" mean the last one made or changed
 
+        # the long notes about the areas this request touches (app/context); they go into the system prompt
         def chunk_text() -> str:
             if self.s.context_picker == "off":
                 return ""
@@ -285,6 +315,8 @@ class Orchestrator:
                 out = replace(out, token=last.token, sensitive=last.sensitive, challenge=last.challenge)
             return out, "; ".join(note)
 
+        # Ask the model, run what it may run, feed the results back, until it answers in words or proposes a change.
+        # `messages` grows with each round; the limits on model and tool calls stop it from looping for ever.
         while True:
             if model_calls >= self.s.max_model_calls_per_request:
                 return finish(None if shown else _say("error", NOT_UNDERSTOOD))
@@ -333,6 +365,7 @@ class Orchestrator:
                 messages += [{"role": "assistant", "content": _planned(reply.calls)}, {"role": "user", "content": correction}]
                 continue
 
+            # One round of proposed calls, in order: reads run now, the first change becomes a preview and ends the run.
             results = []
             for call in reply.calls:
                 if tool_calls >= self.s.max_tool_calls_per_request:
@@ -378,6 +411,12 @@ class Orchestrator:
 
 def _result(r: Reply) -> CommandResult:
     return CommandResult(r.kind, r.screen, r.spoken, r.choices, r.token, r.sensitive, r.challenge, r.link)
+
+
+def _then(before: CommandResult, after: CommandResult, lead: str = "") -> CommandResult:
+    """One reply from two: what has been done so far, then what comes next. The kind, the token and the buttons are
+    those of `after`; the link to open in Dolibarr is the newest one there is."""
+    return replace(after, screen=f"{before.screen}\n\n{lead}{after.screen}", spoken=f"{before.spoken} {after.spoken}", link=after.link or before.link)
 
 
 def _planned(calls: list[ToolCall]) -> str:

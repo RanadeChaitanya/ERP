@@ -1,3 +1,5 @@
+"""Live test of the create_draft_quote tool on the throwaway demo instance: preview, do it, check the record."""
+
 from datetime import datetime
 
 from .common import create, extras, undo

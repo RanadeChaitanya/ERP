@@ -1,3 +1,5 @@
+"""The model providers send and read messages correctly."""
+
 from types import SimpleNamespace as NS
 
 import anthropic

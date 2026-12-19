@@ -1,3 +1,5 @@
+"""Tool definitions for the rest of the sales flow: customers, products, document lines and state changes."""
+
 from ._base import UndoRecipe, drafts, enum, ep, lines_arg, n, obj, s, sensitive, tool
 
 RECORD = enum("What kind of record", ["order", "quote", "invoice"])

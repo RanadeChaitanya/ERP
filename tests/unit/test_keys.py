@@ -1,3 +1,5 @@
+"""Stored Dolibarr keys are encrypted and can be rotated."""
+
 import pytest
 from cryptography.fernet import Fernet
 

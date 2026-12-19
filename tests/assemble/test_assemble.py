@@ -1,3 +1,5 @@
+"""The context given to the model is built the same way every time and matches the saved snapshots."""
+
 import os
 import re
 import warnings

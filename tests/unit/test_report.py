@@ -1,3 +1,5 @@
+"""Reports: the figures come from code, the model only words them."""
+
 from app.handlers import report
 from app.handlers.reads import ReadResult
 

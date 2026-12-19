@@ -1,3 +1,4 @@
+"""Tool definition for opening a Dolibarr screen. It changes nothing."""
 from ...handlers.navigate import SCREENS
 from ._base import enum, ep, obj, reads, tool
 

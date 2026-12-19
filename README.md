@@ -1,6 +1,6 @@
 # Voice layer for Dolibarr
 
-Talk to Dolibarr 24 (ERP/CRM) by voice or text. You say "make a quote for Sharma Traders for three kits"; the assistant picks the right action, shows an exact preview, and changes Dolibarr only after you click **Confirm**.
+Talk to Dolibarr 24 (ERP/CRM) by voice or text. You say "make a quote for Sharma Traders for three kits"; the assistant picks the right action, shows an exact preview, and changes Dolibarr only after you click **Confirm**. One click covers the whole request: the safe steps after it run on their own, while money, stock, deleting, merging and validating an invoice each ask again, as does any step with a warning.
 
 - Windows, Python 3.11. Speech recognition (Whisper) and speech output (Piper) run on this computer.
 - Dolibarr is reached **only through its REST API**, with the speaking user's own key. No Dolibarr file is changed except one added module that shows the panel.

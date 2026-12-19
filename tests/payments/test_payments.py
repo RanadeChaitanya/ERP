@@ -1,3 +1,5 @@
+"""What people say for a payment method maps to the right Dolibarr payment type."""
+
 import json
 
 import pytest

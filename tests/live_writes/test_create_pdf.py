@@ -1,3 +1,5 @@
+"""Live test of the create_pdf tool on the throwaway demo instance: preview, do it, check the record."""
+
 from .common import create
 
 

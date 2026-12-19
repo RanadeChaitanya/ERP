@@ -1,3 +1,5 @@
+"""Fake Dolibarr and settings shared by the unit tests."""
+
 import httpx
 import pytest
 from cryptography.fernet import Fernet

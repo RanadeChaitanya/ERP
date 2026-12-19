@@ -1,3 +1,5 @@
+"""The section picker chooses the right parts of the API index for each labelled request."""
+
 import json
 import warnings
 from pathlib import Path

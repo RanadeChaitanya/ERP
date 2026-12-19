@@ -1,3 +1,5 @@
+"""Live test of the record_payment tool on the throwaway demo instance: preview, do it, check the record."""
+
 
 import pytest
 

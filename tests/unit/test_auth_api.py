@@ -1,3 +1,5 @@
+"""Sign-in, lockout, sessions, request limits, and that no key reaches a log."""
+
 import io
 import json
 import logging

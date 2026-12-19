@@ -1,3 +1,5 @@
+"""Further read-only tools: lists and look-ups beyond the basic ones."""
+
 from ._base import CUSTOMER, PRODUCT, SUPPLIER, ep, n, obj, reads, s, tool
 
 LIVE = "Call shape verified by tests/live_reads against the throwaway instance."

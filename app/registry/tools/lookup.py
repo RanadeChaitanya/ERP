@@ -1,3 +1,4 @@
+"""Tool definition for the flexible look-up: filter, sort, total and count records."""
 from ._base import CUSTOMER, enum, ep, n, obj, reads, s, tool
 
 _READS = ["/orders", "/proposals", "/contacts", "/products", "/thirdparties", "/thirdparties/{id}"]

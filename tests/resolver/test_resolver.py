@@ -1,3 +1,5 @@
+"""A spoken name gives one record, or a question; never a guess."""
+
 import httpx
 import pytest
 

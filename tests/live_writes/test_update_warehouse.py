@@ -1,3 +1,5 @@
+"""Live test of the update_warehouse tool on the throwaway demo instance: preview, do it, check the record."""
+
 import pytest
 
 from app.handlers.writes import NeedsAnswer, prepare

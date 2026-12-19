@@ -1,3 +1,5 @@
+"""Tool definitions for invoices and recording payments."""
+
 from ._base import enum, ep, n, obj, reads, s, sensitive, tool
 
 list_unpaid_invoices = tool(

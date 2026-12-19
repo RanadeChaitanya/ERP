@@ -1,3 +1,5 @@
+"""The Dolibarr client: errors, retries for reads only, and the per-person key."""
+
 import httpx
 import pytest
 

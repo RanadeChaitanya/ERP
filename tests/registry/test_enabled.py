@@ -1,3 +1,5 @@
+"""Every enabled tool has code behind it."""
+
 from pathlib import Path
 
 from app.handlers.office import HANDLERS as OFFICE

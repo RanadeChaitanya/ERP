@@ -1,3 +1,5 @@
+"""The audit trail records events and cannot be quietly edited."""
+
 import sqlite3
 
 import pytest

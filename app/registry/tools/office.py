@@ -1,3 +1,4 @@
+"""Tool definitions for the office side: bank, warehouses, customer data, merging and product details."""
 from ._base import enum, n, s
 from .sales import _PARTY, _REF, _careful
 

@@ -1,3 +1,5 @@
+"""Live test of the create_contact tool on the throwaway demo instance: preview, do it, check the record."""
+
 
 from .common import create, extras, undo
 
