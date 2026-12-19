@@ -63,6 +63,7 @@ class CommandResult:
     challenge: str | None = None
     link: str = ""
     steps: list[str] = field(default_factory=list)  # the tools asked for, in order, so the person can see the sequence
+    read: str = ""  # what was looked up on the way, already part of `screen`; kept apart so a later step cannot lose it
 
 
 def _say(kind, text: str, choices: list[str] | None = None) -> CommandResult:
@@ -78,8 +79,8 @@ class Plan:
     done: list[str] = field(default_factory=list)
 
 
-MAX_STEPS = 15
-FOLLOW_RULE = "Call the tool for the next step that the person ASKED for and that is still missing. Never add a step they did not ask for, such as validating, paying, sending or closing. If nothing they asked for is missing, reply: done. Refer to records made or changed in this request as \"that quote\", \"that order\" or \"that invoice\": their reference numbers change when validated, so never reuse a number from above."
+MAX_STEPS = 30
+FOLLOW_RULE = "Call the tool for the next step that the person ASKED for and that is still missing. Never add a step they did not ask for, such as validating, paying, sending or closing. If nothing they asked for is missing, reply: done. \"That quote\", \"that order\" or \"that invoice\" always means the LAST one made or changed. If the step is about an earlier one, give that record's own number instead: the newest number reported for it above (validating changes the number)."
 
 
 def follow_text(text: str, done: list[str]) -> str:
@@ -215,7 +216,8 @@ class Orchestrator:
             step = _result(self.actions.confirm(session, client, result.token))
             return self._carry_on(session, client, Plan("", utterance, list(stalled.done)), step) if step.kind == "done" else step
         if result.token:
-            self.plans[session.session_id] = Plan(result.token, utterance, list(stalled.done) if stalled else [])
+            looked = [f"Looked up and shown: {result.read[:200]}"] if result.read else []
+            self.plans[session.session_id] = Plan(result.token, utterance, (list(stalled.done) if stalled else []) + looked)
         else:
             self.plans.pop(session.session_id, None)
             if stalled and result.kind == "clarify":
@@ -245,16 +247,27 @@ class Orchestrator:
         question, a refusal, or when nothing the person asked for is missing. Everything done is reported together."""
         sid = session.session_id
         step = out  # the latest step alone; `out` collects the text of all of them
+        refused = 0
         while True:
-            plan.done.append(step.screen)
-            self.conversations.add(sid, "yes", step.screen)
+            if step:
+                plan.done.append(step.screen)
+                self.conversations.add(sid, "yes", step.screen)
+                step = None
             if len(plan.done) >= MAX_STEPS:
                 return _then(out, _say("done", f"I stop after {MAX_STEPS} steps. If something is still missing, ask for it now."))
             memory = self.conversations.get(sid)
             following, _ = self._run(follow_text(plan.text, plan.done), session, client, memory, lambda _: None, continuing=True)
+            if following.read:  # looked up on the way: show it, and tell the model that part is finished
+                plan.done.append(f"Looked up and shown: {following.read[:200]}")
             if not following.token:
+                # one refused step must not silently drop the rest of the list: tell the model why, once or twice
+                if following.kind == "blocked" and refused < 2:
+                    refused += 1
+                    plan.done.append(f"REFUSED, nothing was done: {following.screen[-300:]} Correct that step if you can, then go on with the rest.")
+                    out = _then(out, _say("done", following.screen))
+                    continue
                 if following.kind == "done":
-                    return out  # nothing left to do
+                    return _then(out, following) if following.read else out  # nothing left to do
                 if following.kind == "clarify":
                     self.stalled[sid] = Plan("", plan.text, plan.done)
                 return _then(out, following)
@@ -262,6 +275,8 @@ class Orchestrator:
                 self.plans[sid] = Plan(following.token, plan.text, plan.done)
                 return _then(out, following, "Next step needs your OK:\n")
             self.audit.append("auto_yes", session.user_id, session.login)  # the trail shows which changes had no click of their own
+            if following.read:
+                out = _then(out, _say("done", following.read))
             step = _result(self.actions.confirm(session, client, following.token))
             if step.kind != "done":
                 return _then(out, step)  # Dolibarr or the gate said no: say so, and do not try the steps after it
@@ -310,7 +325,7 @@ class Orchestrator:
                 # a preview must not enter the model's memory as its own words: it then "previews" in text instead of calling the tool
                 note.append("(the checker showed the preview)" if last.token else last.screen)
             kind, choices = (last.kind, last.choices) if last else ("done", [])
-            out = CommandResult(kind, "\n\n".join(screen), " ".join(spoken), choices, steps=list(ran), link=next((r.link for r in reversed(shown) if getattr(r, "link", "")), ""))
+            out = CommandResult(kind, "\n\n".join(screen), " ".join(spoken), choices, steps=list(ran), read="\n\n".join(r.screen for r in shown), link=next((r.link for r in reversed(shown) if getattr(r, "link", "")), ""))
             if last and last.token:
                 out = replace(out, token=last.token, sensitive=last.sensitive, challenge=last.challenge)
             return out, "; ".join(note)

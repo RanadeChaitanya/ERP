@@ -347,3 +347,33 @@ def test_one_click_covers_the_safe_steps_and_risky_ones_ask_again(made):
     pending.tool, pending.risk, pending.warned = "create_contact", "R1", True  # a warning must be seen first
     assert not actions.may_follow("s1", card.token)
     assert not actions.may_follow("s1", "another token")
+
+
+def test_a_look_up_between_automatic_steps_is_still_shown(made):
+    actions = made[0]
+    fake = Fake([*ALL_RIGHTS, "societe.lire"])
+    real = fake.get
+    fake.get = lambda path, **kw: [] if path == "/thirdparties" else real(path, **kw)
+    look = ModelReply(calls=[ToolCall("find_customer", {})])
+    steps = [_save("Rao"), look, _save("Iyer"), ModelReply(text="done")]
+    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), FakeAdapter(*steps))
+    asha = Session("s1", "7", "asha", "Asha", ("admin",), frozenset(fake.rights), "c", datetime.now(UTC) + timedelta(hours=1))  # reads check the session's rights
+    first = o.handle("save Rao at Acme, find Acme, then save Iyer", asha, fake)
+    last = o.confirm(asha, fake, first.token)
+    assert len(fake.writes) == 2 and last.kind == "done" and "no customers" in last.screen
+
+
+def test_a_refused_step_does_not_drop_the_rest_of_the_list(made, monkeypatch):
+    actions, fake = made[0], made[1]
+    real = writes.prepare
+
+    def prepare(client, tool, args):
+        if args.get("last_name") == "Bad":
+            raise writes.Refused("That one is not possible.")
+        return real(client, tool, args)
+
+    monkeypatch.setattr(writes, "prepare", prepare)
+    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), FakeAdapter(_save("Rao"), _save("Bad"), _save("Iyer"), ModelReply(text="done")))
+    first = o.handle("save Rao, Bad and Iyer at Acme", who(), fake)
+    last = o.confirm(who(), fake, first.token)
+    assert len(fake.writes) == 2 and last.kind == "done" and "not possible" in last.screen

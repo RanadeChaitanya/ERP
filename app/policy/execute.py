@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..dolibarr.client import DolibarrClient
 from ..dolibarr.errors import DolibarrError, Timeout
@@ -94,6 +94,17 @@ def _done(client: DolibarrClient, p: Prepared, record_id: str) -> Outcome:
     return Outcome(True, f"Done. The {what}{f' as {ref}' if ref else ''}.", "validation", p.path)
 
 
+def _new_number(client: DolibarrClient, p: Prepared, out: Outcome) -> Outcome:
+    """Validating a quote gives it a new number. Say it, so the person (and a later step) can still name that quote."""
+    if p.tool != "validate_quote" or not out.ok:
+        return out
+    try:
+        ref = client.get(p.path.removesuffix("/validate"))["ref"]
+    except (DolibarrError, KeyError, TypeError):
+        return out  # validated either way
+    return replace(out, message=f"{out.message} Its number is now {ref}.")
+
+
 def execute(client: DolibarrClient, p: Prepared) -> Outcome:
     try:
         before = {str(r["id"]) for r in _newest(client, p.tool)} if p.tool in CREATES else set()
@@ -115,4 +126,4 @@ def execute(client: DolibarrClient, p: Prepared) -> Outcome:
     except DolibarrError as e:
         return Outcome(False, f"{e.user_message} I did not get a confirmation that anything changed.")
     record_id = out.get("id") if isinstance(out, dict) else out
-    return _done(client, p, str(record_id))
+    return _new_number(client, p, _done(client, p, str(record_id)))

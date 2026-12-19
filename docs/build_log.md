@@ -221,3 +221,11 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Panel and Dolibarr drawer use Dolibarr's top-menu blue. Headers on code files, more comments on the main path.
 - Changed tests: the two that expected a click per step now expect one. 798 offline tests and 9 speech tests passed.
 - Not run: live integration and write tests, and a real-model run with the new flow.
+
+## 20-task mixed request on real DeepSeek (2026-12-20)
+
+- Demo database dolibarr_test, typed text, Confirm clicked by script, reset between attempts.
+- Run 1: 10 tasks, then stopped: "the Siddhi quote" was taken as the last quote and the refusal dropped the rest. Fixed (FOLLOW_RULE, new quote number in the reply, a refused step no longer ends the list). Also fixed before run 1: look-up results lost mid-run; step limit 15 -> 30.
+- Run 2 (script answered at most 2 questions) and run 3 (5): run 3 did 15 of the list, skipped the quote note, then stuck on the purchase order. Purchase orders are switched off by config here; the model used create_draft_order instead and the name check refused it. Context chunk corrected, not re-run with the model.
+- Last four tasks on their own: all four done (3 clicks: stock is listed as risky, payment, transfer).
+- Cost: about $0.079 at DeepSeek peak prices (cache-aware), about half that at the weekend off-peak rate; balance shown 1.57 -> 1.56.
