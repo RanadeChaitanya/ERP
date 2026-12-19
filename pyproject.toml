@@ -2,7 +2,7 @@
 name = "voice-layer"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2", "pydantic-settings", "cryptography", "jsonschema", "httpx", "fastapi", "uvicorn", "python-dotenv", "anthropic", "faster-whisper", "piper-tts", "python-multipart", "numpy"]
+dependencies = ["pydantic>=2", "pydantic-settings", "cryptography", "jsonschema", "httpx", "fastapi", "uvicorn", "python-dotenv", "anthropic", "faster-whisper", "onnx-asr[hub]", "piper-tts", "python-multipart", "numpy"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "playwright"]

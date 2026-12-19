@@ -71,7 +71,7 @@ def wer(ref: list[str], hyp: list[str]) -> float:
 
 def main() -> int:
     s = load_settings()
-    engine = LocalSpeech(s)
+    engine = LocalSpeech(s)  # measures whichever STT_ENGINE is set
     rows, folder = [], Path(tempfile.mkdtemp())
     for label, hint in (("no hints", ""), ("with hints", f"{VOCABULARY} {NAMES}")):
         for voice in ("zira", "zira+noise", "piper"):

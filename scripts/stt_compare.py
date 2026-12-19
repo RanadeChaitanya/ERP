@@ -32,7 +32,7 @@ def main() -> None:
     name = sys.argv[1] if len(sys.argv) > 1 else "nemo-parakeet-tdt-0.6b-v2"
     t0 = time.monotonic(); pk = onnx_asr.load_model(name, quantization="int8"); print(f"{name} loaded in {time.monotonic()-t0:.0f}s")
     pk.recognize(np.zeros(16000, dtype=np.float32), sample_rate=16000)  # warm up
-    engine = LocalSpeech(load_settings()); folder = Path(tempfile.mkdtemp())
+    engine = LocalSpeech(load_settings().model_copy(update={"stt_engine": "whisper"})); folder = Path(tempfile.mkdtemp())
     engine.transcribe(engine.speak("test"), "")
     hint = f"{VOCABULARY} {NAMES}"
     rows = []

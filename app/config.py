@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     speech_language: str = "en-IN"
     speech_timeout_seconds: int = Field(15, ge=2, le=60)
     speech_stop_phrase: str = "stop listening"
+    stt_engine: str = Field("parakeet", pattern="^(parakeet|whisper)$")  # parakeet is much faster; whisper takes name hints
     stt_model_path: str = "models/whisper-small"  # faster-whisper model folder (Systran/faster-whisper-small)
     context_picker: str = Field("keyword", pattern="^(off|keyword|tiny|laya)$")  # long detailed chunks: off, chosen by words, or chosen by Laya
     laya_url: str = "http://127.0.0.1:8100"
