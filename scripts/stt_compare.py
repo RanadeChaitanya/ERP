@@ -13,6 +13,14 @@ from app.speech.engine import VOCABULARY, LocalSpeech
 from stt_eval import LINES, NAMES, noisy, wer, words, zira
 
 
+DIGITS = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10"}
+
+
+def norm(t: str) -> list[str]:
+    """Spoken numbers count as the same word as digits, so "three" is not scored as a mistake."""
+    return [DIGITS.get(w, w) for w in words(t)]
+
+
 def pcm(audio: bytes) -> np.ndarray:
     with wave.open(io.BytesIO(audio)) as r:
         assert r.getsampwidth() == 2 and r.getnchannels() == 1
@@ -37,7 +45,8 @@ def main() -> None:
                 t = time.monotonic()
                 text = engine.transcribe(audio, hint)[0] if eng == "whisper" else pk.recognize(pcm(audio), sample_rate=16000)
                 res[eng][2] += time.monotonic() - t
-                h = words(text); res[eng][1].append(wer(words(said), h))
+                h = norm(text); res[eng][1].append(wer(norm(said), h))
+                if eng == 'parakeet' and wer(norm(said), h): print(f'  (diff parakeet/{voice}) {text!r}')
                 if all(k in h or k in " ".join(h) for k in keys): res[eng][0] += 1
                 else: print(f"  [{eng} / {voice}] said {said!r}\n      heard {text!r}")
         rows += [(eng, voice, ok, sum(e) / len(e), s / len(LINES)) for eng, (ok, e, s) in res.items()]
