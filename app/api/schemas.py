@@ -22,7 +22,7 @@ class KeyRequest(_Strict):
 
 
 class CommandRequest(_Strict):
-    text: str = Field(min_length=1, max_length=4000)  # the configured, tighter limit is checked in the route
+    text: str = Field(min_length=1, max_length=8000)  # the configured, tighter limit is checked in the route
 
 
 class ConfirmRequest(_Strict):

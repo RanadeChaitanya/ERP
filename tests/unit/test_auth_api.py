@@ -79,9 +79,9 @@ def test_health_has_no_secrets(web):
 
 
 def test_input_limits_and_error_shape(signed_in):
-    long = signed_in.post("/command", json={"text": "x" * 1001})
+    long = signed_in.post("/command", json={"text": "x" * 4001})
     assert long.status_code == 422 and long.json()["code"] == "utterance_too_long"
-    huge = signed_in.post("/command", json={"text": "x" * 5000})
+    huge = signed_in.post("/command", json={"text": "x" * 9000})
     assert huge.status_code == 422 and "xxxx" not in huge.text
     extra = signed_in.post("/command", json={"text": "hi", "admin": True})
     assert extra.status_code == 422

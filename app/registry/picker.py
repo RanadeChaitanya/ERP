@@ -14,6 +14,7 @@ from .tokens import count_tokens
 
 # (term, weight). Multi-word phrases are matched first and removed from the text, so "purchase order" never also scores as "order".
 # Demo vocabulary (product nouns) is at the end of products_stock: replace it per customer.
+LONG_REQUEST = 300  # characters
 KEYWORDS: dict[str, list[tuple[str, float]]] = {
     "third_parties": [("customer", 2), ("client", 2), ("third party", 2), ("company", 1), ("contact", 2), ("phone", 1.5), ("email address", 2),
                       ("prospect", 2), ("town", 1), ("address", 1.5), ("account manager", 1.5), ("sales rep", 2.5), ("merge", 2.5), ("duplicate", 1.5), ("discount", 1.5), ("who is", 0.5), ("find", 1.5), ("look up", 1.5)],
@@ -89,6 +90,8 @@ def _tokens_of(sections: list[str]) -> int:
 def pick(request: str, history: list[str] | None = None, *, budget: int | None = None, max_sections: int | None = None, asr: bool = True) -> Pick:
     budget = budget or config.INDEX_BUDGET_TOKENS
     max_sections = max_sections or config.PICKER_MAX_SECTIONS
+    if len(request) > LONG_REQUEST:  # an essay of requirements touches many areas: drop none of them
+        max_sections, budget = len(KEYWORDS), 10**6
     scores = _score(request, asr)
     for turn in (history or [])[-config.CONVERSATION_WINDOW_TURNS:]:
         for s, v in _score(turn, asr).items():

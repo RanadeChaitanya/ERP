@@ -69,7 +69,7 @@ class Settings(BaseSettings):
 
     confirm_ttl_seconds: int = Field(300, gt=0)
     undo_window_minutes: int = Field(10, gt=0)
-    writes_per_minute: int = Field(5, gt=0)
+    writes_per_minute: int = Field(20, gt=0)
     writes_per_session: int = Field(50, gt=0)
     r1_max_records_per_command: int = Field(5, gt=0)
     r2_max_records_per_command: int = Field(1, gt=0)
@@ -82,7 +82,7 @@ class Settings(BaseSettings):
     duplicate_window_minutes: int = Field(60, ge=1)
     dolibarr_advanced_perms: bool = True  # must mirror Dolibarr's MAIN_USE_ADVANCED_PERMS; True is the stricter reading
     action_store_path: Path = ROOT / "var" / "actions.db"
-    max_utterance_chars: int = Field(1000, gt=0)
+    max_utterance_chars: int = Field(4000, gt=0)
 
     key_encryption_secret: SecretStr | None = None
     key_encryption_secret_previous: SecretStr | None = None  # set only while rotating

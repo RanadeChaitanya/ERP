@@ -182,7 +182,7 @@ export class LocalEngine {
         quietSince = now;
         if (now - lastTick > 1000) { lastTick = now; onInterim("Listening..."); } // keeps the silence timeout from ending a long sentence
       }
-      if ((this.heardSpeech && now - quietSince > 1500) || now - began > 60000) this.stop(); // a pause to think is not the end; one minute is the longest message
+      if ((this.heardSpeech && now - quietSince > (now - began > 8000 ? 3000 : 1500)) || now - began > 120000) this.stop(); // a long message gets longer pauses; two minutes at most
     }, 50);
   }
 

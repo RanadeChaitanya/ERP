@@ -69,7 +69,7 @@ class Plan:
     done: list[str] = field(default_factory=list)
 
 
-MAX_STEPS = 5
+MAX_STEPS = 15
 FOLLOW_RULE = "Call the tool for the next step that the person ASKED for and that is still missing. Never add a step they did not ask for, such as validating, paying, sending or closing. If nothing they asked for is missing, reply: done. Refer to records made or changed in this request as \"that quote\", \"that order\" or \"that invoice\": their reference numbers change when validated, so never reuse a number from above."
 
 
@@ -107,6 +107,7 @@ class Orchestrator:
         self.audit = AuditLog(ROOT / settings.audit_database_url.removeprefix("sqlite:///"))
         self.actions = Actions(settings, audit=self.audit) if settings.feature_policy_gate else None
         self.plans: dict[str, Plan] = {}
+        self.stalled: dict[str, Plan] = {}  # a long request waiting for the answer to a question it asked half way
         self.chunk_ids: dict[str, list[str]] = {}  # the context chunks chosen for each session's latest request
         self.picks: dict[str, object] = {}  # the sections chosen for each session's latest request
 
@@ -187,14 +188,20 @@ class Orchestrator:
         ask = utterance if not waiting else (  # a correction such as "make it 4": the model must see what is waiting, which is not in Dolibarr yet
             f"{utterance}\n\n(An earlier request is still waiting for the person's click and is NOT done: {waiting.tool} {json.dumps(waiting.args, ensure_ascii=False)}. "
             "If this request changes it, call the same tool again with the whole corrected request. If it is unrelated, treat it as new.)")
+        stalled = self.stalled.pop(session.session_id, None)
+        if stalled and not waiting:
+            utterance = f"{stalled.text}\n\nAnswer to your last question: {utterance}"
+            ask = follow_text(utterance, stalled.done)
         result, note = self._run(ask, session, client, memory, on_status)
         if result.kind != "error":
             heard = said if utterance == said else f"{said} ({utterance})"
             self.conversations.add(session.session_id, heard, note, result.choices)
         if result.token:
-            self.plans[session.session_id] = Plan(result.token, utterance)
+            self.plans[session.session_id] = Plan(result.token, utterance, list(stalled.done) if stalled else [])
         else:
             self.plans.pop(session.session_id, None)
+            if stalled and result.kind == "clarify":
+                self.stalled[session.session_id] = Plan("", utterance, stalled.done)
         return result
 
     def confirm(self, session: Session, client: DolibarrClient, token: str, code: str | None = None) -> CommandResult:
@@ -216,13 +223,16 @@ class Orchestrator:
         plan.done.append(out.screen)
         self.conversations.add(sid, "yes", out.screen)
         if len(plan.done) >= MAX_STEPS:
-            return out
+            more = f"I stop after {MAX_STEPS} steps. If something is still missing, ask for it now."
+            return replace(out, screen=f"{out.screen}\n\n{more}", spoken=f"{out.spoken} {more}")
         memory = self.conversations.get(sid)
         follow = follow_text(plan.text, plan.done)
         following, _ = self._run(follow, session, client, memory, lambda _: None, continuing=True)
         if not following.token:
             if following.kind == "done":
                 return out
+            if following.kind == "clarify":
+                self.stalled[sid] = Plan("", plan.text, plan.done)
             text = f"{out.screen}\n\n{following.screen}"
             return replace(following, screen=text, spoken=f"{out.spoken} {following.spoken}", link=out.link or following.link)
         self.plans[sid] = Plan(following.token, plan.text, plan.done)
@@ -292,6 +302,8 @@ class Orchestrator:
                 messages += [{"role": "assistant", "content": reply.text}, {"role": "user", "content": "That was text, not a tool call. Call the tool now."}]
                 continue
             if not reply.calls:
+                if continuing and (reply.text or "").strip().endswith("?"):  # a question half way through a long request must reach the person
+                    return finish(_say("clarify", reply.text))
                 if shown or continuing:  # nothing more to do; the model's wording is not shown, our results are
                     return finish()
                 said_back = reply.text and not IMITATION.match(reply.text)

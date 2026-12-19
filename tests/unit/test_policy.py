@@ -91,7 +91,7 @@ def who(sid="s1", user="7", roles=("admin",)):
         ({"rights": None}, "rights_unknown"),
         ({"rights": frozenset()}, "rights"),
         ({"write_calls": 6}, "too_many_records"),
-        ({"usage": Usage(last_minute=5)}, "writes_per_minute"),
+        ({"usage": Usage(last_minute=20)}, "writes_per_minute"),
         ({"usage": Usage(session_writes=50)}, "writes_per_session"),
         ({}, "write"),
     ],
@@ -307,3 +307,25 @@ def test_that_quote_still_means_the_same_record_when_the_action_is_confirmed(mad
     proposed = actions.propose(who(), erp, "create_contact", ARGS)
     actions.confirm(who(), Fake(), proposed.token)
     assert seen[-1] == {"/proposals": "5"}
+
+
+def _save(name):
+    return ModelReply(calls=[ToolCall("create_contact", {**ARGS, "last_name": name})])
+
+
+def test_twelve_steps_and_a_question_in_the_middle(made):
+    actions, fake, _, _ = made
+    names = [f"Rao{chr(97 + i)}" for i in range(12)]
+    script = [_save(n) for n in names[:6]] + [ModelReply(text="Which company is the next one at?")] + [_save(n) for n in names[6:]] + [ModelReply(text="done")]
+    model = FakeAdapter(*script)
+    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True, "writes_per_minute": 20}), model)
+    essay = "Please save these contacts at Acme: " + ", ".join(names) + ". " + "They all joined this week. " * 15
+    card = o.handle(essay, who(), fake)
+    for _ in range(5):
+        card = o.confirm(who(), fake, card.token)
+    asked = o.confirm(who(), fake, card.token)
+    assert len(fake.writes) == 6 and not asked.token and "Which company" in asked.screen
+    card = o.handle("Acme again", who(), fake)  # the rest of the long request must not be forgotten
+    while card.token:
+        card = o.confirm(who(), fake, card.token)
+    assert len(fake.writes) == 12 and not model.script
