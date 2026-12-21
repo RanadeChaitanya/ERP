@@ -7,6 +7,7 @@ All notable changes to the Dolibarr MCP server. Versions follow [Semantic Versio
 ### Added
 
 - MCP server over stdio with the Dolibarr look-up and change tools, filtered by the person's role.
-- Confirm page in the browser for every change; `run_plan`, `check_approval`, `cancel_pending`, `undo_last`.
+- Confirm page in the browser for risky and larger changes; `run_plan`, `check_approval`, `cancel_pending`, `undo_last`.
 - Tool titles and read-only, destructive and idempotent hints.
+- Small reversible requests run without a Confirm; `show_changes` previews the changed records page by page.
 - Release files: MCP Bundle (`.mcpb`), `server.json` for the MCP Registry, and a zip with install scripts.

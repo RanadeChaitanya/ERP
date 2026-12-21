@@ -254,3 +254,9 @@ Followed: MCP tool naming (spec 2025-11-25), MCPB manifest 0.4 with server type 
 Verified: `mcpb validate` passes, server.json validates against the official schema, the unpacked bundle started with
 `uv` exactly as the manifest says and answered from the demo database.
 Not verified: installing the .mcpb in Claude Desktop; publishing (not done: needs a public release and a licence).
+
+## MCP: no Confirm for small requests, changes preview (2026-12-21)
+
+Decision (user): tiny requests are not confirmed. Rule: up to DOLIBARR_MCP_NO_CONFIRM_STEPS (3) steps, reversible (R1) and
+unwarned changes only; risky ones and undo still ask. The voice panel is unchanged. New: `show_changes` and the preview
+page; record pages for agenda events, warehouses, bank accounts and supplier orders (voice.js allows them too).

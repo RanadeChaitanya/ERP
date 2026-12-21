@@ -5,17 +5,35 @@
 Work in [Dolibarr](https://www.dolibarr.org/) ERP from an AI assistant that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io/): Claude Desktop, Claude Code and others.
 
-**Every change needs your click** on a Confirm page that opens in your browser. The assistant cannot click it for you.
+**Risky and larger changes need your click** on a Confirm page that opens in your browser. The assistant cannot click it
+for you. Small requests whose changes can all be undone run without asking.
 
 ## Features
 
 - Customers, products, stock, quotes, orders, invoices, payments, bank accounts and agenda.
-- Look-ups answer at once; changes show a preview first.
-- `run_plan`: several steps confirmed once, with risky steps asking again.
+- Look-ups answer at once. So does a small request (up to 3 steps) whose changes can all be undone.
+- `run_plan`: a longer request is confirmed once, with risky steps asking again.
+- Changes preview: one page that walks you through the Dolibarr page of each changed record.
 - Undo, an audit trail, per-role tool lists and money limits.
 
 Transport: stdio. Capabilities: tools and resources (12 notes on how each area of Dolibarr works).
 The full list of tools is in [mcp_tools.md](mcp_tools.md).
+
+## When you are asked
+
+| Request | Confirm page |
+|---|---|
+| Look-up | Never |
+| Up to 3 steps, all reversible, no warning | Never |
+| Longer list | Once, showing the whole list |
+| Money, stock, bank, delete, merge, validating an invoice, or a warning (such as a possible duplicate) | Every time |
+| Undo | Every time |
+
+## Changes preview
+
+After a `run_plan`, or when the assistant calls `show_changes`, a page opens that lists what changed. **Next change**
+opens each record's Dolibarr page in one tab, one by one; **Back** goes to the one before. Sign in to Dolibarr in the
+same browser. A deleted record has no page.
 
 ## Requirements
 
@@ -71,11 +89,14 @@ Set in the bundle's form, in `mcp.env` in the server's folder, or as environment
 | `DOLIBARR_BASE_URL` | `http://localhost` | Address of your Dolibarr (`/api/index.php` is added if missing) |
 | `DOLIBARR_API_KEY` | none | Your key, if the client passes it. Otherwise the key stored by `setup` is used |
 | `DOLIBARR_MCP_TOOLSETS` | empty (all) | Offer fewer areas, e.g. `sales_orders,invoices`. A wrong name lists the right ones |
+| `DOLIBARR_MCP_NO_CONFIRM_STEPS` | `3` | Longest request that runs unasked when all its changes can be undone. `0`: always ask |
 | `DOLIBARR_MCP_WAIT_SECONDS` | `45` | How long a tool call waits for your click before saying "still waiting" |
 | `DISABLED_TOOLS` | purchasing, projects | Tools for Dolibarr modules you do not use (a JSON list) |
 
 ## Security
 
+- Unasked changes mean the assistant (or text it was tricked by) can make small reversible changes without you. It could
+  also split a long job into small requests. Set `DOLIBARR_MCP_NO_CONFIRM_STEPS=0` to be asked for every change.
 - No confirm tool exists. The page's address is random, goes only to your browser and is never shown to the assistant.
 - After your click the rules are checked again; if the records changed meanwhile, nothing happens.
 - An assistant that can also **control your screen or mouse** could click the page. Do not give it that together with

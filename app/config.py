@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     dolibarr_mcp_toolsets: str = ""  # empty = every area the person may use; else e.g. "sales_orders,invoices"
     dolibarr_mcp_wait_seconds: int = Field(45, ge=0, le=600)  # how long a tool call waits for the Confirm click before answering "still waiting"
 
+    # a request of up to this many steps runs without a Confirm when every change in it can be undone and has no warning; 0 = always ask
+    dolibarr_mcp_no_confirm_steps: int = Field(3, ge=0, le=30)
+
     feature_orchestrator: bool = False  # phase B
     feature_web_panel: bool = False  # phase C
     feature_policy_gate: bool = False  # phase D

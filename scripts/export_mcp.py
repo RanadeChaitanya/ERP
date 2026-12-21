@@ -30,7 +30,7 @@ from app.registry.registry import load_registry
 NEEDS = ["pydantic", "pydantic-settings", "cryptography", "jsonschema", "httpx", "python-dotenv", "mcp"]  # what app.mcp imports
 REPOSITORY = "https://github.com/RanadeChaitanya/ERP"
 TITLE = "Dolibarr"
-SUMMARY = "Work in Dolibarr ERP from an AI assistant. Every change needs your click."  # the registry allows 100 characters
+SUMMARY = "Work in Dolibarr ERP from an AI assistant. Risky changes need your click."  # the registry allows 100 characters
 BUNDLE = f"{PACKAGE}-{__version__}.mcpb"
 DATA = "${HOME}/.dolibarr-mcp"  # outside the installed bundle, so undo and audit history survive an update
 
@@ -63,13 +63,14 @@ def offered_tools() -> list[tuple[str, str, str]]:
     for tool in load_registry().list(callable_only=True):
         if tool.name not in off:
             risk = tool.code.risk_class.value
-            kind = "look-up" if risk == "R0" else "change" if risk == "R1" or tool.name in FOLLOWS_ON else "risky change"
+            kind = "look-up" if risk == "R0" else "small change" if risk == "R1" else "change" if tool.name in FOLLOWS_ON else "risky change"
             out.append((tool.name, tool.model_view.description, kind))
     return out + [(t["name"], t["description"], "control") for t in EXTRA_TOOLS]
 
 
 def tools_page() -> str:
     head = {"look-up": "Look-ups (no confirmation)",
+            "small change": "Reversible changes (no confirmation in a small request; `undo_last` reverses them)",
             "change": "Changes (confirmed; in a `run_plan` they run on the first click)",
             "risky change": "Risky changes (each one asks for its own click)",
             "control": "Control tools"}
@@ -89,7 +90,8 @@ def manifest() -> dict:
         "version": __version__,
         "description": SUMMARY,
         "long_description": "Customers, products, stock, quotes, orders, invoices, payments, bank and agenda in your own Dolibarr. "
-                            "Look-ups answer at once. Every change opens a Confirm page in your browser, and nothing changes until you click.",
+                            "Look-ups and small reversible changes happen at once. Risky or larger changes open a Confirm page in your browser. "
+                            "Afterwards a preview walks you through the Dolibarr page of each changed record.",
         "author": {"name": "RanadeChaitanya", "url": "https://github.com/RanadeChaitanya"},
         "repository": {"type": "git", "url": REPOSITORY},
         "keywords": ["dolibarr", "erp", "crm", "invoicing", "inventory"],

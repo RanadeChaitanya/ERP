@@ -2,8 +2,11 @@
 person's Confirm button. It reuses the registry, handlers, gate, preview, undo and audit of the voice app unchanged;
 the only new idea is a Job, a change (or a list of changes) that waits for that button.
 
-One Confirm per request: the first change of a list asks and shows the whole list; the safe steps after it run on that
-click (the same rule as the voice panel, Actions.may_follow); risky steps ask again."""
+When it asks:
+- A small request (up to DOLIBARR_MCP_NO_CONFIRM_STEPS steps) whose changes can all be undone runs without asking.
+- A longer one asks once, showing the whole list; the safe steps after it run on that click (Actions.may_follow).
+- Risky steps, warnings and undo always ask.
+Afterwards the person can be walked through the Dolibarr page of each changed record (show_changes)."""
 
 from __future__ import annotations
 
@@ -27,6 +30,7 @@ from ..registry.registry import load_registry
 from ..registry.roles import allowed
 from ..security.sessions import Session
 from .approval import Approvals
+from .urls import API, api_url
 
 log = logging.getLogger("mcp")
 
@@ -41,13 +45,15 @@ def _tool(name: str, description: str, properties: dict, required: list[str]) ->
 
 
 EXTRA_TOOLS = [
-    _tool("run_plan", "Use for a request with more than one change. Send every step at once, in order: the person confirms the list once and only "
+    _tool("run_plan", "Use for a request with more than one change. Send every step at once, in order: at most one confirmation for the list, and "
           "risky steps ask again. In a later step, 'that quote', 'that order' or 'that invoice' means the last one made. Not for a single step.",
           {"steps": {"type": "array", "maxItems": MAX_STEPS, "items": {
               "type": "object", "properties": {"tool": {"type": "string"}, "arguments": {"type": "object"}},
               "required": ["tool", "arguments"], "additionalProperties": False}}}, ["steps"]),
     _tool("check_approval", "Wait for, and report, the change that is waiting for the person's Confirm. Not for looking up records.", {}, []),
     _tool("cancel_pending", "Drop the change that is waiting for the person's Confirm. Not for undoing a change already made.", {}, []),
+    _tool("show_changes", "Open a preview that walks the person through the Dolibarr page of each record changed since the last preview. Call it once "
+          "after the changes of a request made with single tools; run_plan opens it itself. Not for showing lists or look-ups.", {}, []),
     _tool("undo_last", "Undo the last change this assistant made. The person confirms it first. Not for changes made on the Dolibarr screens.", {}, []),
 ]
 
@@ -57,6 +63,13 @@ class Job:
     done: list[str] = field(default_factory=list)
     waiting: str = ""  # the preview that is waiting for the click
     finished: threading.Event = field(default_factory=threading.Event)
+
+
+@dataclass(frozen=True)
+class Change:
+    entry_id: int  # its line in the undo ledger, so an undone change leaves the preview
+    text: str
+    url: str
 
 
 def _say(value) -> str:
@@ -80,6 +93,7 @@ class Service:
         self.s, self.client, self.session, self.actions, self.approvals = settings, client, session, actions, approvals
         self.registry = load_registry()
         self.job: Job | None = None
+        self.unseen: list[Change] = []  # changed records not yet shown in a preview
         self._lock = threading.Lock()
         self.tools = self._offered()
 
@@ -122,6 +136,8 @@ class Service:
                 return "Nothing is waiting."
             self.approvals.cancel_all()
             return self._report(self.job)
+        if name == "show_changes":
+            return "The preview is open in the person's browser." if self._preview() else "No changed record to show."
         if name == "undo_last":
             return self._start(self._undo)
         if name == "run_plan":
@@ -156,8 +172,18 @@ class Service:
             return False, str(e)
         except DolibarrError as e:
             return False, e.user_message
-        link = str(self.s.dolibarr_base_url).rstrip("/").removesuffix("/api/index.php") + out.link if out.link else ""
+        link = self._page(out.link) if out.link else ""
         return True, _data(tool, out.data or out.screen) + (f"\nOpen: {link}" if link else "")
+
+    def _page(self, path: str) -> str:
+        """A Dolibarr screen's full address, from its path."""
+        return api_url(str(self.s.dolibarr_base_url)).removesuffix(API) + path
+
+    def _preview(self) -> bool:
+        changes, self.unseen = self.unseen, []
+        if changes:
+            self.approvals.show([(c.text, c.url) for c in changes])
+        return bool(changes)
 
     # ---- changes
 
@@ -223,8 +249,10 @@ class Service:
                     stopped = i
                 else:
                     code = None
-                    if approved and self.actions.may_follow(sid, reply.token):
-                        self._note("auto_yes")
+                    safe = self.actions.may_follow(sid, reply.token)  # no warning, code or second person, and not risky
+                    small = safe and len(plan) <= self.s.dolibarr_mcp_no_confirm_steps and self.registry.get(tool).code.risk_class is RiskClass.R1
+                    if small or (approved and safe):
+                        self._note("auto_yes", why="small request" if small else "same confirm")
                     else:
                         rest = [_step_line(n, t, a) for n, (t, a) in enumerate(plan[i + 1:], i + 2)]
                         more = ("\n\nAfter this, these run on the same Confirm. Anything that moves money or stock, deletes, or cannot be "
@@ -237,7 +265,10 @@ class Service:
                         approved, code = yes, typed or None
                     if stopped is None:
                         result = self.actions.confirm(self.session, self.client, reply.token, code)
-                        job.done.append(result.screen)
+                        job.done.append(result.screen + (" (Small and reversible, so not asked. undo_last reverses it.)" if small else ""))
+                        if result.kind == "done" and result.link:
+                            entry = self.actions.ledger.last_for(self.session.user_id)
+                            self.unseen.append(Change(entry.entry_id if entry else 0, result.screen, self._page(result.link)))
                         if result.kind != "done":
                             if result.token:  # a wrong code or a second approver is needed: not possible from here
                                 self.actions.cancel(self.session, result.token)
@@ -246,7 +277,9 @@ class Service:
             if stopped is not None:
                 if len(plan) > 1:
                     job.done.append("Not done:\n" + "\n".join(_step_line(n, t, a) for n, (t, a) in enumerate(plan[stopped:], stopped + 1)))
-                return
+                break
+        if len(plan) > 1 and self._preview():
+            job.done.append("A preview of the changed records is open in the person's browser.")
 
     def _undo(self, job: Job) -> None:
         """Undo is a change like any other, so it needs its own click."""
@@ -264,6 +297,8 @@ class Service:
             return
         result = self.actions.undo(self.session, self.client)
         self._note("undo", result=result.kind)
+        if result.kind == "done":
+            self.unseen = [c for c in self.unseen if c.entry_id != entry.entry_id]
         job.done.append(result.screen)
 
 

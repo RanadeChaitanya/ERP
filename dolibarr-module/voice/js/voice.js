@@ -6,7 +6,7 @@
   var root = script ? new URL(script.src).pathname.split('/custom/')[0] : '';
   var panel = location.protocol + '//' + location.hostname + ':8000/';
   var panelOrigin = new URL(panel).origin;
-  var ALLOWED = /^\/(commande|comm\/propal|compta\/facture|societe|product|contact)\/card\.php\?(id|socid)=\d+(&action=presend&mode=init)?$/;
+  var ALLOWED = /^\/(commande|comm\/propal|compta\/facture|societe|product|contact|comm\/action|product\/stock|compta\/bank|fourn\/commande)\/card\.php\?(id|socid)=\d+(&action=presend&mode=init)?$/;
   // screens the assistant may open: lists and new-record forms, no record ids and no actions
   var SCREENS = /^\/(index\.php|societe\/list\.php\?type=c|societe\/card\.php\?action=create&type=c|product\/list\.php|product\/stock\/(list|movement_list)\.php|comm\/propal\/(list\.php|card\.php\?action=create)|commande\/(list\.php|card\.php\?action=create)|compta\/facture\/(list\.php(\?search_status=1)?|card\.php\?action=create)|compta\/bank\/(list|transfer)\.php|comm\/action\/index\.php)$/;
   var fab, drawer, frame;

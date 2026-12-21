@@ -16,8 +16,9 @@ from mcp import Client
 from app.handlers import writes
 from app.mcp import __version__
 from app.mcp.approval import Approvals
-from app.mcp.server import api_url, make_server, settings_from_files
+from app.mcp.server import make_server, settings_from_files
 from app.mcp.service import EXTRA_TOOLS, Service
+from app.mcp.urls import api_url
 
 from .conftest import settings  # noqa: F401
 from .test_policy import ALL_RIGHTS, Fake, who
@@ -27,10 +28,13 @@ class Person:
     """Stands in for the browser: answers each Confirm page with the next of `answers` (None = never clicks)."""
 
     def __init__(self, *answers):
-        self.answers, self.pages = list(answers), []
+        self.answers, self.pages, self.tours = list(answers), [], []
 
     def __call__(self, url):
         page = urllib.request.urlopen(url, timeout=5).read().decode()
+        if "/t/" in url:  # the preview of changes: nothing to click
+            self.tours.append(page)
+            return
         self.pages.append(page)
         answer = self.answers.pop(0) if self.answers else None
         if answer:
@@ -46,7 +50,7 @@ def make(settings, tmp_path, monkeypatch):  # noqa: F811
 
     def build(*answers, **changes):
         s = settings.model_copy(update={"action_store_path": tmp_path / "actions.db", "dolibarr_advanced_perms": False,
-                                        "writes_per_minute": 50, "dolibarr_mcp_wait_seconds": 5, "confirm_ttl_seconds": 3, **changes})
+                                        "writes_per_minute": 50, "dolibarr_mcp_no_confirm_steps": 0, "dolibarr_mcp_wait_seconds": 5, "confirm_ttl_seconds": 3, **changes})
         from app.policy.confirmation import Actions
 
         person, fake = Person(*answers), Fake(ALL_RIGHTS | {"contact.creer"})
@@ -100,7 +104,7 @@ def test_while_waiting_the_model_cannot_get_the_link_or_start_another_change(mak
 def test_one_confirm_covers_the_safe_steps_of_a_plan(make):
     service, fake, person = make("yes")
     text = service.call("run_plan", {"steps": [contact("Rao"), contact("Shah"), contact("Iyer")]})
-    assert len(fake.writes) == 3 and len(person.pages) == 1 and text.count("Done.") == 3
+    assert len(fake.writes) == 3 and len(person.pages) == 1 and text.count("Done.") == 3 and len(person.tours) == 1
     assert "2. create contact (customer name: Acme, last name: Shah)" in person.pages[0]  # the person saw the whole list first
 
 
@@ -187,3 +191,30 @@ def test_the_release_files_agree_with_each_other():
     env = manifest["server"]["mcp_config"]["env"]
     assert all(f"${{user_config.{key}}}" in env.values() for key in manifest["user_config"])
     assert not [n for n, _ in export_mcp.bundle_files() if n.endswith((".env", ".db", ".log"))]
+
+
+def test_a_small_reversible_request_is_not_asked_and_can_be_previewed(make):
+    service, fake, person = make(dolibarr_mcp_no_confirm_steps=3)
+    assert "not asked" in service.call("create_contact", args("Rao")) and len(fake.writes) == 1 and person.pages == []
+    assert "open" in service.call("show_changes", {}) and "/contact/card.php?id=100" in person.tours[0]
+    assert "No changed record" in service.call("show_changes", {})  # each change is shown once
+
+
+def test_a_longer_request_still_asks_once(make):
+    service, fake, person = make("yes", dolibarr_mcp_no_confirm_steps=2)
+    service.call("run_plan", {"steps": [contact("Rao"), contact("Shah"), contact("Iyer")]})
+    assert len(person.pages) == 1 and len(fake.writes) == 3 and person.tours[0].count("Open in Dolibarr") == 3
+
+
+def test_a_risky_change_is_asked_however_small_the_request(make, monkeypatch):
+    service, fake, person = make("no", dolibarr_mcp_no_confirm_steps=3)
+    monkeypatch.setattr(service.actions, "may_follow", lambda *_: False)
+    service.call("create_contact", args("Rao"))
+    assert len(person.pages) == 1 and fake.writes == []
+
+
+def test_an_undone_change_leaves_the_preview(make):
+    service, _, _ = make("yes", dolibarr_mcp_no_confirm_steps=3)
+    service.call("create_contact", args("Rao"))
+    service.call("undo_last", {})
+    assert "No changed record" in service.call("show_changes", {})

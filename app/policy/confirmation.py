@@ -55,7 +55,9 @@ class Reply:
 
 
 PAGES = {"/orders": "/commande/card.php?id={}", "/proposals": "/comm/propal/card.php?id={}", "/invoices": "/compta/facture/card.php?id={}",
-         "/thirdparties": "/societe/card.php?socid={}", "/products": "/product/card.php?id={}", "/contacts": "/contact/card.php?id={}"}
+         "/thirdparties": "/societe/card.php?socid={}", "/products": "/product/card.php?id={}", "/contacts": "/contact/card.php?id={}",
+         "/agendaevents": "/comm/action/card.php?id={}", "/warehouses": "/product/stock/card.php?id={}",
+         "/bankaccounts": "/compta/bank/card.php?id={}", "/supplierorders": "/fourn/commande/card.php?id={}"}
 
 
 def _page_of(prepared, outcome) -> str:
