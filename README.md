@@ -60,7 +60,7 @@ Demo users and passwords are written to `D:\ERP\secrets\demo-users.txt`. `python
 ## Use it from an AI assistant (MCP)
 
 The same tools, previews and Confirm rule, for Claude Code, Claude Desktop and other MCP clients: [docs/mcp.md](docs/mcp.md).
-Package it for another computer with `.venv\Scripts\python scripts\export_mcp.py` (makes `dist\dolibarr-mcp.zip`).
+Build the release files (`.mcpb` bundle, zip, `server.json`) with `.venv\Scripts\python scripts\export_mcp.py`.
 
 ## Test it
 

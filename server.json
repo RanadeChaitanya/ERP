@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.RanadeChaitanya/dolibarr-mcp",
+  "title": "Dolibarr",
+  "description": "Work in Dolibarr ERP from an AI assistant. Every change needs your click.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/RanadeChaitanya/ERP",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/RanadeChaitanya/ERP/releases/download/v0.1.0/dolibarr-mcp-0.1.0.mcpb",
+      "fileSha256": "7f66b0626fc8cac5f64cc9a7dfd2c7499d8857a547c1c87283151222d85ecaf9",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

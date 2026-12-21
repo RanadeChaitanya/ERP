@@ -1,67 +1,119 @@
 # Dolibarr MCP server
 
-Lets an AI assistant (Claude Code, Claude Desktop or another MCP client) look things up and make changes in Dolibarr.
+<!-- mcp-name: io.github.RanadeChaitanya/dolibarr-mcp -->
+
+Work in [Dolibarr](https://www.dolibarr.org/) ERP from an AI assistant that speaks the
+[Model Context Protocol](https://modelcontextprotocol.io/): Claude Desktop, Claude Code and others.
+
 **Every change needs your click** on a Confirm page that opens in your browser. The assistant cannot click it for you.
 
-## You need
+## Features
 
-- Python 3.11 or newer.
+- Customers, products, stock, quotes, orders, invoices, payments, bank accounts and agenda.
+- Look-ups answer at once; changes show a preview first.
+- `run_plan`: several steps confirmed once, with risky steps asking again.
+- Undo, an audit trail, per-role tool lists and money limits.
+
+Transport: stdio. Capabilities: tools and resources (12 notes on how each area of Dolibarr works).
+The full list of tools is in [mcp_tools.md](mcp_tools.md).
+
+## Requirements
+
 - Dolibarr with the **REST API module** switched on, reachable from this computer.
 - Your Dolibarr user in at least one of these groups: `voice-sales`, `voice-warehouse`, `voice-accountant`,
   `voice-admin`, `voice-release-manager`, `voice-auditor` (create the group in Dolibarr if it is not there).
   The group decides which tools are offered; Dolibarr still checks your own permissions on every call.
 - Your API key: Dolibarr, your user card, field "API key".
 
-## Install
+## Installation
 
-Unzip, open a terminal in the folder, then:
+### Claude Desktop (bundle)
+
+Open `dolibarr-mcp-<version>.mcpb` with Claude Desktop (double-click, or Settings, Extensions). Fill in the Dolibarr
+address and your API key. Claude Desktop installs the Python packages itself.
+
+### Claude Code and other clients (zip)
+
+Needs Python 3.11 or newer. Unzip `dolibarr-mcp.zip`, open a terminal in the folder, then:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-(macOS or Linux: `sh install.sh`.) It makes a private Python environment, asks for the Dolibarr address and your key,
-checks them, and prints the line that adds the server to your client. In a source checkout run
-`python -m app.mcp setup` instead.
+(macOS or Linux: `sh install.sh`.) It makes a private Python environment, asks for the address and your key, checks
+them, and prints the line that adds the server to your client:
 
-## Tools
+```powershell
+claude mcp add --scope user dolibarr -- <folder>/.venv/Scripts/python.exe <folder>/run_mcp.py
+```
 
-The changes and look-ups your role allows, plus:
+For a client with a JSON config file:
 
-| Tool | What it does |
-|---|---|
-| `run_plan` | Several steps as one request: you confirm the list once; risky steps ask again |
-| `approval_status` | Waits for the click |
-| `cancel_pending` | Drops what is waiting |
-| `undo_last` | Undoes the last change (also needs your click) |
+```json
+{
+  "mcpServers": {
+    "dolibarr": {
+      "command": "<folder>/.venv/Scripts/python.exe",
+      "args": ["<folder>/run_mcp.py"]
+    }
+  }
+}
+```
 
-Twelve notes on how each area of Dolibarr works are offered as MCP resources.
+In a source checkout, run `python -m app.mcp setup` instead of the install script.
 
-Which steps run on the first click: the reversible ones and the quote, order and invoice-draft steps. Money, stock,
-bank, deletes, merges, validating an invoice, and anything with a warning ask again.
+## Configuration
 
-## Settings (`mcp.env` in this folder)
+Set in the bundle's form, in `mcp.env` in the server's folder, or as environment variables.
 
-| Setting | Meaning |
-|---|---|
-| `DOLIBARR_BASE_URL` | Address of the Dolibarr API, ending in `/api/index.php` |
-| `DOLIBARR_MCP_TOOLSETS` | Offer fewer areas, e.g. `sales_orders,invoices` (empty: all). A wrong name lists the right ones |
-| `DOLIBARR_MCP_WAIT_SECONDS` | How long a tool call waits for your click before saying "still waiting" (45) |
-| `DISABLED_TOOLS` | Tools for Dolibarr modules you do not use (purchasing and projects are off by default) |
-| `DOLIBARR_API_KEY` | Only if your client passes the key itself instead of the stored one |
+| Variable | Default | Meaning |
+|---|---|---|
+| `DOLIBARR_BASE_URL` | `http://localhost` | Address of your Dolibarr (`/api/index.php` is added if missing) |
+| `DOLIBARR_API_KEY` | none | Your key, if the client passes it. Otherwise the key stored by `setup` is used |
+| `DOLIBARR_MCP_TOOLSETS` | empty (all) | Offer fewer areas, e.g. `sales_orders,invoices`. A wrong name lists the right ones |
+| `DOLIBARR_MCP_WAIT_SECONDS` | `45` | How long a tool call waits for your click before saying "still waiting" |
+| `DISABLED_TOOLS` | purchasing, projects | Tools for Dolibarr modules you do not use (a JSON list) |
 
-## What protects you, and what does not
+## Security
 
 - No confirm tool exists. The page's address is random, goes only to your browser and is never shown to the assistant.
 - After your click the rules are checked again; if the records changed meanwhile, nothing happens.
 - An assistant that can also **control your screen or mouse** could click the page. Do not give it that together with
   these tools.
-- An assistant that can **read files on this computer** could read this folder, which holds your encrypted key and the
-  secret that opens it. Keep the folder where the assistant has no access.
-- Use `https` for a Dolibarr on another computer.
+- An assistant that can **read files or settings on this computer** could get your key and skip the page. With the zip
+  install, the encrypted key and the secret that opens it are in the server's folder.
+- Use `https` for a Dolibarr on another computer. Your Dolibarr records are sent to the AI assistant you connect.
+
+## Troubleshooting
+
+| Message | What to do |
+|---|---|
+| `No Dolibarr key` | Run `python -m app.mcp setup`, or set `DOLIBARR_API_KEY` |
+| `has no voice role` | Add your user to a `voice-...` group in Dolibarr |
+| `cannot start` with a connection error | Start Dolibarr and switch on its REST API module |
+| No Confirm page appeared | A default web browser must be set; then ask again |
 
 ## Limits
 
-- One person per installation, on your own computer (stdio). There is no shared network server.
+- One person per installation, on your own computer. There is no shared network server.
 - One change waits at a time.
 - Actions above your role's money limit need a second person: use the voice panel for those.
+
+## Development
+
+```powershell
+.venv\Scripts\python -m pytest tests\unit\test_mcp.py
+```
+
+```powershell
+.venv\Scripts\python scripts\export_mcp.py
+```
+
+The second command rebuilds the bundle, the zip, `server.json` and the tool reference. The name and version are in
+`app/mcp/__init__.py`. Changes are listed in [mcp_changelog.md](mcp_changelog.md).
+
+## Publishing (not done)
+
+`server.json` expects the bundle as an asset of a GitHub release tagged `v<version>` in a **public** repository. After
+that, [`mcp-publisher`](https://modelcontextprotocol.io/registry/quickstart) logs in with GitHub and publishes it.
+Choose a licence first; the project has none.

@@ -232,7 +232,7 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 
 ## MCP server (2026-12-21)
 
-Built: `app/mcp/` (stdio server, Confirm page, `run_plan`, `approval_status`, `cancel_pending`, `undo_last`, toolsets,
+Built: `app/mcp/` (stdio server, Confirm page, `run_plan`, `check_approval`, `cancel_pending`, `undo_last`, toolsets,
 12 notes as resources, `setup`), `run_mcp.py`, `scripts/export_mcp.py`, `docs/mcp.md`. New dependency: `mcp==2.4.0`
 (with mcp-types, PyJWT, sse-starlette, pywin32).
 
@@ -246,3 +246,11 @@ Verified:
 
 Not verified: Claude Desktop, a real person clicking the page, install.sh (macOS/Linux), another computer.
 Decisions: our own Confirm page instead of elicitation; no network server or OAuth.
+
+## MCP release formats (2026-12-21)
+
+Followed: MCP tool naming (spec 2025-11-25), MCPB manifest 0.4 with server type `uv`, registry `server.json` schema
+2025-12-11, semantic versioning. `approval_status` renamed to `check_approval` (verb_noun like the rest).
+Verified: `mcpb validate` passes, server.json validates against the official schema, the unpacked bundle started with
+`uv` exactly as the manifest says and answered from the demo database.
+Not verified: installing the .mcpb in Claude Desktop; publishing (not done: needs a public release and a licence).

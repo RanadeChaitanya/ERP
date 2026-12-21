@@ -2,20 +2,22 @@
 
 import dataclasses
 import re
+import sys
 import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import anyio
 import pytest
 from mcp import Client
 
 from app.handlers import writes
+from app.mcp import __version__
 from app.mcp.approval import Approvals
-from app.mcp.server import make_server
+from app.mcp.server import api_url, make_server, settings_from_files
 from app.mcp.service import EXTRA_TOOLS, Service
-from app.mcp.setup import api_url
 
 from .conftest import settings  # noqa: F401
 from .test_policy import ALL_RIGHTS, Fake, who
@@ -159,3 +161,29 @@ def test_the_mcp_protocol_end_to_end(make):
 @pytest.mark.parametrize("typed", ["localhost:8081", "http://localhost:8081/", "http://localhost:8081/index.php", "http://localhost:8081/api/index.php"])
 def test_setup_accepts_the_ways_people_type_an_address(typed):
     assert re.fullmatch(r"http://localhost:8081/api/index\.php", api_url(typed))
+
+
+def test_tool_names_follow_the_mcp_rules(make):
+    service, _, _ = make()
+    names = [t["name"] for t in service.tools]
+    # the specification allows 128 characters of A-Z a-z 0-9 _ - . ; some clients stop at 64 with their own prefix
+    assert len(names) == len(set(names)) and all(re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", n) for n in names)
+
+
+def test_a_key_from_the_client_needs_no_stored_secrets(monkeypatch):
+    monkeypatch.setattr("app.mcp.server.ENV_FILES", ())
+    for name in ("KEY_ENCRYPTION_SECRET", "SESSION_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+    assert settings_from_files(dolibarr_api_key="k").key_encryption_secret is None
+
+
+def test_the_release_files_agree_with_each_other():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import export_mcp
+
+    manifest, entry = export_mcp.manifest(), export_mcp.server_json("0" * 64)
+    assert manifest["version"] == entry["version"] == __version__ and len(entry["description"]) <= 100
+    assert "mcp" in entry["packages"][0]["identifier"] and f"mcp-name: {entry['name']}" in export_mcp._docs("mcp.md").decode()
+    env = manifest["server"]["mcp_config"]["env"]
+    assert all(f"${{user_config.{key}}}" in env.values() for key in manifest["user_config"])
+    assert not [n for n, _ in export_mcp.bundle_files() if n.endswith((".env", ".db", ".log"))]

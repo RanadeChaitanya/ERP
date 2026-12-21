@@ -31,10 +31,11 @@ from .approval import Approvals
 log = logging.getLogger("mcp")
 
 MAX_STEPS = 30
-BUSY = "A change is already waiting for the person's Confirm. Call approval_status to wait for it, or cancel_pending to drop it."
+BUSY = "A change is already waiting for the person's Confirm. Call check_approval to wait for it, or cancel_pending to drop it."
 
 
 def _tool(name: str, description: str, properties: dict, required: list[str]) -> dict:
+    """A tool that exists only for MCP (the rest come from the registry), in the same shape as those."""
     return {"name": name, "description": description,
             "inputSchema": {"type": "object", "properties": properties, "required": required, "additionalProperties": False}}
 
@@ -45,7 +46,7 @@ EXTRA_TOOLS = [
           {"steps": {"type": "array", "maxItems": MAX_STEPS, "items": {
               "type": "object", "properties": {"tool": {"type": "string"}, "arguments": {"type": "object"}},
               "required": ["tool", "arguments"], "additionalProperties": False}}}, ["steps"]),
-    _tool("approval_status", "Wait for, and report, the change that is waiting for the person's Confirm. Not for looking up records.", {}, []),
+    _tool("check_approval", "Wait for, and report, the change that is waiting for the person's Confirm. Not for looking up records.", {}, []),
     _tool("cancel_pending", "Drop the change that is waiting for the person's Confirm. Not for undoing a change already made.", {}, []),
     _tool("undo_last", "Undo the last change this assistant made. The person confirms it first. Not for changes made on the Dolibarr screens.", {}, []),
 ]
@@ -100,9 +101,12 @@ class Service:
         for t in model_tools(self.registry):
             f = _lean(t)["function"]
             if f["name"] in names:
+                code = self.registry.get(f["name"]).code
                 out.append({"name": f["name"], "description": f["description"], "inputSchema": f["parameters"],
-                            "read_only": self.registry.get(f["name"]).code.risk_class is RiskClass.R0})
-        return out + [dict(t, read_only=t["name"] == "approval_status") for t in EXTRA_TOOLS]
+                            "read_only": code.risk_class is RiskClass.R0, "destructive": code.risk_class is RiskClass.R2, "idempotent": code.idempotent})
+        for t in EXTRA_TOOLS:  # hints for the client's UI only; the Confirm page does not depend on them
+            out.append(dict(t, read_only=t["name"] == "check_approval", destructive=t["name"] in ("run_plan", "undo_last"), idempotent=t["name"] == "check_approval"))
+        return out
 
     def _known(self, tool: str) -> bool:
         return any(t["name"] == tool for t in self.tools) and tool in self.registry
@@ -110,7 +114,8 @@ class Service:
     # ---- the one entry point
 
     def call(self, name: str, args: dict) -> str:
-        if name == "approval_status":
+        """Run one tool call and return the text the model reads. Changes go through _start; look-ups answer at once."""
+        if name == "check_approval":
             return self._report(self.job) if self.job else "Nothing is waiting."
         if name == "cancel_pending":
             if not self.job or self.job.finished.is_set():
@@ -157,6 +162,7 @@ class Service:
     # ---- changes
 
     def _start(self, work) -> str:
+        """Run a change in its own thread, so a tool call can return "still waiting" while the person has not clicked."""
         with self._lock:
             if self.job and not self.job.finished.is_set():
                 return BUSY
@@ -176,12 +182,13 @@ class Service:
         return self._report(job)
 
     def _report(self, job: Job) -> str:
+        """Wait a while for the job, then say what was done and, if it is not finished, what is waiting."""
         job.finished.wait(self.s.dolibarr_mcp_wait_seconds)
         done = "\n\n".join(job.done)
         if job.finished.is_set():
             return done
         waiting = ("A Confirm page is open in the person's browser. Nothing more happens until they click there; you cannot confirm for them. "
-                   f"Call approval_status to wait.\n\nWaiting: {job.waiting}")
+                   f"Call check_approval to wait.\n\nWaiting: {job.waiting}")
         return f"{done}\n\n{waiting}" if done else waiting
 
     def _note(self, kind: str, **detail) -> None:
@@ -189,6 +196,7 @@ class Service:
             self.actions.audit.append(kind, self.session.user_id, self.session.login, via="mcp", **detail)
 
     def _ask(self, job: Job, text: str, code: str | None = None) -> tuple[bool, str]:
+        """Show the Confirm page. (True, typed code) on yes; (False, what to tell the model) otherwise."""
         job.waiting = text
         ask = self.approvals.ask(text, self.s.confirm_ttl_seconds, code)
         job.waiting = ""
@@ -241,6 +249,7 @@ class Service:
                 return
 
     def _undo(self, job: Job) -> None:
+        """Undo is a change like any other, so it needs its own click."""
         entry = self.actions.ledger.last_for(self.session.user_id)
         if entry is None:
             job.done.append("There is nothing to undo.")

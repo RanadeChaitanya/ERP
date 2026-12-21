@@ -18,19 +18,8 @@ from dotenv import dotenv_values
 from ..config import ROOT
 from ..dolibarr.client import DolibarrClient
 from ..security.roles import load_role_map
-from .server import ENV_FILES, STARTUP_ERRORS, key_store, settings_from_files
+from .server import API, ENV_FILES, STARTUP_ERRORS, api_url, key_store, settings_from_files
 from .service import make_session
-
-API = "/api/index.php"
-
-
-def api_url(typed: str) -> str:
-    """'localhost:8081' or a pasted page address -> the API's base address."""
-    url = typed.strip().rstrip("/")
-    if "://" not in url:
-        url = "http://" + url
-    url = url.removesuffix("/index.php") if not url.endswith(API) else url
-    return url if url.endswith(API) else url + API
 
 
 def write_env(path: Path, values: dict[str, str]) -> None:

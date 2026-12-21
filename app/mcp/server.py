@@ -20,6 +20,7 @@ from ..security.auth import AuthFailed
 from ..security.crypto import DecryptError, Vault
 from ..security.keys import KeyStore
 from ..security.roles import load_role_map
+from . import PACKAGE, __version__
 from .approval import Approvals
 from .service import Service, make_session
 
@@ -30,6 +31,7 @@ STARTUP_ERRORS = (ConfigError, DolibarrError, AuthFailed, DecryptError, ValueErr
 
 ENV_FILES = (ROOT / ".env", ROOT / "mcp.env")  # mcp.env is written by `setup` and wins, so the voice panel's .env is never touched
 NOTES = ROOT / "app" / "context" / "chunks"
+API = "/api/index.php"
 
 INSTRUCTIONS = """These tools work on the company's Dolibarr (customers, products, stock, quotes, orders, invoices, payments, bank, agenda).
 - Arguments are plain values a person would say: names, references, quantities, dates. Never invent an id or a value.
@@ -40,8 +42,20 @@ INSTRUCTIONS = """These tools work on the company's Dolibarr (customers, product
 - What is not offered here (users, permissions, setup, bulk deletes) is done on the normal Dolibarr screens."""
 
 
+def api_url(typed: str) -> str:
+    """'localhost:8081' or a pasted page address -> the API's base address."""
+    url = typed.strip().rstrip("/")
+    if "://" not in url:
+        url = "http://" + url
+    url = url.removesuffix("/index.php") if not url.endswith(API) else url
+    return url if url.endswith(API) else url + API
+
+
 def settings_from_files(**overrides) -> Settings:
-    return load_settings(_env_file=ENV_FILES, **overrides)
+    """With the key handed in by the client (the .mcpb bundle does this) nothing is stored here, so the two secrets
+    that protect the stored key are not needed. Otherwise every required setting must be present."""
+    s = Settings(_env_file=ENV_FILES, **overrides)
+    return s if s.dolibarr_api_key else load_settings(_env_file=ENV_FILES, **overrides)
 
 
 def key_store(s: Settings) -> KeyStore:
@@ -55,18 +69,20 @@ def build_service(s: Settings, approvals: Approvals | None = None, transport=Non
         key = key_store(s).get(s.dolibarr_mcp_user_id)
     if not key:
         raise ValueError("No Dolibarr key. Run: python -m app.mcp setup")
-    client = DolibarrClient(key, base_url=str(s.dolibarr_base_url), http=shared_http(s.dolibarr_timeout_seconds, transport), retries=s.dolibarr_read_retries)
+    client = DolibarrClient(key, base_url=api_url(str(s.dolibarr_base_url)), http=shared_http(s.dolibarr_timeout_seconds, transport), retries=s.dolibarr_read_retries)
     audit = AuditLog(ROOT / s.audit_database_url.removeprefix("sqlite:///"))
     return Service(s, client, make_session(s, client, load_role_map(s.role_map_file)), Actions(s, audit=audit), approvals or Approvals())
 
 
 def make_server(service: Service) -> Server:
+    """Wire the Service to the four MCP requests we answer: list and call tools, list and read resources."""
     notes = {f"dolibarr://notes/{p.stem}": p for p in sorted(NOTES.glob("*.md"))}
 
     async def list_tools(ctx, params) -> types.ListToolsResult:
         return types.ListToolsResult(tools=[
-            types.Tool(name=t["name"], description=t["description"], input_schema=t["inputSchema"],
-                       annotations=types.ToolAnnotations(read_only_hint=t["read_only"], open_world_hint=False))
+            types.Tool(name=t["name"], title=t["name"].replace("_", " ").capitalize(), description=t["description"], input_schema=t["inputSchema"],
+                       annotations=types.ToolAnnotations(read_only_hint=t["read_only"], destructive_hint=t["destructive"],
+                                                         idempotent_hint=t["idempotent"], open_world_hint=False))
             for t in service.tools])
 
     async def call_tool(ctx, params) -> types.CallToolResult:
@@ -88,7 +104,7 @@ def make_server(service: Service) -> Server:
         path = notes[str(params.uri)]  # only the listed files, never a path from the client
         return types.ReadResourceResult(contents=[types.TextResourceContents(uri=params.uri, mime_type="text/markdown", text=path.read_text(encoding="utf-8"))])
 
-    return Server("dolibarr", version="0.1.0", instructions=INSTRUCTIONS, on_list_tools=list_tools, on_call_tool=call_tool,
+    return Server(PACKAGE, version=__version__, title="Dolibarr", instructions=INSTRUCTIONS, on_list_tools=list_tools, on_call_tool=call_tool,
                   on_list_resources=list_resources, on_read_resource=read_resource)
 
 
