@@ -121,6 +121,12 @@ def _fingerprint(p: writes.Prepared, seen: list) -> str:
     return hashlib.sha256(json.dumps([p.tool, p.preview, p.warnings, seen], sort_keys=True, default=str).encode()).hexdigest()
 
 
+def _same_as(tool: str, args: dict, prepared: writes.Prepared) -> str:
+    """What makes two changes "the same one again": what was asked AND which record it lands on. The words alone are
+    not enough, because "validate that quote" reads the same for two different quotes."""
+    return idempotency.args_hash(tool, {"asked": args, "on": prepared.path})
+
+
 class Actions:
     def __init__(self, settings: Settings, clock: Callable[[], float] = time.monotonic, audit: AuditLog | None = None):
         self.s, self._clock, self.audit = settings, clock, audit
@@ -163,7 +169,7 @@ class Actions:
                 return _reply("blocked", decision.message)
             prepared = decision.prepared
             strong = decision.verdict == "needs_strong_confirmation" and self.s.confirm_code_required
-            ago = self.executed.minutes_since_same(session.user_id, idempotency.args_hash(tool, args), self.s.duplicate_window_minutes)
+            ago = self.executed.minutes_since_same(session.user_id, _same_as(tool, args, prepared), self.s.duplicate_window_minutes)
             extra = [] if ago is None else [f"You did exactly this {ago} minute(s) ago. Confirm only if you want it again."]
             if decision.needs_approval:
                 extra.append("This is above your limit, so a second person must approve it.")
@@ -272,7 +278,7 @@ class Actions:
         entry = None
         if outcome.ok:
             entry = self.ledger.add(outcome.record_type, outcome.record_id, session.user_id, p.tool, key, restore=outcome.restore)
-        self.executed.add(key, session.user_id, session.session_id, idempotency.args_hash(p.tool, p.args), outcome.message, entry)
+        self.executed.add(key, session.user_id, session.session_id, _same_as(p.tool, p.args, prepared), outcome.message, entry)
         done = _reply("done" if outcome.ok else "error", outcome.message)
         return replace(done, link=_page_of(prepared, outcome)) if outcome.ok else done
 

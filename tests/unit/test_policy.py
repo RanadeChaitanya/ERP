@@ -377,3 +377,17 @@ def test_a_refused_step_does_not_drop_the_rest_of_the_list(made, monkeypatch):
     first = o.handle("save Rao, Bad and Iyer at Acme", who(), fake)
     last = o.confirm(who(), fake, first.token)
     assert len(fake.writes) == 2 and last.kind == "done" and "not possible" in last.screen
+
+
+def test_the_same_words_about_another_record_are_not_a_repeat(made, monkeypatch):
+    actions, fake, _, _ = made
+    record = {"id": 0}
+
+    def prepare(client, tool, args):
+        record["id"] += 1  # "that quote" now means a different quote each time
+        return writes.Prepared(tool, "Validate it.", "POST", f"/proposals/{record['id']}/validate", {})
+
+    monkeypatch.setattr(writes, "prepare", prepare)
+    first = actions.propose(who(), fake, "create_contact", ARGS)
+    actions.confirm(who(), fake, first.token, first.challenge)
+    assert "exactly this" not in actions.propose(who(), fake, "create_contact", ARGS).screen

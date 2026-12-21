@@ -70,6 +70,8 @@ Build the release files (`.mcpb` bundle, zip, `server.json`) with `.venv\Scripts
 .venv\Scripts\python -m pytest tests\live_writes
 .venv\Scripts\python scripts\demo_run.py              # the typed demo script against the real model
 .venv\Scripts\python scripts\demo_voice.py            # the same script by voice in Chrome
+.venv\Scripts\python scripts\eval_mcp.py          # 25 requests through the MCP server, scored (spends model credit)
+.venv\Scripts\python scripts\metrics.py           # usage, speed and failures from the audit trail
 ```
 
 Write tests refuse to run against anything but the throwaway demo database.

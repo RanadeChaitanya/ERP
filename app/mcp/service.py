@@ -10,9 +10,11 @@ Afterwards the person can be walked through the Dolibarr page of each changed re
 
 from __future__ import annotations
 
+import contextvars
 import logging
 import secrets
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -128,6 +130,16 @@ class Service:
     # ---- the one entry point
 
     def call(self, name: str, args: dict) -> str:
+        """One tool call, timed and written to the audit trail (the numbers behind scripts/metrics.py)."""
+        began = time.monotonic()
+        try:
+            return self._dispatch(name, args)
+        finally:
+            ms = round((time.monotonic() - began) * 1000)
+            self._note("call", tool=name, ms=ms)
+            log.info("tool call", extra={"fields": {"tool": name, "ms": ms}})
+
+    def _dispatch(self, name: str, args: dict) -> str:
         """Run one tool call and return the text the model reads. Changes go through _start; look-ups answer at once."""
         if name == "check_approval":
             return self._report(self.job) if self.job else "Nothing is waiting."
@@ -204,7 +216,8 @@ class Service:
                 job.waiting = ""
                 job.finished.set()
 
-        threading.Thread(target=run, daemon=True).start()
+        # copy_context: the job keeps the trace id of the call that started it
+        threading.Thread(target=contextvars.copy_context().run, args=(run,), daemon=True).start()
         return self._report(job)
 
     def _report(self, job: Job) -> str:
@@ -224,9 +237,10 @@ class Service:
     def _ask(self, job: Job, text: str, code: str | None = None) -> tuple[bool, str]:
         """Show the Confirm page. (True, typed code) on yes; (False, what to tell the model) otherwise."""
         job.waiting = text
+        began = time.monotonic()
         ask = self.approvals.ask(text, self.s.confirm_ttl_seconds, code)
         job.waiting = ""
-        self._note("yes" if ask.answer == "yes" else "no", answer=ask.answer or "timeout")
+        self._note("yes" if ask.answer == "yes" else "no", answer=ask.answer or "timeout", wait_ms=round((time.monotonic() - began) * 1000))
         if ask.answer == "yes":
             return True, ask.typed
         return False, "No answer in time. Nothing more was done." if ask.answer is None else "Cancelled. Nothing more was done."
