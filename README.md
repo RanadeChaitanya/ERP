@@ -57,6 +57,11 @@ Put your model key in `.env` as `LLM_API_KEY` (provider and model: `LLM_PROVIDER
 
 Demo users and passwords are written to `D:\ERP\secrets\demo-users.txt`. `python -m app.config` shows all settings with secrets masked. The speech models are downloaded to `models/` (not committed).
 
+## Use it from an AI assistant (MCP)
+
+The same tools, previews and Confirm rule, for Claude Code, Claude Desktop and other MCP clients: [docs/mcp.md](docs/mcp.md).
+Package it for another computer with `.venv\Scripts\python scripts\export_mcp.py` (makes `dist\dolibarr-mcp.zip`).
+
 ## Test it
 
 ```powershell

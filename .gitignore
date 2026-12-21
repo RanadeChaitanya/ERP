@@ -10,3 +10,5 @@ var/
 !.env.example
 models/
 .venv-laya/
+mcp.env
+dist/

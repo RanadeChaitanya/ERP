@@ -99,6 +99,12 @@ class Settings(BaseSettings):
     active_release_id: str = "dev"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
+    # MCP server (python -m app.mcp); see docs/mcp.md
+    dolibarr_api_key: SecretStr | None = None  # instead of the stored key, for clients that pass it in their own config
+    dolibarr_mcp_user_id: str = ""  # whose stored key the MCP server uses; written by `python -m app.mcp setup`
+    dolibarr_mcp_toolsets: str = ""  # empty = every area the person may use; else e.g. "sales_orders,invoices"
+    dolibarr_mcp_wait_seconds: int = Field(45, ge=0, le=600)  # how long a tool call waits for the Confirm click before answering "still waiting"
+
     feature_orchestrator: bool = False  # phase B
     feature_web_panel: bool = False  # phase C
     feature_policy_gate: bool = False  # phase D

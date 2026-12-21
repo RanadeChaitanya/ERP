@@ -229,3 +229,20 @@ One live three-step run (create, confirm, invoice) completed with a confirmation
 - Run 2 (script answered at most 2 questions) and run 3 (5): run 3 did 15 of the list, skipped the quote note, then stuck on the purchase order. Purchase orders are switched off by config here; the model used create_draft_order instead and the name check refused it. Context chunk corrected, not re-run with the model.
 - Last four tasks on their own: all four done (3 clicks: stock is listed as risky, payment, transfer).
 - Cost: about $0.079 at DeepSeek peak prices (cache-aware), about half that at the weekend off-peak rate; balance shown 1.57 -> 1.56.
+
+## MCP server (2026-12-21)
+
+Built: `app/mcp/` (stdio server, Confirm page, `run_plan`, `approval_status`, `cancel_pending`, `undo_last`, toolsets,
+12 notes as resources, `setup`), `run_mcp.py`, `scripts/export_mcp.py`, `docs/mcp.md`. New dependency: `mcp==2.4.0`
+(with mcp-types, PyJWT, sse-starlette, pywin32).
+
+Verified:
+- Client support: Claude Code 2.1.347 declares form and URL elicitation and protocol 2026-07-28. Claude Desktop not tested.
+- Offline tests in tests/unit/test_mcp.py: no write without a click, no confirm tool, page refuses other sites.
+- Demo database, real server over stdio, Confirm clicked by a script: a 7-step quote-to-invoice plan with 2 clicks;
+  a plan stopped at a missing Dolibarr permission and listed what was left; undo.
+- Claude Code (haiku) answered an unpaid-invoices question and ran a 3-step request on one click.
+- The exported zip installed into a clean folder, ran setup and answered.
+
+Not verified: Claude Desktop, a real person clicking the page, install.sh (macOS/Linux), another computer.
+Decisions: our own Confirm page instead of elicitation; no network server or OAuth.
