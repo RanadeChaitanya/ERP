@@ -73,3 +73,20 @@ Times exclude a person reading a Confirm page: the script answers at once.
 - The Confirm and preview pages clicked by a person, and Claude Desktop as the client.
 - Many people at once, and long-running use.
 - One run per scenario: a model can behave differently on another day. `--repeat 3` measures that.
+
+## Repeat run (2 rounds back to back, same database)
+
+Round 1: 25/25 again, so two separate runs of all 25 gave 25/25. Round 2: 17/25, with no unrequested changes. The
+eight misses are the scenarios that repeat the same change on data round 1 already created. The assistant was right in
+each: it refused to add a customer that exists, said the town was already Thane, and asked for a Confirm where a change
+repeated one made minutes earlier. The scoring expects a clean database, so `scripts/reset_demo.py` must run before each
+round; `--repeat` does not reset it. Cost of this run: $0.023; all runs together: $0.052 of the $0.20 limit.
+
+## Database incident, 2026-12-22
+
+After a PC restart MariaDB was found stopped and was started from tool calls that killed it when they ended. Crash
+recovery then left InnoDB statistics and three small MariaDB permission tables (`mysql.db`, `proxies_priv`,
+`roles_mapping`) damaged, and a half-imported `dolibarr_test`. Done: the real `dolibarr` database was dumped to
+`backups/dolibarr_before-repair-20261222.sql` and checked (355 tables OK; 46 customers, 179 invoices); the permission
+tables were copied and repaired (grants intact); `dolibarr_test` was rebuilt from the seed dump and verified. No new
+InnoDB errors since. MariaDB must be started by XAMPP or as a service, not from a command that ends.
