@@ -3,11 +3,11 @@
 import httpx
 import pytest
 
-from app.dolibarr.client import DolibarrClient, DolibarrError
-from app.registry.map.classify import blocked_reason
-from app.registry.registry import load_registry
-from app.registry.resolver_spec import SPECS
-from app.resolver.resolver import norm, resolve
+from dolibarr_mcp.dolibarr.client import DolibarrClient, DolibarrError
+from dolibarr_mcp.registry.map.classify import blocked_reason
+from dolibarr_mcp.registry.registry import load_registry
+from dolibarr_mcp.registry.resolver_spec import SPECS
+from dolibarr_mcp.resolver.resolver import norm, resolve
 
 
 @pytest.fixture(scope="module")
@@ -107,7 +107,7 @@ def test_resolver_asks_for_the_minimum_fields_only():
 def test_resolver_specs_use_only_allowed_get_endpoints_that_exist():
     import json
 
-    from app.registry.map.generate import SPEC
+    from dolibarr_mcp.registry.map.generate import SPEC
 
     ops = {f"{m.upper()} {p}" for p, v in json.loads(SPEC.read_text(encoding="utf-8"))["paths"].items() for m in v}
     for s in SPECS.values():

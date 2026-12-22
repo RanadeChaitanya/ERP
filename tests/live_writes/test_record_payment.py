@@ -22,7 +22,7 @@ def test_record_part_payment_then_reverse(test_client, data):
 
 
 def test_record_payment_refuses_overpayment_and_unknown_method(test_client, data):
-    from app.handlers.writes import NeedsAnswer, Refused, prepare
+    from dolibarr_mcp.handlers.writes import NeedsAnswer, Refused, prepare
 
     inv = test_client.get("/invoices", status="unpaid", limit=1)[0]
     with pytest.raises(Refused):

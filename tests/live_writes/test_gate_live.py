@@ -6,14 +6,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from cryptography.fernet import Fernet
 
-from app.config import Settings
-from app.dolibarr.client import DolibarrClient
-from app.dolibarr.errors import DolibarrError
-from app.handlers.writes import commit, prepare
-from app.policy.confirmation import Actions
-from app.security.sessions import Session
+from dolibarr_mcp.config import Settings
+from dolibarr_mcp.dolibarr.client import DolibarrClient
+from dolibarr_mcp.dolibarr.errors import DolibarrError
+from dolibarr_mcp.handlers.writes import commit, prepare
+from dolibarr_mcp.policy.confirmation import Actions
+from dolibarr_mcp.security.sessions import Session
 
-from ..integration.test_live_auth import URL, passwords  # noqa: F401
+from ..conftest import URL
 from .common import delete_order
 
 LINES = [{"product": "MIS-ABR-002", "quantity": 2}]
@@ -24,7 +24,6 @@ def live(tmp_path, test_client):
     s = Settings(
         _env_file=None,
         key_encryption_secret=Fernet.generate_key().decode(),
-        session_secret="s" * 48,
         dolibarr_base_url=test_client.base_url,
         action_store_path=tmp_path / "actions.db",
         audit_database_url=f"sqlite:///{tmp_path / 'audit.db'}",
@@ -126,7 +125,7 @@ def test_sensitive_actions_need_the_code_and_cannot_be_undone(live, data):
     delete_order(c, oid)
 
 
-def test_dolibarr_still_refuses_if_the_gate_is_bypassed(passwords, data, test_client):  # noqa: F811
+def test_dolibarr_still_refuses_if_the_gate_is_bypassed(passwords, data, test_client):
     with closing(DolibarrClient(None, base_url=URL)) as anon:
         key = anon.request("POST", "/login", {"login": "demo_norights", "password": passwords["demo_norights"]})["success"]["token"]
     prepared = prepare(test_client, "create_draft_order", {"customer_name": data["customer"], "lines": LINES})

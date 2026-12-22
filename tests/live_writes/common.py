@@ -2,12 +2,12 @@
 
 import re
 
-from app.handlers.writes import commit, prepare
-from app.registry.registry import load_registry
-from app.undo.handler import UndoHandler
-from app.undo.ledger import Ledger
+from dolibarr_mcp.handlers.writes import commit, prepare
+from dolibarr_mcp.registry.registry import load_registry
+from dolibarr_mcp.undo.handler import UndoHandler
+from dolibarr_mcp.undo.ledger import Ledger
 
-# own-user id for an agenda owner: internal lookup (app/resolver/users.py keeps only the id), never a tool endpoint
+# own-user id for an agenda owner: internal lookup (dolibarr_mcp/resolver/users.py keeps only the id), never a tool endpoint
 INTERNAL = {("GET", "/users/info")}
 
 

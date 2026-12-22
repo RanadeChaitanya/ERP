@@ -1,84 +1,71 @@
-# Voice layer for Dolibarr
+<!-- mcp-name: io.github.RanadeChaitanya/dolibarr-mcp -->
+# Dolibarr MCP
 
-Talk to Dolibarr 24 (ERP/CRM) by voice or text. You say "make a quote for Sharma Traders for three kits"; the assistant picks the right action, shows an exact preview, and changes Dolibarr only after you click **Confirm**. One click covers the whole request: the safe steps after it run on their own, while money, stock, deleting, merging and validating an invoice each ask again, as does any step with a warning.
+An [MCP](https://modelcontextprotocol.io/) server that lets an AI assistant (Claude Code, Claude Desktop, any MCP client) work in
+[Dolibarr](https://www.dolibarr.org/) 24 ERP/CRM: look things up, make quotes, orders, invoices and payments, move stock, book meetings.
 
-- Windows, Python 3.11. Speech recognition (Whisper) and speech output (Piper) run on this computer.
-- Dolibarr is reached **only through its REST API**, with the speaking user's own key. No Dolibarr file is changed except one added module that shows the panel.
-- 61 tools (17 look-ups, 44 changes) cover customers, contacts, products and stock, quotes, orders, invoices, payments, bank, warehouses, calendar and reports. Anything else is refused and left to the Dolibarr screen.
+- **The assistant proposes, a person decides.** Risky and larger changes open a **Confirm** page in your browser that the assistant cannot click. Small requests whose changes can all be undone run without asking, and a preview page walks you through each changed record.
+- **Your own key, your own rights.** Dolibarr is reached only through its REST API with the person's own API key. The server adds role-based tool lists, money limits, undo and a hash-chained audit trail on top of Dolibarr's own permissions.
+- **Text from Dolibarr is data, never instructions.** The server builds every preview itself from validated arguments; the model never writes it and never sees the Confirm link.
+- 61 tools (17 look-ups, 44 changes). Anything else is refused and left to the Dolibarr screen.
+
+Full guide: [docs/mcp.md](docs/mcp.md). All tools: [docs/mcp_tools.md](docs/mcp_tools.md). Changes: [docs/mcp_changelog.md](docs/mcp_changelog.md).
+
+## Install
+
+Windows, Python 3.11 or newer.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.lock
+.venv\Scripts\python -m dolibarr_mcp setup            # asks for your Dolibarr address and API key, then shows the line to add to your client
+```
+
+Release files (`.mcpb` bundle for Claude Desktop, a zip with install scripts, `server.json` for the MCP Registry):
+`.venv\Scripts\python scripts\export_mcp.py`.
 
 ## How a request flows
 
 ```
- microphone / typing ──► web panel ──► FastAPI service
-                                          │
-              Whisper (speech to text)  ◄─┤
-                                          ▼
-   orchestrator ──► model (DeepSeek, tool calls only) ──► validated tool call
-                                          ▼
-   policy gate (role, Dolibarr rights, limits) ──► preview built by our code
-                                          ▼
-          you click Confirm ──► Dolibarr REST API ──► audit log (hash-chained)
+ AI app (the model) ──MCP──► dolibarr_mcp server ──► validated tool call
+                                    ▼
+        policy (role, Dolibarr rights, limits) ──► preview built by our code
+                                    ▼
+      small and reversible: runs     risky or larger: Confirm page, you click
+                                    ▼
+                 Dolibarr REST API ──► audit log ──► undo ledger
 ```
-
-The model only proposes tool calls. It never runs anything, never sees keys, and never writes the preview. Text stored in Dolibarr is treated as data, not instructions. A spoken "yes" never confirms a change.
 
 ## Folders
 
 | Folder | What is in it |
 |---|---|
-| `app/api`, `app/security` | Routes, login, sessions, encrypted per-user Dolibarr keys |
-| `app/orchestrator`, `app/llm` | Request lifecycle, context for the model, model adapters (DeepSeek, OpenRouter, local) |
-| `app/registry` | The tool registry: every tool, its risk class, rights and Dolibarr endpoint; the Dolibarr capability map |
-| `app/handlers` | What each tool does: reads, writes and previews (`sales.py`, `office.py`, `writes.py`, `reads.py`) |
-| `app/policy` | Gate, confirmation protocol, limits, idempotency |
-| `app/resolver`, `app/undo`, `app/audit` | Name matching, undo, audit log and viewer |
-| `app/speech`, `web/` | Local speech engines and the browser panel (also shown inside Dolibarr) |
-| `dolibarr-module/voice` | The small Dolibarr module that adds the Voice panel to its menu |
-| `scripts/` | Demo reset and seed, run, model check, evaluations, demo runs |
-| `tests/` | Unit, registry, policy, adversarial and live tests |
-| `docs/` | Plan, build log, to-do list, test plan, demo script |
-
-## Run it
-
-Already set up? One command starts the database, Dolibarr, the demo instance and the panel, and checks each one: `powershell -File scripts\start_all.ps1`.
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.lock
-.venv\Scripts\python scripts\reset_demo.py --init     # demo instance on http://127.0.0.1:8081 (database dolibarr_test)
-.venv\Scripts\python scripts\run_dev.py --init        # writes .env and serves http://localhost:8000
-```
-
-Put your model key in `.env` as `LLM_API_KEY` (provider and model: `LLM_PROVIDER`, `LLM_MODEL`; see `.env.example`), then:
-
-```powershell
-.venv\Scripts\python scripts\check_model.py           # confirms the key and tool calling work
-```
-
-Demo users and passwords are written to `D:\ERP\secrets\demo-users.txt`. `python -m app.config` shows all settings with secrets masked. The speech models are downloaded to `models/` (not committed).
-
-## Use it from an AI assistant (MCP)
-
-The same tools, previews and Confirm rule, for Claude Code, Claude Desktop and other MCP clients: [docs/mcp.md](docs/mcp.md).
-Build the release files (`.mcpb` bundle, zip, `server.json`) with `.venv\Scripts\python scripts\export_mcp.py`.
+| `dolibarr_mcp/` | `server.py` (MCP protocol), `service.py` (what the tools do), `approval.py` (Confirm and preview pages), `setup.py` (key setup) |
+| `dolibarr_mcp/registry/` | The tool registry: every tool, its risk class, rights and Dolibarr endpoint, plus the Dolibarr capability map |
+| `dolibarr_mcp/handlers/` | What each tool does in Dolibarr: reads, writes and previews |
+| `dolibarr_mcp/policy/` | Gate, confirmation rules, limits, repeat detection |
+| `dolibarr_mcp/security/`, `resolver/`, `undo/`, `audit/` | Roles and encrypted keys, name matching, undo, audit trail |
+| `dolibarr_mcp/context/chunks/` | The 12 notes on how Dolibarr works, served as MCP resources |
+| `scripts/` | Release export, demo instance reset and seed, evaluation and metrics |
+| `tests/` | Unit, registry, adversarial and live tests |
+| `docs/` | Server guide, tool reference, test report, registry guide |
 
 ## Test it
 
 ```powershell
-.venv\Scripts\python -m pytest tests\registry tests\unit tests\assemble tests\adversarial tests\undo tests\users tests\integration
-.venv\Scripts\python scripts\reset_demo.py            # before the live write tests, which run only on dolibarr_test
+.venv\Scripts\python -m pytest tests --ignore=tests\live_writes     # offline, plus live reads on the demo instance when it runs
+.venv\Scripts\python scripts\reset_demo.py                          # restores the demo database; the live write tests run only there
 .venv\Scripts\python -m pytest tests\live_writes
-.venv\Scripts\python scripts\demo_run.py              # the typed demo script against the real model
-.venv\Scripts\python scripts\demo_voice.py            # the same script by voice in Chrome
-.venv\Scripts\python scripts\eval_mcp.py          # 25 requests through the MCP server, scored (spends model credit)
-.venv\Scripts\python scripts\metrics.py           # usage, speed and failures from the audit trail
+.venv\Scripts\python scripts\eval_mcp.py                            # 25 requests through the server with a real model, scored (spends model credit)
+.venv\Scripts\python scripts\metrics.py                             # usage, speed and failures from the audit trail
 ```
 
-Write tests refuse to run against anything but the throwaway demo database.
+The demo instance is a second Dolibarr on `http://127.0.0.1:8081` with its own database `dolibarr_test`. Write tests refuse to run against anything else.
+What was tested and the results: [docs/test_report.md](docs/test_report.md).
 
 ## More
 
-- Try it by hand: [docs/ready_to_test.md](docs/ready_to_test.md)
-- What is tested and how: [docs/test_plan.md](docs/test_plan.md)
-- What is built, decided and still to do: [docs/build_log.md](docs/build_log.md), [docs/todo.md](docs/todo.md)
 - Adding a tool: [docs/registry_guide.md](docs/registry_guide.md)
+- Tool to endpoint map and coverage: [docs/api_map.md](docs/api_map.md), [docs/coverage_and_size.md](docs/coverage_and_size.md)
+- The earlier voice-panel version of this project is kept in git under the tag `voice-panel-final`. Its build history: [docs/history/build_log_voice_panel.md](docs/history/build_log_voice_panel.md).
+- Role names in `config/role_map.json` still use the Dolibarr group names `voice-sales`, `voice-warehouse` and so on; renaming them would need the same change in Dolibarr's user groups.

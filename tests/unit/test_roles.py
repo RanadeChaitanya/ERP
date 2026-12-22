@@ -1,8 +1,8 @@
 """Voice roles are worked out from Dolibarr groups and rights, and only ever narrow."""
 
-from app.config import Settings
-from app.dolibarr import mappers
-from app.security.roles import load_role_map, voice_roles
+from dolibarr_mcp.config import Settings
+from dolibarr_mcp.dolibarr import mappers
+from dolibarr_mcp.security.roles import load_role_map, voice_roles
 
 MAP = load_role_map(Settings(_env_file=None).role_map_file)
 

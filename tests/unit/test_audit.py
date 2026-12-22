@@ -4,9 +4,9 @@ import sqlite3
 
 import pytest
 
-from app.audit.store import AuditLog
+from dolibarr_mcp.audit.store import AuditLog
 
-from .conftest import USER  # noqa: F401
+from .conftest import USER
 
 
 def test_the_chain_verifies_and_shows_tampering(tmp_path):
@@ -22,10 +22,6 @@ def test_the_chain_verifies_and_shows_tampering(tmp_path):
     log.db.execute("UPDATE events SET detail='{}' WHERE seq=2")
     assert log.verify() == 2
     assert log.report()["chain_ok"] is False
-
-
-def test_only_admin_and_auditor_read_the_viewer(signed_in):
-    assert signed_in.get("/admin/audit").status_code == 403
 
 
 def test_the_tools_of_a_request_are_read_back_in_order(tmp_path):

@@ -1,0 +1,13 @@
+## projects_service
+projects.get | callable:create_task | needs project record | returns one project | first projects.list
+projects.list | callable:list_projects | needs nothing | returns list of projects
+tasks.get | callable:create_task | needs task record | returns one task | first tasks.list
+tasks.list | callable:list_tasks | needs nothing | returns list of tasks
+tasks.create | callable:create_task | needs details to save | returns new task id
+planned, no tool yet (point the person to the normal Dolibarr screen):
+  contracts: get, update, list, create, get_lines, add_lines, update_lines_by_lineid, update_lines_activate_by_lineid, update_lines_unactivate_by_lineid, validate, close
+  interventions: get, update, list, create, lines, validate, close, update_lines_by_lineid, settodraft, add_contacts, get_contacts
+  projects: update, get_by_ref, get_by_ref_ext, email_msgid, create, add_contacts, get_contacts, tasks, roles, validate, alltimespent, timespent
+  tasks: update, timespent, roles, getTimeSpent_by_timespent_id, addtimespent, update_timespent_by_timespent_id, get_contacts, add_contacts
+  tickets: get, update, track_id, get_by_ref, list, create, newmessage, contact_by_type
+blocked (never through this assistant): contracts.delete, contracts.delete_lines_by_lineid, interventions.delete, interventions.delete_lines_by_lineid, interventions.delete_contact_by_type, projects.delete, projects.delete_contact_by_type, tasks.delete, tasks.delete_timespent_by_timespent_id, tasks.delete_contacts_by_type, tickets.delete, tickets.delete_contact_by_type

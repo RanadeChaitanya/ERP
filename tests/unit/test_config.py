@@ -7,19 +7,19 @@ import sys
 import pytest
 from cryptography.fernet import Fernet
 
-from app.config import ROOT, ConfigError, Settings, load_settings
+from dolibarr_mcp.config import ROOT, ConfigError, Settings, load_settings
 
-GOOD = {"key_encryption_secret": Fernet.generate_key().decode(), "session_secret": "s" * 48}
+GOOD = {"key_encryption_secret": Fernet.generate_key().decode()}
 
 
 def test_missing_required_settings_fail_and_name_them():
-    with pytest.raises(ConfigError, match="KEY_ENCRYPTION_SECRET, SESSION_SECRET"):
+    with pytest.raises(ConfigError, match="KEY_ENCRYPTION_SECRET"):
         load_settings(_env_file=None)
 
 
 @pytest.mark.parametrize(
     "name,value",
-    [("key_encryption_secret", "not-a-fernet-key"), ("session_secret", "short"), ("dolibarr_base_url", "not a url"), ("llm_temperature", 3), ("confirm_ttl_seconds", 0)],
+    [("key_encryption_secret", "not-a-fernet-key"), ("dolibarr_base_url", "not a url"), ("llm_temperature", 3), ("confirm_ttl_seconds", 0)],
 )
 def test_malformed_values_fail_without_echoing_them(name, value):
     with pytest.raises(ConfigError) as e:
@@ -37,7 +37,7 @@ def test_defaults_match_the_spec():
 
 def test_the_dump_masks_secrets():
     out = json.dumps(load_settings(_env_file=None, **GOOD).model_dump(mode="json"))
-    assert GOOD["key_encryption_secret"] not in out and GOOD["session_secret"] not in out
+    assert GOOD["key_encryption_secret"] not in out
 
 
 def test_env_example_lists_every_setting():
@@ -47,7 +47,7 @@ def test_env_example_lists_every_setting():
 
 
 def test_the_service_refuses_to_start_without_configuration(tmp_path):
-    env = {k: v for k, v in __import__("os").environ.items() if k not in ("KEY_ENCRYPTION_SECRET", "SESSION_SECRET")}
-    code = "from app.config import load_settings; load_settings(_env_file=None)"
+    env = {k: v for k, v in __import__("os").environ.items() if k not in ("KEY_ENCRYPTION_SECRET",)}
+    code = "from dolibarr_mcp.config import load_settings; load_settings(_env_file=None)"
     r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=False, capture_output=True, text=True)
     assert r.returncode != 0 and "Missing required settings" in r.stderr

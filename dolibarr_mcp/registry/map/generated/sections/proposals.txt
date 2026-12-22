@@ -1,0 +1,16 @@
+## proposals
+proposals.get | callable:add_note_to_record | needs quote record | returns one quote | first proposals.list
+proposals.update | callable:add_note_to_record | needs quote record, details to save | returns updated quote | first proposals.list
+proposals.delete | callable:delete_record | needs quote record | returns confirmation | first proposals.list
+proposals.list | callable:list_quotes | needs nothing | returns list of proposals
+proposals.create | callable:create_draft_quote | needs details to save | returns new quote id | first thirdparties.list, products.get_by_ref, products.stock | then proposals.validate, proposals.line
+proposals.line | callable:add_line | needs quote record, details to save | returns updated quote | first proposals.list, proposals.create
+proposals.update_lines_by_lineid | callable:change_line | needs quote record, lineid, details to save | returns updated quote | first proposals.list
+proposals.delete_lines_by_lineid | callable:remove_line | needs quote record, lineid | returns confirmation | first proposals.list
+proposals.settodraft | callable:set_to_draft | needs quote record | returns updated quote | first proposals.list
+proposals.validate | callable:validate_quote | needs quote record, details to save | returns updated quote | first proposals.list, proposals.create | then proposals.close, orders.createfromproposal
+proposals.close | callable:close_quote | needs quote record, details to save | returns updated quote | first proposals.list, proposals.validate
+planned, no tool yet (point the person to the normal Dolibarr screen):
+  proposals: get_by_ref, get_by_ref_ext, get_lines, add_lines, contacts, contact_by_type, setinvoiced
+  supplierproposals: get, update, create, list
+blocked (never through this assistant): proposals.delete_contact_by_type, supplierproposals.delete

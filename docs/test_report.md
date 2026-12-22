@@ -35,7 +35,7 @@ One was a fault in the product and three were faults in the test cases.
 
 | Case | Cause | Change |
 |---|---|---|
-| 7-step chain, 3 Confirm pages instead of 2 | **Product bug.** "Validate that quote" for a new quote was reported as a repeat of the previous one, because repeats were matched on the words only | Repeats are now matched on the words and the record (`app/policy/confirmation.py`, with a test) |
+| 7-step chain, 3 Confirm pages instead of 2 | **Product bug.** "Validate that quote" for a new quote was reported as a repeat of the previous one, because repeats were matched on the words only | Repeats are now matched on the words and the record (`dolibarr_mcp/policy/confirmation.py`, with a test) |
 | Payment not recorded | Test picked a credit note | Picks an invoice that still has money owing |
 | Declined payment, no Confirm page | Request did not name a bank account, so the assistant rightly asked | The request names the account |
 | Duplicate customer, no Confirm page | The assistant was told the customer exists and created nothing | Expects no Confirm page and still one customer |

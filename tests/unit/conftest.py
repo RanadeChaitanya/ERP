@@ -3,10 +3,8 @@
 import httpx
 import pytest
 from cryptography.fernet import Fernet
-from fastapi.testclient import TestClient
 
-from app.config import Settings
-from app.main import create_app
+from dolibarr_mcp.config import Settings
 
 KEY = "k3y-SECRETSECRETSECRET-0001"
 PASSWORD = "Pa55-do-not-log-me!"
@@ -41,29 +39,7 @@ def settings(tmp_path):
     return Settings(
         _env_file=None,
         key_encryption_secret=Fernet.generate_key().decode(),
-        session_secret="s" * 48,
         key_store_path=tmp_path / "keys.db",
         audit_database_url=f"sqlite:///{tmp_path / 'audit.db'}",
-        login_max_failures=3,
-        login_rate_per_minute=50,
         dolibarr_base_url="http://dolibarr.test/api/index.php",
-        allowed_origins=["https://panel.example"],
     )
-
-
-@pytest.fixture
-def app(settings):
-    return create_app(settings, transport=httpx.MockTransport(fake_dolibarr))
-
-
-@pytest.fixture
-def web(app):
-    with TestClient(app, base_url="https://testserver") as c:  # https: the session cookie is Secure
-        yield c
-
-
-@pytest.fixture
-def signed_in(web):
-    me = web.post("/login", json={"username": "asha", "password": PASSWORD}).json()
-    web.headers["X-CSRF-Token"] = me["csrf_token"]
-    return web

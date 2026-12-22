@@ -1,8 +1,0 @@
-## purchasing
-supplierorders.get | callable:create_draft_supplier_order | needs supplierorder record | returns one supplierorder | first supplierorders.list
-supplierorders.list | callable:list_supplier_orders | needs nothing | returns list of supplierorders
-supplierorders.create | callable:create_draft_supplier_order | needs details to save | returns new supplierorder id
-planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  supplierinvoices: get, update, list, create, validate, settodraft, get_payments, add_payments, settopaid, settounpaid, get_lines, add_lines, update_lines_by_lineid
-  supplierorders: update, lines, contacts, contact_by_source, validate, approve, makeorder, receive
-blocked (never by voice): supplierinvoices.delete, supplierinvoices.delete_lines_by_lineid, supplierorders.delete, supplierorders.delete_contact_by_source

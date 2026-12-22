@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.registry.picker import KEYWORDS, LOAD_SECTION_TOOL, load_section, pick
+from dolibarr_mcp.registry.picker import KEYWORDS, LOAD_SECTION_TOOL, load_section, pick
 from tests.picker.cases import CASES
 
 warnings.filterwarnings("ignore")
@@ -87,6 +87,6 @@ def test_load_section_tool_is_read_only_and_takes_only_known_names(monkeypatch):
 
 
 def test_keyword_sections_match_the_generated_index():
-    from app.registry.export import available_sections
+    from dolibarr_mcp.registry.export import available_sections
 
     assert set(KEYWORDS) == set(available_sections())

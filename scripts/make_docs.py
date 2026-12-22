@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from app.registry.map.generate import OUT, SPEC
-from app.registry.registry import load_registry
+from dolibarr_mcp.registry.map.generate import OUT, SPEC
+from dolibarr_mcp.registry.registry import load_registry
 
 SOURCE = {  # what was read in Dolibarr source for each endpoint's rights (file:function). Checked by hand, 2026-12-16.
     "GET /thirdparties": "societe/class/api_thirdparties.class.php index(): hasRight('societe','lire')",

@@ -3,8 +3,8 @@
 import pytest
 from cryptography.fernet import Fernet
 
-from app.security.crypto import DecryptError, Vault
-from app.security.keys import KeyStore
+from dolibarr_mcp.security.crypto import DecryptError, Vault
+from dolibarr_mcp.security.keys import KeyStore
 
 OLD, NEW = Fernet.generate_key().decode(), Fernet.generate_key().decode()
 PLAIN = "dolapikey-plain-value-123456"

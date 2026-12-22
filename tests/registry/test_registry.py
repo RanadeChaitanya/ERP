@@ -7,13 +7,13 @@ import jsonschema
 import pytest
 from pydantic import ValidationError
 
-from app.registry.export import available_sections, index_text, model_tools
-from app.registry.map.chains import CHAINS
-from app.registry.map.classify import DELETABLE, blocked_reason
-from app.registry.map.generate import OUT, SPEC
-from app.registry.models import CodeOnlyConfig, Endpoint, RiskClass
-from app.registry.registry import KNOWN_VALIDATORS, Registry, RegistryError, load_registry, validate_tool
-from app.registry.tools._base import ep, obj, reads, s, tool
+from dolibarr_mcp.registry.export import available_sections, index_text, model_tools
+from dolibarr_mcp.registry.map.chains import CHAINS
+from dolibarr_mcp.registry.map.classify import DELETABLE, blocked_reason
+from dolibarr_mcp.registry.map.generate import OUT, SPEC
+from dolibarr_mcp.registry.models import CodeOnlyConfig, Endpoint, RiskClass
+from dolibarr_mcp.registry.registry import KNOWN_VALIDATORS, Registry, RegistryError, load_registry, validate_tool
+from dolibarr_mcp.registry.tools._base import ep, obj, reads, s, tool
 
 REG = load_registry()
 SPEC_JSON = json.loads(SPEC.read_text(encoding="utf-8"))

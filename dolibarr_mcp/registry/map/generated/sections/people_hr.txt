@@ -1,0 +1,10 @@
+## people_hr
+planned, no tool yet (point the person to the normal Dolibarr screen):
+  donations: get, update, list, create, validate
+  expensereports: get, update, list, create, lines, line, update_lines_by_lineid, settodraft, validate, approve, deny, setpaid, cancel, get_payments, get_payments_get2, add_payments, update_payments_by_idp
+  holidays: get, update, list, create, validate, approve, cancel, refuse, reopen
+  members: get, update, thirdparty, thirdparty_accounts_by_key_account, thirdparty_email, thirdparty_barcode, list, create, get_subscriptions, add_subscriptions, categories, get_types, update_types, get_types_get2, add_types, stats_nbbymonth, stats_nbbyyear, stats_amountbymonth, stats_lastmodifiedmembers
+  memberstypes: get, update, list, create
+  recruitments: get_jobposition, update_jobposition, get_candidature, update_candidature, get_jobposition_get2, add_jobposition, get_candidature_get2, add_candidature
+  subscriptions: get, update, list, create
+blocked (never through this assistant): donations.delete, expensereports.delete, expensereports.delete_lines_by_lineid, holidays.delete, members.delete, members.delete_types, memberstypes.delete, recruitments.delete_jobposition, recruitments.delete_candidature, subscriptions.delete

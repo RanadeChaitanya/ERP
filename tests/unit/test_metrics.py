@@ -1,7 +1,7 @@
 """The usage numbers must match what was written to the audit trail."""
 
-from app.audit.store import AuditLog
-from app.observability.metrics import percentile, summarise
+from dolibarr_mcp.audit.store import AuditLog
+from dolibarr_mcp.observability.metrics import percentile, summarise
 
 
 def test_percentile_is_nearest_rank():

@@ -78,7 +78,7 @@ For a client with a JSON config file:
 }
 ```
 
-In a source checkout, run `python -m app.mcp setup` instead of the install script.
+In a source checkout, run `python -m dolibarr_mcp setup` instead of the install script.
 
 ## Configuration
 
@@ -109,7 +109,7 @@ Set in the bundle's form, in `mcp.env` in the server's folder, or as environment
 
 | Message | What to do |
 |---|---|
-| `No Dolibarr key` | Run `python -m app.mcp setup`, or set `DOLIBARR_API_KEY` |
+| `No Dolibarr key` | Run `python -m dolibarr_mcp setup`, or set `DOLIBARR_API_KEY` |
 | `has no voice role` | Add your user to a `voice-...` group in Dolibarr |
 | `cannot start` with a connection error | Start Dolibarr and switch on its REST API module |
 | No Confirm page appeared | A default web browser must be set; then ask again |
@@ -118,7 +118,7 @@ Set in the bundle's form, in `mcp.env` in the server's folder, or as environment
 
 - One person per installation, on your own computer. There is no shared network server.
 - One change waits at a time.
-- Actions above your role's money limit need a second person: use the voice panel for those.
+- Actions above your role's money limit need a second person, which this server does not support: use the Dolibarr screens for those.
 
 ## Development
 
@@ -131,7 +131,7 @@ Set in the bundle's form, in `mcp.env` in the server's folder, or as environment
 ```
 
 The second command rebuilds the bundle, the zip, `server.json` and the tool reference. The name and version are in
-`app/mcp/__init__.py`. Changes are listed in [mcp_changelog.md](mcp_changelog.md).
+`dolibarr_mcp/__init__.py`. Changes are listed in [mcp_changelog.md](mcp_changelog.md).
 
 ## Publishing (not done)
 

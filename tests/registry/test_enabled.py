@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from app.handlers.office import HANDLERS as OFFICE
-from app.handlers.sales import HANDLERS as SALES
-from app.handlers.writes import HANDLERS
-from app.registry.registry import load_registry
+from dolibarr_mcp.handlers.office import HANDLERS as OFFICE
+from dolibarr_mcp.handlers.sales import HANDLERS as SALES
+from dolibarr_mcp.handlers.writes import HANDLERS
+from dolibarr_mcp.registry.registry import load_registry
 
 REG = load_registry()
 LIVE = Path(__file__).resolve().parents[1] / "live_writes"

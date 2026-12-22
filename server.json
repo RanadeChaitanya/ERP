@@ -12,7 +12,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/RanadeChaitanya/ERP/releases/download/v0.1.0/dolibarr-mcp-0.1.0.mcpb",
-      "fileSha256": "8d30811e6567391c1b7ae6b55a98df72ffdc1a0663831e3bcbe089096783e8bc",
+      "fileSha256": "f76892f6a813576797bb7e58263020a71524799dd9a412455cc3acd5ebbdf67f",
       "transport": {
         "type": "stdio"
       }

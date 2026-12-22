@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.handlers.writes import NeedsAnswer, prepare
+from dolibarr_mcp.handlers.writes import NeedsAnswer, prepare
 
 
 def test_remove_bank_entry_asks_when_nothing_matches(test_client, data):

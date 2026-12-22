@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from app.registry.payments import PaymentConfigError, load_map, resolve_method, verify_at_startup
-from app.registry.registry import load_registry
+from dolibarr_mcp.registry.payments import PaymentConfigError, load_map, resolve_method, verify_at_startup
+from dolibarr_mcp.registry.registry import load_registry
 
 
 class Dict:

@@ -34,6 +34,10 @@ Dolibarr 24.0.4 on the local instance. Spec = in the live swagger (`map/swagger.
 | create_draft_quote (supporting) | R1 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
 | create_draft_quote (supporting) | R1 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
 | create_draft_quote (supporting) | R1 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| validate_invoice | R2 | callable | `POST /invoices/{id}/validate` | yes | yes (test) | facture.creer | - |
+| validate_invoice (supporting) | R2 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| validate_invoice (supporting) | R2 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| validate_invoice (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
 | list_unpaid_invoices | R0 | callable | `GET /invoices` | yes | yes (test) | facture.lire | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
 | list_unpaid_invoices (supporting) | R0 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
 | create_invoice_from_order | R2 | callable | `POST /invoices/createfromorder/{orderid}` | yes | yes (test) | commande.lire, facture.creer | api_invoices.class.php:437 createInvoiceFromOrder(): ('commande','lire') and ('facture','creer') |
@@ -89,6 +93,204 @@ Dolibarr 24.0.4 on the local instance. Spec = in the live swagger (`map/swagger.
 | create_order_from_quote (supporting) | R1 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
 | create_order_from_quote (supporting) | R1 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
 | create_order_from_quote (supporting) | R1 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| create_customer | R1 | callable | `POST /thirdparties` | yes | yes (test) | societe.creer | - |
+| create_customer (supporting) | R1 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| update_customer | R1 | callable | `PUT /thirdparties/{id}` | yes | yes (test) | societe.creer | api_thirdparties.class.php:373 put(): hasRight('societe','creer') |
+| update_customer (supporting) | R1 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| update_customer (supporting) | R1 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| update_contact | R1 | callable | `PUT /contacts/{id}` | yes | yes (test) | societe.contact.creer | - |
+| update_contact (supporting) | R1 | callable | `GET /contacts` | yes | yes (test) |  | societe/class/api_contacts.class.php:192 index(): ('societe','contact','lire') |
+| update_contact (supporting) | R1 | callable | `GET /contacts/{id}` | yes | yes (test) |  | - |
+| create_product | R1 | callable | `POST /products` | yes | yes (test) | produit.creer | - |
+| create_product (supporting) | R1 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| update_product_price | R1 | callable | `PUT /products/{id}` | yes | yes (test) | produit.creer | - |
+| update_product_price (supporting) | R1 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| update_product_price (supporting) | R1 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| update_product_price (supporting) | R1 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| update_product_price (supporting) | R1 | callable | `GET /products/{id}/stock` | yes | yes (test) |  | api_products getStock(): hasRight('produit','lire') |
+| add_line | R1 | callable | `POST /orders/{id}/lines` | yes | yes (test) | commande.creer | - |
+| add_line (supporting) | R1 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| add_line (supporting) | R1 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| add_line (supporting) | R1 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| add_line (supporting) | R1 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| add_line (supporting) | R1 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| add_line (supporting) | R1 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| add_line (supporting) | R1 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| add_line (supporting) | R1 | callable | `GET /products/{id}/stock` | yes | yes (test) |  | api_products getStock(): hasRight('produit','lire') |
+| add_line (supporting) | R1 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| add_line (supporting) | R1 | callable | `POST /proposals/{id}/line` | yes | yes (test) |  | - |
+| add_line (supporting) | R1 | callable | `POST /invoices/{id}/lines` | yes | yes (test) |  | - |
+| add_line (supporting) | R1 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| add_line (supporting) | R1 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| change_line | R1 | callable | `PUT /orders/{id}/lines/{lineid}` | yes | yes (test) | commande.creer | - |
+| change_line (supporting) | R1 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| change_line (supporting) | R1 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| change_line (supporting) | R1 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| change_line (supporting) | R1 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| change_line (supporting) | R1 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| change_line (supporting) | R1 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| change_line (supporting) | R1 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| change_line (supporting) | R1 | callable | `GET /products/{id}/stock` | yes | yes (test) |  | api_products getStock(): hasRight('produit','lire') |
+| change_line (supporting) | R1 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| change_line (supporting) | R1 | callable | `PUT /proposals/{id}/lines/{lineid}` | yes | yes (test) |  | - |
+| change_line (supporting) | R1 | callable | `PUT /invoices/{id}/lines/{lineid}` | yes | yes (test) |  | - |
+| change_line (supporting) | R1 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| change_line (supporting) | R1 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| reschedule_event | R1 | callable | `PUT /agendaevents/{id}` | yes | yes (test) | agenda.myactions.create | - |
+| reschedule_event (supporting) | R1 | callable | `GET /agendaevents` | yes | yes (test) |  | comm/action/class/api_agendaevents.class.php:123 index(): ('agenda','myactions','read') or allactions |
+| reschedule_event (supporting) | R1 | callable | `GET /agendaevents/{id}` | yes | yes (test) |  | - |
+| validate_quote | R2 | callable | `POST /proposals/{id}/validate` | yes | yes (test) | propal.creer | - |
+| validate_quote (supporting) | R2 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| validate_quote (supporting) | R2 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| validate_quote (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| close_quote | R2 | callable | `POST /proposals/{id}/close` | yes | yes (test) | propal.creer | - |
+| close_quote (supporting) | R2 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| close_quote (supporting) | R2 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| close_quote (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| close_order | R2 | callable | `POST /orders/{id}/close` | yes | yes (test) | commande.creer | - |
+| close_order (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| close_order (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| close_order (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| delete_record | R2 | callable | `DELETE /orders/{id}` | yes | yes (test) | commande.lire | - |
+| delete_record (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| delete_record (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| delete_record (supporting) | R2 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| delete_record (supporting) | R2 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| delete_record (supporting) | R2 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| delete_record (supporting) | R2 | callable | `GET /contacts` | yes | yes (test) |  | societe/class/api_contacts.class.php:192 index(): ('societe','contact','lire') |
+| delete_record (supporting) | R2 | callable | `GET /agendaevents` | yes | yes (test) |  | comm/action/class/api_agendaevents.class.php:123 index(): ('agenda','myactions','read') or allactions |
+| delete_record (supporting) | R2 | callable | `DELETE /proposals/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `DELETE /invoices/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `DELETE /contacts/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `DELETE /agendaevents/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `DELETE /thirdparties/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `DELETE /products/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| delete_record (supporting) | R2 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| delete_record (supporting) | R2 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| delete_record (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| remove_line | R2 | callable | `DELETE /orders/{id}/lines/{lineid}` | yes | yes (test) | commande.creer | - |
+| remove_line (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| remove_line (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| remove_line (supporting) | R2 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| remove_line (supporting) | R2 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| remove_line (supporting) | R2 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| remove_line (supporting) | R2 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| remove_line (supporting) | R2 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| remove_line (supporting) | R2 | callable | `GET /products/{id}/stock` | yes | yes (test) |  | api_products getStock(): hasRight('produit','lire') |
+| remove_line (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| remove_line (supporting) | R2 | callable | `DELETE /proposals/{id}/lines/{lineid}` | yes | yes (test) |  | - |
+| remove_line (supporting) | R2 | callable | `DELETE /invoices/{id}/lines/{lineid}` | yes | yes (test) |  | - |
+| remove_line (supporting) | R2 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| remove_line (supporting) | R2 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| create_draft_invoice | R1 | callable | `POST /invoices` | yes | yes (test) | facture.creer | - |
+| create_draft_invoice (supporting) | R1 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| create_draft_invoice (supporting) | R1 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| create_draft_invoice (supporting) | R1 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| create_draft_invoice (supporting) | R1 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| create_draft_invoice (supporting) | R1 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| create_draft_invoice (supporting) | R1 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| create_draft_invoice (supporting) | R1 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| create_pdf | R2 | callable | `PUT /documents/builddoc` | yes | yes (test) | propal.creer | - |
+| create_pdf (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| create_pdf (supporting) | R2 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| create_pdf (supporting) | R2 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| create_pdf (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| create_pdf (supporting) | R2 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| create_pdf (supporting) | R2 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| create_pdf (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| adjust_stock | R2 | callable | `POST /stockmovements` | yes | yes (test) | stock.creer | - |
+| adjust_stock (supporting) | R2 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| adjust_stock (supporting) | R2 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| adjust_stock (supporting) | R2 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| adjust_stock (supporting) | R2 | callable | `GET /warehouses` | yes | yes (test) |  | product/stock/class/api_warehouses.class.php: ('stock','lire') |
+| reopen_order | R2 | callable | `POST /orders/{id}/reopen` | yes | yes (test) | commande.creer | - |
+| reopen_order (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| reopen_order (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| reopen_order (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| set_to_draft | R2 | callable | `POST /orders/{id}/settodraft` | yes | yes (test) | propal.creer | - |
+| set_to_draft (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| set_to_draft (supporting) | R2 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| set_to_draft (supporting) | R2 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| set_to_draft (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| set_to_draft (supporting) | R2 | callable | `GET /proposals/{id}` | yes | yes (test) |  | - |
+| set_to_draft (supporting) | R2 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| set_to_draft (supporting) | R2 | callable | `POST /proposals/{id}/settodraft` | yes | yes (test) |  | - |
+| set_to_draft (supporting) | R2 | callable | `POST /invoices/{id}/settodraft` | yes | yes (test) |  | - |
+| set_to_draft (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| mark_invoice | R2 | callable | `POST /invoices/{id}/settopaid` | yes | yes (test) | facture.creer | - |
+| mark_invoice (supporting) | R2 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| mark_invoice (supporting) | R2 | callable | `GET /invoices/{id}` | yes | yes (test) |  | api_invoices get(): ('facture','lire') |
+| mark_invoice (supporting) | R2 | callable | `POST /invoices/{id}/settounpaid` | yes | yes (test) |  | - |
+| mark_invoice (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| set_delivery_date | R2 | callable | `PUT /orders/{id}` | yes | yes (test) | commande.creer | api_orders put(): ('commande','creer'); note survival proven by live test |
+| set_delivery_date (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| set_delivery_date (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| set_delivery_date (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| search_records | R0 | callable | `GET /invoices` | yes | yes (test) | societe.lire | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| search_records (supporting) | R0 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| search_records (supporting) | R0 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| search_records (supporting) | R0 | callable | `GET /contacts` | yes | yes (test) |  | societe/class/api_contacts.class.php:192 index(): ('societe','contact','lire') |
+| search_records (supporting) | R0 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| search_records (supporting) | R0 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| search_records (supporting) | R0 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| write_report | R0 | callable | `GET /invoices` | yes | yes (test) | societe.lire | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| write_report (supporting) | R0 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| write_report (supporting) | R0 | callable | `GET /proposals` | yes | yes (test) |  | api_proposals.class.php:194 index(): ('propal','lire') |
+| write_report (supporting) | R0 | callable | `GET /contacts` | yes | yes (test) |  | societe/class/api_contacts.class.php:192 index(): ('societe','contact','lire') |
+| write_report (supporting) | R0 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| write_report (supporting) | R0 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| write_report (supporting) | R0 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| write_report (supporting) | R0 | callable | `GET /invoices` | yes | yes (test) |  | compta/facture/class/api_invoices.class.php:218 index(): hasRight('facture','lire') |
+| write_report (supporting) | R0 | callable | `GET /thirdparties/{id}/outstandinginvoices` | yes | yes (test) |  | api_thirdparties getOutStandingInvoices(): hasRight('societe','lire') |
+| create_warehouse | R2 | callable | `POST /warehouses` | yes | yes (test) | stock.creer | - |
+| create_warehouse (supporting) | R2 | callable | `GET /warehouses` | yes | yes (test) |  | product/stock/class/api_warehouses.class.php: ('stock','lire') |
+| create_warehouse (supporting) | R2 | callable | `GET /warehouses/{id}` | yes | yes (test) |  | - |
+| update_warehouse | R2 | callable | `PUT /warehouses/{id}` | yes | yes (test) | stock.creer | - |
+| update_warehouse (supporting) | R2 | callable | `GET /warehouses` | yes | yes (test) |  | product/stock/class/api_warehouses.class.php: ('stock','lire') |
+| update_warehouse (supporting) | R2 | callable | `GET /warehouses/{id}` | yes | yes (test) |  | - |
+| create_bank_account | R2 | callable | `POST /bankaccounts` | yes | yes (test) | banque.configurer | - |
+| create_bank_account (supporting) | R2 | callable | `GET /bankaccounts` | yes | yes (test) |  | - |
+| create_bank_account (supporting) | R2 | callable | `GET /bankaccounts/{id}` | yes | yes (test) |  | - |
+| create_bank_account (supporting) | R2 | callable | `GET /bankaccounts/{id}/lines` | yes | yes (test) |  | - |
+| transfer_between_accounts | R2 | callable | `POST /bankaccounts/transfer` | yes | yes (test) | banque.transfer | - |
+| transfer_between_accounts (supporting) | R2 | callable | `GET /bankaccounts` | yes | yes (test) |  | - |
+| transfer_between_accounts (supporting) | R2 | callable | `GET /bankaccounts/{id}` | yes | yes (test) |  | - |
+| transfer_between_accounts (supporting) | R2 | callable | `GET /bankaccounts/{id}/lines` | yes | yes (test) |  | - |
+| add_bank_entry | R2 | callable | `POST /bankaccounts/{id}/lines` | yes | yes (test) | banque.modifier | - |
+| add_bank_entry (supporting) | R2 | callable | `GET /bankaccounts` | yes | yes (test) |  | - |
+| add_bank_entry (supporting) | R2 | callable | `GET /bankaccounts/{id}` | yes | yes (test) |  | - |
+| add_bank_entry (supporting) | R2 | callable | `GET /bankaccounts/{id}/lines` | yes | yes (test) |  | - |
+| remove_bank_entry | R2 | callable | `DELETE /bankaccounts/{id}/lines/{line_id}` | yes | yes (test) | banque.modifier | - |
+| remove_bank_entry (supporting) | R2 | callable | `GET /bankaccounts` | yes | yes (test) |  | - |
+| remove_bank_entry (supporting) | R2 | callable | `GET /bankaccounts/{id}` | yes | yes (test) |  | - |
+| remove_bank_entry (supporting) | R2 | callable | `GET /bankaccounts/{id}/lines` | yes | yes (test) |  | - |
+| set_sales_rep | R2 | callable | `POST /thirdparties/{id}/representative/{representative_id}` | yes | yes (test) | societe.creer | - |
+| set_sales_rep (supporting) | R2 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| set_sales_rep (supporting) | R2 | callable | `GET /thirdparties/{id}/representatives` | yes | yes (test) |  | - |
+| add_customer_discount | R2 | callable | `POST /thirdparties/{id}/fixedamountdiscounts` | yes | yes (test) | societe.creer | - |
+| add_customer_discount (supporting) | R2 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| add_customer_discount (supporting) | R2 | callable | `GET /thirdparties/{id}/fixedamountdiscounts` | yes | yes (test) |  | - |
+| add_customer_discount (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| merge_customers | R2 | callable | `PUT /thirdparties/{id}/merge/{idtodelete}` | yes | yes (test) | societe.creer | - |
+| merge_customers (supporting) | R2 | callable | `GET /thirdparties` | yes | yes (test) |  | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
+| merge_customers (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| mark_order_billed | R2 | callable | `POST /orders/{id}/setinvoiced` | yes | yes (test) | commande.creer | - |
+| mark_order_billed (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| mark_order_billed (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| mark_order_billed (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| assign_contact | R2 | callable | `POST /orders/{id}/contact/{contactid}/{type}` | yes | yes (test) | commande.creer | - |
+| assign_contact (supporting) | R2 | callable | `GET /orders` | yes | yes (test) |  | commande/class/api_orders.class.php index(): hasRight('commande','lire') |
+| assign_contact (supporting) | R2 | callable | `GET /orders/{id}` | yes | yes (test) |  | api_orders get(): ('commande','lire') |
+| assign_contact (supporting) | R2 | callable | `GET /contacts` | yes | yes (test) |  | societe/class/api_contacts.class.php:192 index(): ('societe','contact','lire') |
+| assign_contact (supporting) | R2 | callable | `GET /orders/{id}/contacts` | yes | yes (test) |  | - |
+| assign_contact (supporting) | R2 | callable | `GET /thirdparties/{id}` | yes | yes (test) |  | api_thirdparties get(); access via _checkAccessToResource('societe') |
+| update_product | R2 | callable | `PUT /products/{id}` | yes | yes (test) | produit.creer | - |
+| update_product (supporting) | R2 | callable | `GET /products` | yes | yes (test) |  | api_products index(): hasRight('produit','lire') and ('stock','lire') for stock data |
+| update_product (supporting) | R2 | callable | `GET /products/{id}` | yes | yes (test) |  | - |
+| update_product (supporting) | R2 | callable | `GET /products/ref/{ref}` | yes | yes (test) |  | product/class/api_products.class.php getByRef(): hasRight('produit','lire') |
+| open_screen | R0 | callable | `GET /thirdparties` | yes | yes (test) | societe.lire | societe/class/api_thirdparties.class.php index(): hasRight('societe','lire') |
 
 ## Request bodies (from the spec and from the seeders that already wrote these records successfully)
 

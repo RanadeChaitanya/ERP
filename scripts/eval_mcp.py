@@ -34,13 +34,13 @@ import httpx
 from demo_common import DEMO_DB, require_demo
 from mcp import Client
 
-from app.config import Settings
-from app.dolibarr.client import DolibarrClient
-from app.llm.adapter import ModelUnavailable
-from app.llm.providers.local import OpenAICompatibleAdapter
-from app.mcp.approval import Approvals
-from app.mcp.server import INSTRUCTIONS, build_service, make_server
-from app.observability.metrics import percentile, summarise
+from dolibarr_mcp.approval import Approvals
+from dolibarr_mcp.config import Settings
+from dolibarr_mcp.dolibarr.client import DolibarrClient
+from dolibarr_mcp.llm.adapter import ModelUnavailable
+from dolibarr_mcp.llm.providers.local import OpenAICompatibleAdapter
+from dolibarr_mcp.observability.metrics import percentile, summarise
+from dolibarr_mcp.server import INSTRUCTIONS, build_service, make_server
 
 URL = "http://127.0.0.1:8081/api/index.php"
 SPENT = ROOT / "var" / "eval_spend.json"

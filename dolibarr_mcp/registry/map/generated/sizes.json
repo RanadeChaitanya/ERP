@@ -1,0 +1,59 @@
+{
+ "full_index": {
+  "chars": 24294,
+  "tokens_est": 6748
+ },
+ "overview": {
+  "chars": 2397,
+  "tokens_est": 666
+ },
+ "sections": {
+  "system_and_other": {
+   "chars": 2627,
+   "tokens_est": 730
+  },
+  "agenda": {
+   "chars": 648,
+   "tokens_est": 180
+  },
+  "invoices_payments": {
+   "chars": 3548,
+   "tokens_est": 986
+  },
+  "manufacturing": {
+   "chars": 614,
+   "tokens_est": 171
+  },
+  "products_stock": {
+   "chars": 2938,
+   "tokens_est": 816
+  },
+  "third_parties": {
+   "chars": 3393,
+   "tokens_est": 942
+  },
+  "projects_service": {
+   "chars": 1567,
+   "tokens_est": 435
+  },
+  "people_hr": {
+   "chars": 1260,
+   "tokens_est": 350
+  },
+  "orders": {
+   "chars": 2567,
+   "tokens_est": 713
+  },
+  "proposals": {
+   "chars": 1834,
+   "tokens_est": 509
+  },
+  "purchasing": {
+   "chars": 879,
+   "tokens_est": 244
+  }
+ },
+ "method": "estimate",
+ "exact": false,
+ "note": "exact=false means every figure is an ESTIMATE (characters / 3.6): no API key for the provider's tokenizer."
+}

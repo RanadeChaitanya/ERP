@@ -1,13 +1,17 @@
 """Shared fixtures. Live tests use ONLY the throwaway instance on port 8081 (database dolibarr_test)."""
 
+import json
 import re
 import socket
+from pathlib import Path
 
 import pytest
 
-from app.dolibarr.client import DolibarrClient
+from dolibarr_mcp.dolibarr.client import DolibarrClient
 
 TEST_URL = "http://127.0.0.1:8081/api/index.php"
+URL = TEST_URL
+DEMO_USERS = Path("D:/ERP/secrets/demo-users.txt")
 
 
 def _key() -> str:
@@ -30,3 +34,11 @@ def test_client():
     assert c.get("/status")["success"]["code"] == 200
     yield c
     c.close()
+
+
+@pytest.fixture(scope="session")
+def passwords():
+    """The demo users' passwords (never printed). Skips when the throwaway instance is not running."""
+    if not _up():
+        pytest.skip("demo instance (port 8081) is not running")
+    return json.loads(DEMO_USERS.read_text(encoding="utf-8"))

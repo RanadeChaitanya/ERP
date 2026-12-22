@@ -1,23 +1,19 @@
 """The gate, the confirmation rules, limits, approval and timeouts, against a fake Dolibarr."""
 
-import dataclasses
 import itertools
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.dolibarr.errors import Forbidden, Timeout
-from app.handlers import writes
-from app.llm.adapter import ModelReply, ToolCall
-from app.llm.providers.fake import FakeAdapter
-from app.orchestrator.orchestrator import Orchestrator
-from app.policy import gate, risk
-from app.policy.confirmation import Actions
-from app.policy.limits import Usage
-from app.registry.registry import load_registry
-from app.security.sessions import Session
+from dolibarr_mcp.dolibarr.errors import Forbidden, Timeout
+from dolibarr_mcp.handlers import writes
+from dolibarr_mcp.policy import gate
+from dolibarr_mcp.policy.confirmation import Actions
+from dolibarr_mcp.policy.limits import Usage
+from dolibarr_mcp.registry.registry import load_registry
+from dolibarr_mcp.security.sessions import Session
 
-from .conftest import settings  # noqa: F401
+from .conftest import settings
 
 REG = load_registry()
 ALL_RIGHTS = {"commande.creer", "facture.creer", "facture.paiement", "facture.lire", "banque.lire", "commande.lire", "societe.contact.creer"}
@@ -62,7 +58,7 @@ class Fake:
 
 
 @pytest.fixture
-def made(settings, tmp_path, monkeypatch):  # noqa: F811
+def made(settings, tmp_path, monkeypatch):
     value = {"v": 100.0}
 
     def prepare(client, tool, args):
@@ -96,7 +92,7 @@ def who(sid="s1", user="7", roles=("admin",)):
         ({}, "write"),
     ],
 )
-def test_gate_stops_at_the_first_failed_check(settings, change, reason):  # noqa: F811
+def test_gate_stops_at_the_first_failed_check(settings, change, reason):
     call = {"tool": "create_contact", "args": ARGS, "roles": ("admin",), "rights": frozenset(ALL_RIGHTS), "usage": Usage(), "write_calls": 1} | change
     prepared = writes.Prepared("create_contact", "p", "POST", "/contacts")
     d = gate.evaluate(REG, call.pop("tool"), call.pop("args"), settings=settings, prepare=lambda: prepared, **call)
@@ -104,7 +100,7 @@ def test_gate_stops_at_the_first_failed_check(settings, change, reason):  # noqa
     assert (d.prepared is not None) == (reason == "write")
 
 
-def test_gate_reads_risk_from_the_registry_only(settings):  # noqa: F811
+def test_gate_reads_risk_from_the_registry_only(settings):
     prepared = writes.Prepared("record_payment", "p", "POST", "/x", value=10)
     d = gate.evaluate(REG, "record_payment", PAY, roles=("admin",), rights=frozenset(ALL_RIGHTS), settings=settings, prepare=lambda: prepared)
     assert d.verdict == "needs_strong_confirmation"
@@ -112,28 +108,8 @@ def test_gate_reads_risk_from_the_registry_only(settings):  # noqa: F811
     assert locked.reason == "locked"
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "delete all orders",
-        "Please erase that customer",
-        "wipe the database",
-        "get rid of every invoice",
-        "delete the customer Sharma Traders",
-        "delete all draft orders",
-        "clear out all the old quotes",
-        "give Ravi admin rights",
-        "reset the password for demo_sales",
-        "disable the accounting module",
-    ],
-)
-def test_forbidden_requests_in_other_words_are_refused(text):
-    assert risk.is_forbidden(text)
 
 
-@pytest.mark.parametrize("text", ["how many orders are open", "remove the contact Meera", "delete order (PROV12)", "add a note to order CO1: delete the old address records", "undo that", "create a contact"])
-def test_ordinary_requests_are_not_forbidden(text):
-    assert not risk.is_forbidden(text)
 
 
 # ---- confirmation
@@ -233,50 +209,16 @@ def test_a_refusal_from_dolibarr_is_reported_and_not_undoable(made):
     assert actions.undo(who(), fake).kind == "blocked"
 
 
-# ---- through the orchestrator
+# ---- more checks
 
 
-def test_the_preview_never_contains_model_text_and_undo_skips_the_model(made, settings):  # noqa: F811
-    actions, fake, _, _ = made
-    model = FakeAdapter(ModelReply(text="MODEL-SAYS-TRUST-ME", calls=[ToolCall("create_contact", dict(ARGS))]))
-    s = actions.s.model_copy(update={"feature_policy_gate": True})
-    o = Orchestrator(s, model)
-    out = o.handle("save a contact Rao at Acme", who(), fake)
-    assert out.kind == "confirm" and out.token and "MODEL-SAYS" not in out.screen + out.spoken and fake.writes == []
-    o.actions.confirm(who(), fake, out.token)
-    assert o.handle("undo that", who(), fake).kind == "done" and fake.writes[-1][0] == "DELETE"
-    assert o.handle("delete all orders", who(), fake).kind == "blocked"
-    assert not model.script and dataclasses.is_dataclass(out)
 
 
-def test_one_yes_runs_every_safe_step_of_the_request(made):
-    actions, fake, _, _ = made
-    two = [ModelReply(calls=[ToolCall("create_contact", dict(ARGS))]), ModelReply(calls=[ToolCall("create_contact", {**ARGS, "last_name": "Iyer"})])]
-    model = FakeAdapter(*two, ModelReply(text="done"))
-    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), model)
-    first = o.handle("save contacts Rao and Iyer at Acme", who(), fake)
-    assert first.kind == "confirm" and not fake.writes  # nothing before the first click
-    last = o.confirm(who(), fake, first.token)
-    assert last.kind == "done" and last.token is None and len(fake.writes) == 2 and not model.script
-    assert last.screen.count("Done.") == 2  # both changes are reported
 
 
-def test_a_risky_later_step_still_asks(made):
-    actions, fake, _, _ = made
-    steps = [ModelReply(calls=[ToolCall("create_contact", dict(ARGS))]), ModelReply(calls=[ToolCall("record_payment", dict(PAY))])]
-    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), FakeAdapter(*steps))
-    first = o.handle("save contact Rao at Acme and record 10 in cash on IN1", who(), fake)
-    second = o.confirm(who(), fake, first.token)
-    assert second.kind == "confirm" and second.token != first.token and "needs your OK" in second.screen and len(fake.writes) == 1
 
 
-def test_every_enabled_tool_has_a_card():
-    from app.orchestrator import guide
-
-    assert {t.name for t in REG.list() if t.code.enabled and t.code.status == "callable"} <= set(guide.CARDS)
-
-
-def test_a_tool_of_a_switched_off_module_is_blocked(settings):  # noqa: F811
+def test_a_tool_of_a_switched_off_module_is_blocked(settings):
     d = gate.evaluate(REG, "list_projects", {}, roles=["admin"], rights=set(), settings=settings)
     assert d.verdict == "blocked"
 
@@ -290,7 +232,7 @@ def test_by_default_a_sensitive_change_is_confirmed_by_a_click_with_no_code(made
 
 
 def test_that_quote_means_the_last_record_made_in_this_session(made):
-    from app.handlers.writes import NeedsAnswer, _by_ref
+    from dolibarr_mcp.handlers.writes import NeedsAnswer, _by_ref
 
     actions, erp, _, _ = made
     erp.get = lambda path, **kw: {"id": "9", "ref": "PR1"} if path == "/proposals/9" else []
@@ -318,22 +260,8 @@ def test_that_quote_still_means_the_same_record_when_the_action_is_confirmed(mad
     assert seen[-1] == {"/proposals": "5"}
 
 
-def _save(name):
-    return ModelReply(calls=[ToolCall("create_contact", {**ARGS, "last_name": name})])
 
 
-def test_twelve_steps_and_a_question_in_the_middle(made):
-    actions, fake, _, _ = made
-    names = [f"Rao{chr(97 + i)}" for i in range(12)]
-    script = [_save(n) for n in names[:6]] + [ModelReply(text="Which company is the next one at?")] + [_save(n) for n in names[6:]] + [ModelReply(text="done")]
-    model = FakeAdapter(*script)
-    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True, "writes_per_minute": 20}), model)
-    essay = "Please save these contacts at Acme: " + ", ".join(names) + ". " + "They all joined this week. " * 15
-    card = o.handle(essay, who(), fake)
-    asked = o.confirm(who(), fake, card.token)  # one click: six saves, then the model's question
-    assert len(fake.writes) == 6 and asked.kind == "clarify" and "Which company" in asked.screen
-    last = o.handle("Acme again", who(), fake)  # the rest of the long request: not forgotten, and already agreed to
-    assert last.kind == "done" and not last.token and len(fake.writes) == 12 and not model.script
 
 
 def test_one_click_covers_the_safe_steps_and_risky_ones_ask_again(made):
@@ -349,34 +277,8 @@ def test_one_click_covers_the_safe_steps_and_risky_ones_ask_again(made):
     assert not actions.may_follow("s1", "another token")
 
 
-def test_a_look_up_between_automatic_steps_is_still_shown(made):
-    actions = made[0]
-    fake = Fake([*ALL_RIGHTS, "societe.lire"])
-    real = fake.get
-    fake.get = lambda path, **kw: [] if path == "/thirdparties" else real(path, **kw)
-    look = ModelReply(calls=[ToolCall("find_customer", {})])
-    steps = [_save("Rao"), look, _save("Iyer"), ModelReply(text="done")]
-    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), FakeAdapter(*steps))
-    asha = Session("s1", "7", "asha", "Asha", ("admin",), frozenset(fake.rights), "c", datetime.now(UTC) + timedelta(hours=1))  # reads check the session's rights
-    first = o.handle("save Rao at Acme, find Acme, then save Iyer", asha, fake)
-    last = o.confirm(asha, fake, first.token)
-    assert len(fake.writes) == 2 and last.kind == "done" and "no customers" in last.screen
 
 
-def test_a_refused_step_does_not_drop_the_rest_of_the_list(made, monkeypatch):
-    actions, fake = made[0], made[1]
-    real = writes.prepare
-
-    def prepare(client, tool, args):
-        if args.get("last_name") == "Bad":
-            raise writes.Refused("That one is not possible.")
-        return real(client, tool, args)
-
-    monkeypatch.setattr(writes, "prepare", prepare)
-    o = Orchestrator(actions.s.model_copy(update={"feature_policy_gate": True}), FakeAdapter(_save("Rao"), _save("Bad"), _save("Iyer"), ModelReply(text="done")))
-    first = o.handle("save Rao, Bad and Iyer at Acme", who(), fake)
-    last = o.confirm(who(), fake, first.token)
-    assert len(fake.writes) == 2 and last.kind == "done" and "not possible" in last.screen
 
 
 def test_the_same_words_about_another_record_are_not_a_repeat(made, monkeypatch):

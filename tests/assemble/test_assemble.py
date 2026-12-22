@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from app.registry.assemble import SYSTEM_PROMPT, Candidate, Turn, User, assemble
-from app.registry.registry import load_registry
-from app.registry.roles import TOOL_GROUP, allowed
+from dolibarr_mcp.registry.assemble import SYSTEM_PROMPT, Candidate, Turn, User, assemble
+from dolibarr_mcp.registry.registry import load_registry
+from dolibarr_mcp.registry.roles import TOOL_GROUP, allowed
 
 warnings.filterwarnings("ignore")
 REG = load_registry()
@@ -114,7 +114,7 @@ def test_only_the_tools_of_the_picked_areas_are_sent_and_unclear_requests_get_al
     import json
     from datetime import date
 
-    from app.registry.assemble import User, assemble
+    from dolibarr_mcp.registry.assemble import User, assemble
 
     today = date(2026, 12, 18)
     quote = assemble("Give Sharma Trading Company a quote for 3 kits", User("A", "admin"), today=today)

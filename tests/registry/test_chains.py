@@ -2,9 +2,9 @@
 
 import pytest
 
-from app.registry.map.chains import CHAINS
-from app.registry.map.classify import blocked_reason
-from app.registry.registry import load_registry
+from dolibarr_mcp.registry.map.chains import CHAINS
+from dolibarr_mcp.registry.map.classify import blocked_reason
+from dolibarr_mcp.registry.registry import load_registry
 
 REG = load_registry()
 NAMES = {t.name for t in REG.list()}

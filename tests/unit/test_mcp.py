@@ -13,14 +13,14 @@ import anyio
 import pytest
 from mcp import Client
 
-from app.handlers import writes
-from app.mcp import __version__
-from app.mcp.approval import Approvals
-from app.mcp.server import make_server, settings_from_files
-from app.mcp.service import EXTRA_TOOLS, Service
-from app.mcp.urls import api_url
+from dolibarr_mcp import __version__
+from dolibarr_mcp.approval import Approvals
+from dolibarr_mcp.handlers import writes
+from dolibarr_mcp.server import make_server, settings_from_files
+from dolibarr_mcp.service import EXTRA_TOOLS, Service
+from dolibarr_mcp.urls import api_url
 
-from .conftest import settings  # noqa: F401
+from .conftest import settings
 from .test_policy import ALL_RIGHTS, Fake, who
 
 
@@ -42,7 +42,7 @@ class Person:
 
 
 @pytest.fixture
-def make(settings, tmp_path, monkeypatch):  # noqa: F811
+def make(settings, tmp_path, monkeypatch):
     def prepare(client, tool, args):
         return writes.Prepared(tool, f"Do {tool} for {args.get('last_name', 'x')}.", "POST", "/contacts", {"lastname": args.get("last_name", "x")})
 
@@ -51,7 +51,7 @@ def make(settings, tmp_path, monkeypatch):  # noqa: F811
     def build(*answers, **changes):
         s = settings.model_copy(update={"action_store_path": tmp_path / "actions.db", "dolibarr_advanced_perms": False,
                                         "writes_per_minute": 50, "dolibarr_mcp_no_confirm_steps": 0, "dolibarr_mcp_wait_seconds": 5, "confirm_ttl_seconds": 3, **changes})
-        from app.policy.confirmation import Actions
+        from dolibarr_mcp.policy.confirmation import Actions
 
         person, fake = Person(*answers), Fake(ALL_RIGHTS | {"contact.creer"})
         session = dataclasses.replace(who(), rights=frozenset(fake.rights))
@@ -175,9 +175,8 @@ def test_tool_names_follow_the_mcp_rules(make):
 
 
 def test_a_key_from_the_client_needs_no_stored_secrets(monkeypatch):
-    monkeypatch.setattr("app.mcp.server.ENV_FILES", ())
-    for name in ("KEY_ENCRYPTION_SECRET", "SESSION_SECRET"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("dolibarr_mcp.server.ENV_FILES", ())
+    monkeypatch.delenv("KEY_ENCRYPTION_SECRET", raising=False)
     assert settings_from_files(dolibarr_api_key="k").key_encryption_secret is None
 
 

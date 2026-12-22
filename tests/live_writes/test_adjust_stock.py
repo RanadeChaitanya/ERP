@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.handlers.writes import Refused
+from dolibarr_mcp.handlers.writes import Refused
 
 from .common import create
 

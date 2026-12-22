@@ -2,10 +2,10 @@
 
 import httpx
 
-from app.dolibarr.client import DolibarrClient
-from app.registry.map.classify import blocked_reason
-from app.registry.registry import load_registry
-from app.resolver.users import ALLOWED, REQUEST_FIELDS, find_user
+from dolibarr_mcp.dolibarr.client import DolibarrClient
+from dolibarr_mcp.registry.map.classify import blocked_reason
+from dolibarr_mcp.registry.registry import load_registry
+from dolibarr_mcp.resolver.users import ALLOWED, REQUEST_FIELDS, find_user
 
 FULL = {
     "id": "2",
@@ -46,7 +46,7 @@ def test_inactive_users_are_dropped():
 def test_no_tool_touches_users_and_every_users_operation_is_blocked():
     import json
 
-    from app.registry.map.generate import SPEC
+    from dolibarr_mcp.registry.map.generate import SPEC
 
     for t in load_registry().list():
         for e in [t.code.dolibarr_endpoint, *t.code.supporting_endpoints]:
@@ -66,7 +66,7 @@ def test_live_endpoint_really_returns_sensitive_fields_so_the_filter_is_needed(t
 
 
 def test_own_user_id_lookup_keeps_nothing_but_the_id():
-    from app.resolver.users import current_user_id
+    from dolibarr_mcp.resolver.users import current_user_id
 
     t = httpx.MockTransport(lambda r: httpx.Response(200, json=FULL))
     assert current_user_id(DolibarrClient("k", "http://x/api/index.php", transport=t)) == 2

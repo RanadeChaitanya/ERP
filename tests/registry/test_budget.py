@@ -3,10 +3,10 @@
 import json
 import warnings
 
-from app import config
-from app.registry.export import chains_text
-from app.registry.map.generate import OUT
-from app.registry.tokens import count_tokens
+from dolibarr_mcp import config
+from dolibarr_mcp.registry.export import chains_text
+from dolibarr_mcp.registry.map.generate import OUT
+from dolibarr_mcp.registry.tokens import count_tokens
 
 
 def _section_tokens():
@@ -34,7 +34,7 @@ def test_sizes_report_says_whether_it_is_exact():
 
 
 def test_counter_marks_an_estimate_when_no_exact_tokenizer_is_available(monkeypatch):
-    import app.registry.tokens as t
+    import dolibarr_mcp.registry.tokens as t
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(t, "_warned", False)

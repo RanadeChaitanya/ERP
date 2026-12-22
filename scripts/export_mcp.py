@@ -21,13 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.config import Settings
-from app.mcp import PACKAGE, REGISTRY_NAME, __version__
-from app.mcp.service import EXTRA_TOOLS
-from app.policy.confirmation import FOLLOWS_ON
-from app.registry.registry import load_registry
+from dolibarr_mcp import PACKAGE, REGISTRY_NAME, __version__
+from dolibarr_mcp.config import Settings
+from dolibarr_mcp.policy.confirmation import FOLLOWS_ON
+from dolibarr_mcp.registry.registry import load_registry
+from dolibarr_mcp.service import EXTRA_TOOLS
 
-NEEDS = ["pydantic", "pydantic-settings", "cryptography", "jsonschema", "httpx", "python-dotenv", "mcp"]  # what app.mcp imports
+NEEDS = ["pydantic", "pydantic-settings", "cryptography", "jsonschema", "httpx", "python-dotenv", "mcp"]  # what dolibarr_mcp imports
 REPOSITORY = "https://github.com/RanadeChaitanya/ERP"
 TITLE = "Dolibarr"
 SUMMARY = "Work in Dolibarr ERP from an AI assistant. Risky changes need your click."  # the registry allows 100 characters
@@ -42,7 +42,7 @@ if ($LASTEXITCODE) { exit 1 }
 python -m venv .venv
 .venv\\Scripts\\python -m pip install --quiet -r requirements.txt
 if ($LASTEXITCODE) { exit 1 }
-.venv\\Scripts\\python -m app.mcp setup
+.venv\\Scripts\\python -m dolibarr_mcp setup
 """
 
 INSTALL_SH = """#!/bin/sh
@@ -52,7 +52,7 @@ cd "$(dirname "$0")"
 python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 'Python 3.11 or newer is needed')"
 python3 -m venv .venv
 .venv/bin/python -m pip install --quiet -r requirements.txt
-.venv/bin/python -m app.mcp setup
+.venv/bin/python -m dolibarr_mcp setup
 """
 
 
@@ -144,7 +144,7 @@ def _docs(name: str) -> bytes:
 
 
 def common_files() -> list[tuple[str, bytes]]:
-    paths = [p for folder in ("app", "config") for p in sorted((ROOT / folder).rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
+    paths = [p for folder in ("dolibarr_mcp", "config") for p in sorted((ROOT / folder).rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
     out = [(p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in [*paths, ROOT / "run_mcp.py"]]
     return out + [("README.md", _docs("mcp.md")), ("TOOLS.md", _docs("mcp_tools.md")), ("CHANGELOG.md", _docs("mcp_changelog.md"))]
 

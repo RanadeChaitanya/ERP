@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.handlers.writes import Prepared, Refused, commit
+from dolibarr_mcp.handlers.writes import Prepared, Refused, commit
 
 
 class Erp:

@@ -5,17 +5,17 @@ from datetime import date
 import httpx
 import pytest
 
-from app.dolibarr.client import DolibarrClient
-from app.handlers.lookup import HANDLERS as LOOKUP
-from app.handlers.reads import HANDLERS, run_read
-from app.handlers.writes import NeedsAnswer
-from app.registry.registry import load_registry
+from dolibarr_mcp.dolibarr.client import DolibarrClient
+from dolibarr_mcp.handlers.lookup import HANDLERS as LOOKUP
+from dolibarr_mcp.handlers.reads import HANDLERS, run_read
+from dolibarr_mcp.handlers.writes import NeedsAnswer
+from dolibarr_mcp.registry.registry import load_registry
 
-from .test_live_auth import URL, passwords  # noqa: F401
+from ..conftest import URL
 
 
 @pytest.fixture(scope="module")
-def erp(passwords):  # noqa: F811
+def erp(passwords):
     login = {"login": "demo_admin", "password": passwords["demo_admin"]}
     key = httpx.post(URL + "/login", json=login, timeout=60).json()["success"]["token"]
     return DolibarrClient(key, base_url=URL)

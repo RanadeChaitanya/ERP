@@ -3,8 +3,8 @@
 import httpx
 import pytest
 
-from app.dolibarr import errors
-from app.dolibarr.client import DolibarrClient
+from dolibarr_mcp.dolibarr import errors
+from dolibarr_mcp.dolibarr.client import DolibarrClient
 
 
 def client(handler, **kw):

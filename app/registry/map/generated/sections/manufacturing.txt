@@ -1,7 +1,0 @@
-## manufacturing
-planned, no voice tool yet (point the person to the normal Dolibarr screen):
-  boms: get, update, list, create, validate, get_lines, add_lines, update_lines_by_lineid
-  knowledgemanagement: get_knowledgerecords, update_knowledgerecords, knowledgerecords_categories, get_knowledgerecords_get2, add_knowledgerecords, validate, cancel
-  mos: get, update, categories, list, create, validate, produceandconsumeall, produceandconsume
-  workstations: get, get_by_ref, list
-blocked (never by voice): boms.delete, boms.delete_lines_by_lineid, knowledgemanagement.delete_knowledgerecords, mos.delete

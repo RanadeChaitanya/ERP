@@ -1,7 +1,7 @@
 """Reports: the figures come from code, the model only words them."""
 
-from app.handlers import report
-from app.handlers.reads import ReadResult
+from dolibarr_mcp.handlers import report
+from dolibarr_mcp.handlers.reads import ReadResult
 
 
 def _patch(monkeypatch):
