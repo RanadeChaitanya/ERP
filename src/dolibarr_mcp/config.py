@@ -15,7 +15,11 @@ from cryptography.fernet import Fernet
 from pydantic import AnyHttpUrl, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT = Path(__file__).resolve().parent.parent
+PACKAGE_DIR = Path(__file__).resolve().parent
+DATA = PACKAGE_DIR / "data"  # files shipped inside the package: payment methods and the role map
+_CHECKOUT = PACKAGE_DIR.parent.parent
+# ROOT is where .env, mcp.env and the databases live: the project folder when run from a checkout, else ~/.dolibarr-mcp (an installed copy)
+ROOT = _CHECKOUT if (_CHECKOUT / "pyproject.toml").exists() and (_CHECKOUT / "src").is_dir() else Path.home() / ".dolibarr-mcp"
 
 
 class ConfigError(Exception):
@@ -42,8 +46,8 @@ class Settings(BaseSettings):
     index_budget_tokens: int = Field(6000, gt=0)  # size limit for the tool list shown to a model (checked by tests/registry)
     picker_max_sections: int = Field(3, gt=0)
     conversation_window_turns: int = Field(4, ge=0)
-    payment_methods_file: Path = ROOT / "config" / "payment_methods.json"
-    role_map_file: Path = ROOT / "config" / "role_map.json"
+    payment_methods_file: Path = DATA / "payment_methods.json"
+    role_map_file: Path = DATA / "role_map.json"
 
     confirm_ttl_seconds: int = Field(300, gt=0)
     undo_window_minutes: int = Field(10, gt=0)

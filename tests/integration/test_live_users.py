@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from dolibarr_mcp.config import ROOT
+from dolibarr_mcp.config import DATA
 from dolibarr_mcp.dolibarr import errors
 from dolibarr_mcp.dolibarr.client import DolibarrClient
 from dolibarr_mcp.dolibarr.mappers import document, product, third_party
@@ -22,13 +22,13 @@ def client_for(passwords, user) -> DolibarrClient:
 
 @pytest.mark.parametrize("user", EXPECTED)
 def test_every_demo_user_gets_the_expected_role(passwords, user):
-    session = make_session(None, client_for(passwords, user), load_role_map(ROOT / "config" / "role_map.json"))
+    session = make_session(None, client_for(passwords, user), load_role_map(DATA / "role_map.json"))
     assert tuple(session.roles) == EXPECTED[user]
 
 
 def test_a_user_without_a_role_cannot_start_the_server(passwords):
     with pytest.raises(ValueError, match="no voice role"):
-        make_session(None, client_for(passwords, "demo_norights"), load_role_map(ROOT / "config" / "role_map.json"))
+        make_session(None, client_for(passwords, "demo_norights"), load_role_map(DATA / "role_map.json"))
 
 
 def test_a_user_without_rights_gets_a_clean_refusal_from_dolibarr(passwords):

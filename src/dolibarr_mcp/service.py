@@ -324,6 +324,6 @@ def make_session(settings: Settings, client: DolibarrClient, role_map: dict) -> 
     who = identity_for(client)
     roles = voice_roles(who, role_map)
     if not roles:
-        raise ValueError(f"{who.login} has no voice role. Add the user to a voice group in Dolibarr (see config/role_map.json).")
+        raise ValueError(f"{who.login} has no voice role. Add the user to a voice group in Dolibarr (see src/dolibarr_mcp/data/role_map.json).")
     forever = datetime.now(UTC) + timedelta(days=3650)  # the process is the session
     return Session("mcp-" + secrets.token_hex(8), who.user_id, who.login, who.display_name, roles, who.rights, "", forever)

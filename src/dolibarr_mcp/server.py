@@ -13,7 +13,7 @@ from mcp.server.stdio import stdio_server
 from . import PACKAGE, __version__
 from .approval import Approvals
 from .audit.store import AuditLog
-from .config import ROOT, ConfigError, Settings, load_settings
+from .config import PACKAGE_DIR, ROOT, ConfigError, Settings, load_settings
 from .dolibarr.client import DolibarrClient, DolibarrError, shared_http
 from .observability.logs import setup_logging
 from .observability.tracing import new_trace_id
@@ -30,8 +30,8 @@ log = logging.getLogger("mcp")
 # what can go wrong while starting: each has a message worth showing the person
 STARTUP_ERRORS = (ConfigError, DolibarrError, AuthFailed, DecryptError, ValueError, OSError)
 
-ENV_FILES = (ROOT / ".env", ROOT / "mcp.env")  # mcp.env is written by `setup` and wins, so the voice panel's .env is never touched
-NOTES = ROOT / "dolibarr_mcp" / "context" / "chunks"
+ENV_FILES = (ROOT / ".env", ROOT / "mcp.env")  # mcp.env is written by `setup` and wins, so .env is never rewritten
+NOTES = PACKAGE_DIR / "context" / "chunks"
 
 INSTRUCTIONS = """These tools work on the company's Dolibarr (customers, products, stock, quotes, orders, invoices, payments, bank, agenda).
 - Arguments are plain values a person would say: names, references, quantities, dates. Never invent an id or a value.

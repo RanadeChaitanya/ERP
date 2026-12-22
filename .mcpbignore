@@ -1,0 +1,14 @@
+# What `mcpb pack` leaves out of a bundle (scripts/export_mcp.py builds the official one from an allowlist and does not use this file)
+.venv/
+.git/
+var/
+dist/
+models/
+tests/
+scripts/
+docs/history/
+*.db
+.env
+mcp.env
+Voice_Layer_for_Dolibarr_Plan.txt
+__pycache__/

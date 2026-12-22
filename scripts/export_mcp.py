@@ -5,6 +5,7 @@
     server.json                        MCP Registry entry (registry.modelcontextprotocol.io). It points at the .mcpb
                                        on a GitHub release and carries its SHA-256, so it is rebuilt with the bundle.
     dist/dolibarr-mcp.zip              For Claude Code and other clients: unzip and run install.ps1 / install.sh.
+    manifest.json, icon.png            The bundle's manifest and icon, kept at the project root as in the official examples.
     docs/mcp_tools.md                  The tool reference, generated from the registry so it cannot drift.
 
 Only the listed folders and files go in, so no key, .env, database or log can slip into a package. Nothing is uploaded."""
@@ -19,7 +20,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 
 from dolibarr_mcp import PACKAGE, REGISTRY_NAME, __version__
 from dolibarr_mcp.config import Settings
@@ -40,7 +41,7 @@ Set-Location $PSScriptRoot
 python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 'Python 3.11 or newer is needed')"
 if ($LASTEXITCODE) { exit 1 }
 python -m venv .venv
-.venv\\Scripts\\python -m pip install --quiet -r requirements.txt
+.venv\\Scripts\\python -m pip install --quiet -r requirements.txt .
 if ($LASTEXITCODE) { exit 1 }
 .venv\\Scripts\\python -m dolibarr_mcp setup
 """
@@ -51,7 +52,7 @@ set -e
 cd "$(dirname "$0")"
 python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 'Python 3.11 or newer is needed')"
 python3 -m venv .venv
-.venv/bin/python -m pip install --quiet -r requirements.txt
+.venv/bin/python -m pip install --quiet -r requirements.txt .
 .venv/bin/python -m dolibarr_mcp setup
 """
 
@@ -92,15 +93,16 @@ def manifest() -> dict:
         "long_description": "Customers, products, stock, quotes, orders, invoices, payments, bank and agenda in your own Dolibarr. "
                             "Look-ups and small reversible changes happen at once. Risky or larger changes open a Confirm page in your browser. "
                             "Afterwards a preview walks you through the Dolibarr page of each changed record.",
+        "icon": "icon.png",
         "author": {"name": "RanadeChaitanya", "url": "https://github.com/RanadeChaitanya"},
         "repository": {"type": "git", "url": REPOSITORY},
         "keywords": ["dolibarr", "erp", "crm", "invoicing", "inventory"],
         "server": {
             "type": "uv",
-            "entry_point": "run_mcp.py",
+            "entry_point": "src/dolibarr_mcp/__main__.py",
             "mcp_config": {
                 "command": "uv",
-                "args": ["run", "--directory", "${__dirname}", "run_mcp.py"],
+                "args": ["run", "--directory", "${__dirname}", "dolibarr-mcp"],
                 "env": {
                     "DOLIBARR_BASE_URL": "${user_config.dolibarr_url}",
                     "DOLIBARR_API_KEY": "${user_config.api_key}",
@@ -121,6 +123,10 @@ def manifest() -> dict:
         "tools": [{"name": name, "description": text} for name, text, _ in offered_tools()],
         "compatibility": {"platforms": ["darwin", "linux", "win32"], "runtimes": {"python": ">=3.11"}},
     }
+
+
+def manifest_text() -> str:
+    return json.dumps(manifest(), indent=2) + "\n"
 
 
 def server_json(sha256: str) -> dict:
@@ -144,21 +150,46 @@ def _docs(name: str) -> bytes:
 
 
 def common_files() -> list[tuple[str, bytes]]:
-    paths = [p for folder in ("dolibarr_mcp", "config") for p in sorted((ROOT / folder).rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
-    out = [(p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in [*paths, ROOT / "run_mcp.py"]]
+    paths = [p for p in sorted((ROOT / "src" / "dolibarr_mcp").rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
+    out = [(p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in [*paths, ROOT / "icon.png"]]
     return out + [("README.md", _docs("mcp.md")), ("TOOLS.md", _docs("mcp_tools.md")), ("CHANGELOG.md", _docs("mcp_changelog.md"))]
 
 
-def bundle_files() -> list[tuple[str, bytes]]:
+def pyproject_text() -> str:
+    """The pyproject.toml that ships in the packages: the dependencies pinned to the tested versions, plus the command and the build."""
     deps = "".join(f'    "{n}=={version(n)}",\n' for n in NEEDS)
-    project = f'[project]\nname = "{PACKAGE}"\nversion = "{__version__}"\ndescription = "{SUMMARY}"\nrequires-python = ">=3.11"\ndependencies = [\n{deps}]\n'
-    return common_files() + [("manifest.json", json.dumps(manifest(), indent=2).encode()), ("pyproject.toml", project.encode())]
+    return (f'[project]\nname = "{PACKAGE}"\nversion = "{__version__}"\ndescription = "{SUMMARY}"\nrequires-python = ">=3.11"\n'
+            f'dependencies = [\n{deps}]\n\n[project.scripts]\n{PACKAGE} = "dolibarr_mcp.__main__:main"\n\n'
+            '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n\n[tool.hatch.build.targets.wheel]\npackages = ["src/dolibarr_mcp"]\n')
+
+
+def bundle_files() -> list[tuple[str, bytes]]:
+    return common_files() + [("manifest.json", manifest_text().encode()), ("pyproject.toml", pyproject_text().encode())]
 
 
 def zip_files() -> list[tuple[str, bytes]]:
     needs = "".join(f"{n}=={version(n)}\n" for n in NEEDS)
-    extra = [("requirements.txt", needs.encode()), ("install.ps1", INSTALL_PS1.replace("\n", "\r\n").encode()), ("install.sh", INSTALL_SH.encode())]
+    extra = [("pyproject.toml", pyproject_text().encode()), ("requirements.txt", needs.encode()), ("install.ps1", INSTALL_PS1.replace("\n", "\r\n").encode()), ("install.sh", INSTALL_SH.encode())]
     return [(f"{PACKAGE}/{name}", data) for name, data in common_files() + extra]
+
+
+def icon_png(size: int = 512) -> bytes:
+    """A plain generated icon (blue square, white ring): no logo of anyone else is used. Same bytes every run."""
+    import struct
+    import zlib
+
+    rows = bytearray()
+    c = (size - 1) / 2
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            d = ((x - c) ** 2 + (y - c) ** 2) ** 0.5
+            rows += b"\xff\xff\xff" if size * 0.26 <= d <= size * 0.36 else b"\x25\x3b\x5e"
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b"")
 
 
 def write_zip(target: Path, files: list[tuple[str, bytes]]) -> str:
@@ -175,6 +206,8 @@ def write_zip(target: Path, files: list[tuple[str, bytes]]) -> str:
 
 def main() -> None:
     (ROOT / "docs" / "mcp_tools.md").write_text(tools_page(), encoding="utf-8", newline="\n")
+    (ROOT / "manifest.json").write_text(manifest_text(), encoding="utf-8", newline="\n")
+    (ROOT / "icon.png").write_bytes(icon_png())
     sha = write_zip(ROOT / "dist" / BUNDLE, bundle_files())
     write_zip(ROOT / "dist" / f"{PACKAGE}.zip", zip_files())
     (ROOT / "server.json").write_text(json.dumps(server_json(sha), indent=2) + "\n", encoding="utf-8", newline="\n")

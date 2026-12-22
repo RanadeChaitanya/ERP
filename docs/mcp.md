@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 them, and prints the line that adds the server to your client:
 
 ```powershell
-claude mcp add --scope user dolibarr -- <folder>/.venv/Scripts/python.exe <folder>/run_mcp.py
+claude mcp add --scope user dolibarr -- <folder>/.venv/Scripts/python.exe -m dolibarr_mcp
 ```
 
 For a client with a JSON config file:
@@ -72,7 +72,7 @@ For a client with a JSON config file:
   "mcpServers": {
     "dolibarr": {
       "command": "<folder>/.venv/Scripts/python.exe",
-      "args": ["<folder>/run_mcp.py"]
+      "args": ["-m", "dolibarr_mcp"]
     }
   }
 }
@@ -82,7 +82,7 @@ In a source checkout, run `python -m dolibarr_mcp setup` instead of the install 
 
 ## Configuration
 
-Set in the bundle's form, in `mcp.env` in the server's folder, or as environment variables.
+Set in the bundle's form, in `mcp.env` (in the project folder, or `~/.dolibarr-mcp` for an installed copy), or as environment variables.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -131,7 +131,7 @@ Set in the bundle's form, in `mcp.env` in the server's folder, or as environment
 ```
 
 The second command rebuilds the bundle, the zip, `server.json` and the tool reference. The name and version are in
-`dolibarr_mcp/__init__.py`. Changes are listed in [mcp_changelog.md](mcp_changelog.md).
+`src/dolibarr_mcp/__init__.py`. Changes are listed in [mcp_changelog.md](mcp_changelog.md).
 
 ## Publishing (not done)
 

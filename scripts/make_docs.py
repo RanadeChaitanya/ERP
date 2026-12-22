@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
 from dolibarr_mcp.registry.map.generate import OUT, SPEC
 from dolibarr_mcp.registry.registry import load_registry
 

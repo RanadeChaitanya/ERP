@@ -17,3 +17,4 @@ All notable changes to the Dolibarr MCP server. Versions follow [Semantic Versio
 - The project is now MCP only. The voice panel, speech, orchestrator, web UI and Dolibarr voice module were removed (kept in git under the tag `voice-panel-final`).
 - The Python package is `dolibarr_mcp` (was `app`, with the server in `app/mcp`). Start it with `python -m dolibarr_mcp`.
 - Settings and dependencies for speech, web login and sessions were removed (`SESSION_SECRET` is no longer needed).
+- Standard layout: code under `src/dolibarr_mcp/`, an installable package with a `dolibarr-mcp` command, `manifest.json`, `icon.png` and `.mcpbignore` at the project root, payment methods and role map inside the package (`src/dolibarr_mcp/data/`), and `~/.dolibarr-mcp` as the state folder of an installed copy. `run_mcp.py` is gone: use `python -m dolibarr_mcp` or `dolibarr-mcp`.

@@ -23,6 +23,7 @@ from .urls import API, api_url
 
 
 def write_env(path: Path, values: dict[str, str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     kept = {k: v for k, v in (dotenv_values(path) if path.exists() else {}).items() if v is not None}
     path.write_text("".join(f"{k}={v}\n" for k, v in {**kept, **values}.items()), encoding="utf-8")
 
@@ -48,8 +49,8 @@ def setup() -> None:
     key_store(s).put(who.user_id, key)
     write_env(ROOT / "mcp.env", {"DOLIBARR_MCP_USER_ID": who.user_id})
 
-    python, script = Path(sys.executable).as_posix(), (ROOT / "run_mcp.py").as_posix()
+    python = Path(sys.executable).as_posix()  # the Python this package is installed in
     print(f"\nStored the key for {who.login} (roles: {', '.join(who.roles)}).")
-    print(f'\nClaude Code:\n  claude mcp add --scope user dolibarr -- "{python}" "{script}"')
+    print(f'\nClaude Code:\n  claude mcp add --scope user dolibarr -- "{python}" -m dolibarr_mcp')
     print("\nClaude Desktop and other clients, in their MCP config file:")
-    print(json.dumps({"mcpServers": {"dolibarr": {"command": python, "args": [script]}}}, indent=2))
+    print(json.dumps({"mcpServers": {"dolibarr": {"command": python, "args": ["-m", "dolibarr_mcp"]}}}, indent=2))

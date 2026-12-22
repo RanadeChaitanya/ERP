@@ -18,6 +18,7 @@ Windows, Python 3.11 or newer.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock
+.venv\Scripts\python -m pip install -e .                  # installs the package and the `dolibarr-mcp` command
 .venv\Scripts\python -m dolibarr_mcp setup            # asks for your Dolibarr address and API key, then shows the line to add to your client
 ```
 
@@ -40,12 +41,14 @@ Release files (`.mcpb` bundle for Claude Desktop, a zip with install scripts, `s
 
 | Folder | What is in it |
 |---|---|
-| `dolibarr_mcp/` | `server.py` (MCP protocol), `service.py` (what the tools do), `approval.py` (Confirm and preview pages), `setup.py` (key setup) |
-| `dolibarr_mcp/registry/` | The tool registry: every tool, its risk class, rights and Dolibarr endpoint, plus the Dolibarr capability map |
-| `dolibarr_mcp/handlers/` | What each tool does in Dolibarr: reads, writes and previews |
-| `dolibarr_mcp/policy/` | Gate, confirmation rules, limits, repeat detection |
-| `dolibarr_mcp/security/`, `resolver/`, `undo/`, `audit/` | Roles and encrypted keys, name matching, undo, audit trail |
-| `dolibarr_mcp/context/chunks/` | The 12 notes on how Dolibarr works, served as MCP resources |
+| `src/dolibarr_mcp/` | `server.py` (MCP protocol), `service.py` (what the tools do), `approval.py` (Confirm and preview pages), `setup.py` (key setup) |
+| `src/dolibarr_mcp/registry/` | The tool registry: every tool, its risk class, rights and Dolibarr endpoint, plus the Dolibarr capability map |
+| `src/dolibarr_mcp/handlers/` | What each tool does in Dolibarr: reads, writes and previews |
+| `src/dolibarr_mcp/policy/` | Gate, confirmation rules, limits, repeat detection |
+| `src/dolibarr_mcp/security/`, `resolver/`, `undo/`, `audit/` | Roles and encrypted keys, name matching, undo, audit trail |
+| `src/dolibarr_mcp/context/chunks/` | The 12 notes on how Dolibarr works, served as MCP resources |
+| `src/dolibarr_mcp/data/` | Payment methods and the role map, shipped inside the package |
+| `manifest.json`, `icon.png`, `.mcpbignore`, `server.json` | MCP Bundle and MCP Registry files, as in Anthropic's examples (`scripts/export_mcp.py` rebuilds them) |
 | `scripts/` | Release export, demo instance reset and seed, evaluation and metrics |
 | `tests/` | Unit, registry, adversarial and live tests |
 | `docs/` | Server guide, tool reference, test report, registry guide |

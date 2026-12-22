@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import sys
 
-if __name__ == "__main__":
+
+def main() -> None:
+    """Entry point of the `dolibarr-mcp` command and of `python -m dolibarr_mcp`."""
     if sys.argv[1:] == ["setup"]:
         from .setup import setup
 
@@ -16,3 +18,7 @@ if __name__ == "__main__":
         serve()
     else:
         sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
